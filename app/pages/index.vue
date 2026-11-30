@@ -1,6 +1,5 @@
 <template>
-  <!-- h-full продолжает цепочку высоты от #scroll-root → landing → сюда. -->
-  <div class="h-full">
+  <div :class="isAdmin && !showViewerPreview ? 'h-full' : 'flex flex-1 flex-col'">
     <!-- Режим берём из SSR cookie через useAdminAuth, чтобы не зависать на клиентском прелоудере. -->
       <!-- Ошибка API списка игроков — отдельно от падения Vue: зритель и админ видят кнопку «Повторить». -->
       <div
@@ -21,31 +20,7 @@
       <template v-if="isAdmin && !showViewerPreview">
         <!-- min-h-full растягивает до высоты #scroll-root (= весь экран). -->
         <div class="flex min-h-full flex-col">
-          <!-- Шапка администратора — светлая/тёмная тема через dark: классы. -->
-          <header class="absolute inset-x-0 top-0 z-20 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
-            <div class="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6 h-14">
-              <span class="flex items-center gap-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                <span class="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
-                {{ adminRole === 'limited' ? 'Режим судьи' : 'Админ' }}
-              </span>
-              <!-- Кнопки в шапке: обновить + пожелания + тема + выход (как у зрителя). -->
-              <div class="flex items-center gap-1">
-                <AtomsHeaderRefreshButton :busy="false" @click="reloadWithScrollRestore" />
-                <AtomsFeedbackButton />
-                <AtomsThemeToggle />
-                <button
-                  type="button"
-                  class="inline-flex h-11 items-center rounded-xl border border-slate-300/60 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/60 px-4 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 active:bg-slate-200 dark:active:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-                  @click="logout"
-                >
-                  Выйти
-                </button>
-              </div>
-            </div>
-          </header>
-
-          <!-- flex-1 растягивает main; pt — отступ под абсолютный header. Контент идёт сверху. -->
-          <main class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col px-4 sm:px-6 pt-[calc(theme(spacing.14)+env(safe-area-inset-top))]">
+          <main class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col px-4 sm:px-6">
             <!-- До onMounted держим тот же узел, что на SSR: иначе pending useFetch на сервере и payload на клиенте дают разный v-if и ломают гидрацию. -->
             <div v-if="!adminClientShellReady || !wizard.stateRestored.value" class="flex flex-1 items-center justify-center gap-3 text-sm text-slate-600 dark:text-slate-400">
               <div
@@ -95,7 +70,7 @@
                 </ol>
               </nav>
 
-              <template v-if="!isLimitedAdmin && (wizard.step.value === 0 || wizard.step.value === 1)">
+              <template v-if="!isLimitedAdmin && isSetupStep">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                   <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-50 sm:text-3xl">
                     {{ wizard.step.value === 0 ? 'Выберите игроков' : 'Команды' }}
@@ -128,6 +103,7 @@
                   :new-team-name="wizard.assignment.newTeamName"
                   :confirmed-team-names="wizard.assignment.confirmedTeamNames"
                   :confirmed-teams-count="wizard.confirmedTeamsList.value.length"
+                  :directory-teams="wizard.teamsFromApi.value"
                   :auto-distributed-names="wizard.assignment.autoDistributedNames"
                   @update:new-team-name="(v) => { wizard.assignment.newTeamName.value = v }"
                   @set-team="wizard.assignment.setTeam"
@@ -137,6 +113,7 @@
                   @confirm-team="wizard.assignment.confirmTeam"
                   @unconfirm-team="wizard.assignment.unconfirmTeam"
                   @remove-team="wizard.removeTeamEverywhere"
+                  @directory-changed="wizard.refreshTeamDirectory"
                   @back-to-players="wizard.step.value = 0"
                   @go-to-standings="goToStandings"
                   @auto-distribute="(count) => wizard.assignment.autoDistribute(wizard.selectedPlayers.value, count)"
@@ -267,7 +244,6 @@
             </section>
           </main>
         <!-- Модальное окно пожеланий — доступно и администратору. -->
-        <MoleculesFeedbackModal />
         </div>
       </template>
 
@@ -276,8 +252,8 @@
       v-else
       :state="viewerState"
       :players="allPlayers"
-      :on-refresh="reloadWithScrollRestore"
       :on-back-to-admin="showViewerPreview ? () => { showViewerPreview = false } : undefined"
+      @refresh-players="refreshViewerPlayers"
     />
 
 </div>
@@ -287,7 +263,7 @@
 import type { Player } from '~/types/tournament'
 import { resolveReservesMessage, type ReserveAction } from '~/utils/tournamentReserves'
 import TournamentReserves from '~/components/organisms/tournament/TournamentReserves.vue'
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useConfirmCountdown } from '~/composables/useConfirmCountdown'
 import { useTournamentWizard } from '~/composables/useTournamentWizard'
@@ -295,14 +271,13 @@ import { useTournamentWizardBreadcrumbs } from '~/composables/useTournamentWizar
 import { useAdminTournamentPlayerPaidSync } from '~/composables/useAdminTournamentPlayerPaidSync'
 import { useIndexPageSeo } from '~/composables/useIndexPageSeo'
 import { TOURNAMENT_STATE_NUXT_KEY, useTournamentState } from '~/composables/useTournamentState'
-import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
 import { isTournamentVisuallyCleared } from '~/utils/tournamentClearVerify'
 
 definePageMeta({ layout: 'landing' })
 
 useIndexPageSeo()
 
-const { isAdmin, adminRole, logout, restoreSession } = useAdminAuth()
+const { isAdmin, adminRole, restoreSession } = useAdminAuth()
 
 // Simple10: «Очистить данные» — опасная операция, доступна только полному админу.
 const canClearTournament = computed(() => adminRole.value === 'full')
@@ -334,6 +309,11 @@ async function fetchRemoteStandingsSnapshotForMerge() {
 }
 
 const wizard = useTournamentWizard(tournamentState)
+const isSetupStep = computed(() => wizard.step.value === 0 || wizard.step.value === 1)
+const showAdminSiteSections = useAdminSiteSections()
+watchEffect(() => {
+  showAdminSiteSections.value = adminClientShellReady.value && wizard.stateRestored.value && isSetupStep.value
+})
 
 let reserveUpdateBusy = false
 async function updateReserve(action: ReserveAction) {
@@ -356,12 +336,13 @@ const rosterSyncRelevant = computed(
 )
 
 const viewerState = computed(() => tournamentState.serverState.value)
-const showViewerPreview = ref(false)
+const showViewerPreview = useTournamentViewerPreview()
 const isMatchFinished = computed(() => viewerState.value?.matchStatus === 'finished')
 
 // Один refetch на возврате на вкладку: и зритель, и админ; для админа — ещё reapply (как в syncWizardFromServerAfterExternalChange).
 function onTabVisibilitySync() {
   if (document.visibilityState !== 'visible') return
+  if (!isAdmin.value || showViewerPreview.value) refreshViewerPlayers()
   tournamentState.cancelPendingSave()
   void (async () => {
     await tournamentState.resyncAfterTabBecameVisible()
@@ -485,6 +466,7 @@ watch(
 )
 
 onUnmounted(() => {
+  showAdminSiteSections.value = false
   if (adminRosterPoll) {
     clearInterval(adminRosterPoll)
     adminRosterPoll = null
@@ -574,6 +556,10 @@ async function confirmClearTournament() {
 const { data: allPlayers, error: playersFetchError, refresh: refreshPlayers } = useFetch<Player[]>('/api/players', {
   default: () => [],
 })
+
+function refreshViewerPlayers() {
+  void refreshPlayers({ dedupe: 'defer' })
+}
 
 // Переход на шаг «Турнирная таблица» с немедленным обновлением state у зрителя.
 // Вызывается при клике на кнопку «Переход к турниру» — так зритель сразу видит актуальные команды и составы.

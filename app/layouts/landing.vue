@@ -1,6 +1,5 @@
 <template>
-  <!-- h-full пробрасывает высоту от #scroll-root вниз к страницам. -->
-  <div class="h-full">
+  <OrganismsSitePublicSectionFrame>
     <slot />
-  </div>
+  </OrganismsSitePublicSectionFrame>
 </template>

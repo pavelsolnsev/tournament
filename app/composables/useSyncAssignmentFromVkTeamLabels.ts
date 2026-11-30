@@ -9,12 +9,11 @@ type AssignmentSync = {
 }
 
 /**
- * Если подпись команды игрока в списке ВК совпадает с именем команды из /api/teams — назначает игрока в эту команду на шаге «Команды».
- * Нет совпадения в БД — назначение не трогаем.
+ * Назначает игрока в известную команду по подписи в списке ВК.
  */
 export function useSyncAssignmentFromVkTeamLabels(opts: {
   stateRestored: Ref<boolean>
-  existingTeamNames: ComputedRef<string[]>
+  teamNames: ComputedRef<string[]>
   selectedIds: Ref<Set<number>>
   selectedPlayers: ComputedRef<Player[]>
   vkListTournament: Ref<boolean>
@@ -25,7 +24,7 @@ export function useSyncAssignmentFromVkTeamLabels(opts: {
     () => ({
       restored: opts.stateRestored.value,
       vkList: opts.vkListTournament.value,
-      dbTeams: opts.existingTeamNames.value,
+      teamNames: opts.teamNames.value,
       selectedIds: [...opts.selectedIds.value].sort((a, b) => a - b).join(','),
       vkFingerprint: Object.keys(opts.vkTeamLabelByPlayerId.value)
         .map((k) => Number(k))
@@ -37,11 +36,11 @@ export function useSyncAssignmentFromVkTeamLabels(opts: {
     () => {
       if (!opts.stateRestored.value) return
       if (!opts.vkListTournament.value) return
-      const dbTeams = opts.existingTeamNames.value
-      if (dbTeams.length === 0) return
+      const teamNames = opts.teamNames.value
+      if (teamNames.length === 0) return
       for (const p of opts.selectedPlayers.value) {
         const label = opts.vkTeamLabelByPlayerId.value[p.id] ?? ''
-        const resolved = resolveExistingTeamNameForLabel(label, dbTeams)
+        const resolved = resolveExistingTeamNameForLabel(label, teamNames)
         if (resolved == null) continue
         const cur = normalizeTeamName(opts.assignment.getTeam(p.id))
         if (cur === resolved) continue

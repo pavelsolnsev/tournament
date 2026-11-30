@@ -26,14 +26,6 @@
     </p>
 
     <template v-else>
-      <!-- Авто-распределение — компактная верхняя полоса -->
-      <MoleculesRatingDistributionControls
-        v-model="teamCountForDistribution"
-        :free-players="freePlayers"
-        @distribute="onDistribute"
-        @remove-free-player="emit('removePlayer', $event)"
-      />
-
       <!-- Основная зона: канбан-доска команд -->
       <OrganismsPlayerTeamAssignmentKanbanBoard
         :players="selectedPlayers"
@@ -42,16 +34,27 @@
         :get-team-color="getTeamColor"
         :new-team-name="newTeamName"
         :confirmed-team-names="confirmedTeamNames"
+        :directory-teams="directoryTeams"
         :auto-distributed-names="autoDistributedNames"
         @update:new-team-name="(v) => emit('update:newTeamName', v)"
         @set-team="(playerId, teamName) => emit('setTeam', playerId, teamName)"
         @set-team-color="(teamName, colorIndex) => emit('setTeamColor', teamName, colorIndex)"
         @add-new-team="emit('addNewTeam')"
         @remove-from-team="emit('removeFromTeam', $event)"
+        @remove-free-player="emit('removePlayer', $event)"
         @confirm-team="emit('confirmTeam', $event)"
         @unconfirm-team="emit('unconfirmTeam', $event)"
         @remove-team="emit('removeTeam', $event)"
-      />
+        @directory-changed="emit('directoryChanged', $event)"
+      >
+        <template #free-actions="{ count }">
+          <MoleculesRatingDistributionControls
+            v-model="teamCountForDistribution"
+            :free-player-count="count"
+            @distribute="onDistribute"
+          />
+        </template>
+      </OrganismsPlayerTeamAssignmentKanbanBoard>
 
       <!-- Кнопка перехода к турниру — на всю ширину, активна при 2+ подтверждённых командах -->
       <div class="flex flex-col gap-1.5">
@@ -82,12 +85,12 @@
 </template>
 
 <script setup lang="ts">
-import type { Player } from '~/types/tournament'
+import type { Player, TeamStanding } from '~/types/tournament'
 import type { MaybeRef, ComputedRef, Ref } from 'vue'
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 
 // Этот шаг распределяет игроков по командам.
-const props = defineProps<{
+defineProps<{
   selectedPlayers: Player[]
   teamOptions: MaybeRef<string[]> | ComputedRef<string[]>
   getTeam: (playerId: number) => string
@@ -95,6 +98,7 @@ const props = defineProps<{
   newTeamName: MaybeRef<string> | Ref<string>
   confirmedTeamNames: MaybeRef<Set<string>>
   confirmedTeamsCount: number
+  directoryTeams: TeamStanding[]
   // Имена команд, созданных авто-распределением — для визуального разделения.
   autoDistributedNames?: MaybeRef<Set<string>>
 }>()
@@ -108,6 +112,7 @@ const emit = defineEmits<{
   confirmTeam: [teamName: string]
   unconfirmTeam: [teamName: string]
   removeTeam: [teamName: string]
+  directoryChanged: [team: TeamStanding]
   backToPlayers: []
   goToStandings: []
   autoDistribute: [teamCount: number]
@@ -117,11 +122,6 @@ const emit = defineEmits<{
 
 // Количество команд для авто-распределения (2–4).
 const teamCountForDistribution = ref(2)
-
-// Свободные игроки — те, кто ещё не попал ни в одну команду.
-const freePlayers = computed(() =>
-  props.selectedPlayers.filter((p) => !props.getTeam(p.id)),
-)
 
 // Запускаем авто-распределение — пробрасываем наверх с выбранным количеством команд.
 function onDistribute() {

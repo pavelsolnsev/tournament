@@ -1,12 +1,23 @@
 import { queryWithRetry } from '../utils/db'
+import type { TeamStanding } from '../../app/types/tournament'
+import { isTemporaryTeamName } from '../../app/utils/teamDisplayName'
+import { teamAvatarPrefix, teamStatsColumns } from '../utils/teamDirectory'
+import { ensureTablesExist } from '../utils/initDb'
 
 export default defineEventHandler(async () => {
   try {
+    await ensureTablesExist()
     // Используем queryWithRetry — переподключается при обрыве соединения с MySQL.
-    const rows = await queryWithRetry<unknown[]>(
-      'SELECT id, name, tournament_count, points, wins, draws, losses, goals_scored, goals_conceded, trophies FROM teams ORDER BY name',
+    const rows = await queryWithRetry<Omit<TeamStanding, 'goal_difference'>[]>(
+      `SELECT t.id, t.name, ${teamStatsColumns}, a.value AS avatar
+       FROM teams t LEFT JOIN app_settings a ON a.key_name = CONCAT(?, t.id)
+       ORDER BY t.name`,
+      [teamAvatarPrefix],
     )
-    return Array.isArray(rows) ? rows : []
+    if (!Array.isArray(rows)) return []
+    return rows
+      .filter(team => !isTemporaryTeamName(team.name))
+      .map(team => ({ ...team, goal_difference: team.goals_scored - team.goals_conceded }))
   } catch (err) {
     console.error('teams.get error:', err)
     throw createError({

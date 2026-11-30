@@ -1,9 +1,28 @@
 import { describe, it, expect } from 'vitest'
 import {
   isAutoTeamName,
+  isTemporaryTeamName,
+  TEAM_COLOR_NAMES,
   teamDisplayName,
   teamDisplayNameByMarker,
 } from '../app/utils/teamDisplayName'
+
+describe('isTemporaryTeamName', () => {
+  it.each([
+    ...TEAM_COLOR_NAMES,
+    'Зеленые', ' ЖЕЛТЫЕ ', '🔵 Синие', '🟪 «Фиолетовые»', 'Красная команда',
+    'Команда Синие', 'Команда', 'команда1', ' КОМАНДА  2 ', 'Команда № 3', 'Команда A', 'Team #4', ' ',
+  ])('исключает временное имя %s', (name) => {
+    expect(isTemporaryTeamName(name)).toBe(true)
+  })
+
+  it.each(['Воскресенск', 'Ручеёк-2', 'Красная Звезда', 'Синие волки', 'Команда мечты', 'Команда 1 Мая', 'Blue Stars'])(
+    'оставляет клубное имя %s',
+    (name) => {
+      expect(isTemporaryTeamName(name)).toBe(false)
+    },
+  )
+})
 
 describe('isAutoTeamName', () => {
   it('узнаёт авто-имена из распределения по рейтингу', () => {

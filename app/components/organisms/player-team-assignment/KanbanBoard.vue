@@ -18,7 +18,12 @@
         :avg-team-rating="avgTeamRating"
         @player-clicked="onPlayerClick($event, '')"
         @move-here="onMoveHere('')"
-      />
+        @remove-free-player="onRemoveFreePlayer"
+      >
+        <template #free-actions="{ count }">
+          <slot name="free-actions" :count="count" />
+        </template>
+      </OrganismsPlayerTeamAssignmentKanbanColumn>
 
       <!-- Подтверждённые команды: адаптивная сетка без горизонтального скролла -->
       <div class="min-w-0">
@@ -76,7 +81,7 @@
         <div
           v-for="team in unconfirmedTeams"
           :key="team"
-          class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700/50 dark:bg-slate-900/40"
+          class="flex min-w-0 max-w-full items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-700/50 dark:bg-slate-900/40"
         >
           <!-- Логотип или цветной маркер команды -->
           <AtomsTeamMarkerOrLogo
@@ -85,15 +90,14 @@
             size="sm"
             class="shrink-0"
           />
-          <span class="max-w-[8rem] truncate text-sm font-medium text-slate-800 dark:text-slate-100" :title="team">
+          <span class="min-w-0 max-w-[8rem] truncate text-sm font-medium text-slate-800 dark:text-slate-100" :title="team">
             {{ teamDisplayNameByMarker(team, teamMarker(team)) }}
           </span>
           <span class="shrink-0 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs tabular-nums text-slate-500 dark:bg-slate-700/60 dark:text-slate-400">
             {{ (teamPlayersMap[team] ?? []).length }}
           </span>
 
-          <!-- Кнопки: цвет, подтвердить, удалить -->
-          <div class="flex items-center gap-0.5">
+          <div class="flex shrink-0 items-center gap-0.5">
             <MoleculesDropdownSelect
               :model-value="getTeamColor(team)"
               title="Цвет команды"
@@ -106,6 +110,20 @@
               title="Подтвердить участие"
               @click="emit('confirmTeam', team)"
             >✓</button>
+            <button
+              v-if="canManageTeams && directoryByName.has(team)"
+              type="button"
+              class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-brand-200"
+              :aria-label="`Редактировать команду «${team}»`"
+              title="Редактировать команду"
+              aria-haspopup="dialog"
+              @click="editingTeam = directoryByName.get(team) ?? null"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.3 3.8a1.7 1.7 0 0 1 3.4 0l.1.5a1.7 1.7 0 0 0 2.4 1.4l.5-.2a1.7 1.7 0 0 1 2.4 2.4l-.2.5a1.7 1.7 0 0 0 1.4 2.4l.5.1a1.7 1.7 0 0 1 0 3.4l-.5.1a1.7 1.7 0 0 0-1.4 2.4l.2.5a1.7 1.7 0 0 1-2.4 2.4l-.5-.2a1.7 1.7 0 0 0-2.4 1.4l-.1.5a1.7 1.7 0 0 1-3.4 0l-.1-.5a1.7 1.7 0 0 0-2.4-1.4l-.5.2a1.7 1.7 0 0 1-2.4-2.4l.2-.5a1.7 1.7 0 0 0-1.4-2.4l-.5-.1a1.7 1.7 0 0 1 0-3.4l.5-.1a1.7 1.7 0 0 0 1.4-2.4l-.2-.5a1.7 1.7 0 0 1 2.4-2.4l.5.2a1.7 1.7 0 0 0 2.4-1.4z" />
+                <circle cx="12" cy="12.6" r="3" />
+              </svg>
+            </button>
             <button
               v-if="canManageTeams"
               type="button"
@@ -176,13 +194,24 @@
       />
     </div>
 
+    <OrganismsTeamsDetailsDialog
+      v-if="canManageTeams && editingTeam"
+      :key="editingTeam.id"
+      :team="editingTeam"
+      :teams="directoryTeams"
+      :can-manage="canManageTeams"
+      start-editing
+      @close="editingTeam = null"
+      @saved="finishEditing"
+      @deleted="finishEditing"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, unref, nextTick } from 'vue'
 import type { MaybeRef, ComputedRef, Ref } from 'vue'
-import type { Player } from '~/types/tournament'
+import type { Player, TeamStanding } from '~/types/tournament'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useTeamColors } from '~/composables/useTeamColors'
 import { dedupeTeamNamesPreservingOrder, normalizeTeamName } from '~/utils/teamNames'
@@ -194,6 +223,7 @@ const props = defineProps<{
   getTeam: (playerId: number) => string
   newTeamName: MaybeRef<string> | Ref<string>
   confirmedTeamNames: MaybeRef<Set<string>>
+  directoryTeams: TeamStanding[]
   getTeamColor: (teamName: string) => number
   autoDistributedNames?: MaybeRef<Set<string>>
 }>()
@@ -203,14 +233,24 @@ const emit = defineEmits<{
   setTeam: [playerId: number, teamName: string]
   addNewTeam: []
   removeFromTeam: [playerId: number]
+  removeFreePlayer: [playerId: number]
   confirmTeam: [teamName: string]
   unconfirmTeam: [teamName: string]
   setTeamColor: [teamName: string, colorIndex: number]
   removeTeam: [teamName: string]
+  directoryChanged: [team: TeamStanding]
 }>()
 
 const { adminRole } = useAdminAuth()
 const canManageTeams = computed(() => adminRole.value === 'full')
+const directoryByName = computed(() => new Map(props.directoryTeams.map(team => [normalizeTeamName(team.name), team])))
+const editingTeam = ref<TeamStanding | null>(null)
+
+function finishEditing() {
+  if (!editingTeam.value) return
+  emit('directoryChanged', editingTeam.value)
+  editingTeam.value = null
+}
 
 const { getMarkerByIndex, teamMarkers } = useTeamColors()
 const colorOptions = computed(() => teamMarkers.map((m, i) => ({ value: i, label: m })))
@@ -274,6 +314,11 @@ const avgTeamRating = computed(() => {
 // ─── Tap-select ───
 
 const selectedPlayer = ref<{ id: number; fromTeam: string } | null>(null)
+
+function onRemoveFreePlayer(playerId: number) {
+  if (selectedPlayer.value?.id === playerId) selectedPlayer.value = null
+  emit('removeFreePlayer', playerId)
+}
 
 function onPlayerClick(playerId: number, teamName: string) {
   if (!selectedPlayer.value) {

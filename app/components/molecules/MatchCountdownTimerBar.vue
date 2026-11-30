@@ -33,7 +33,7 @@
         </div>
         <button
           type="button"
-          class="shrink-0 rounded-lg p-1 text-emerald-800/80 transition-colors hover:bg-emerald-200/60 hover:text-emerald-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:text-emerald-200 dark:hover:bg-emerald-800/60 dark:hover:text-emerald-50"
+          class="shrink-0 rounded-lg p-1 text-emerald-800/80 transition-colors hover:bg-emerald-200/60 hover:text-emerald-950 focus:outline-none dark:text-emerald-200 dark:hover:bg-emerald-800/60 dark:hover:text-emerald-50"
           title="Закрыть"
           aria-label="Закрыть уведомление"
           @click="dismissTimerEndedToast"
@@ -78,7 +78,7 @@
         </div>
         <button
           type="button"
-          class="shrink-0 rounded-lg p-1 text-amber-800/80 transition-colors hover:bg-amber-200/60 hover:text-amber-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:text-amber-200 dark:hover:bg-amber-800/60 dark:hover:text-amber-50"
+          class="shrink-0 rounded-lg p-1 text-amber-800/80 transition-colors hover:bg-amber-200/60 hover:text-amber-950 focus:outline-none dark:text-amber-200 dark:hover:bg-amber-800/60 dark:hover:text-amber-50"
           title="Закрыть"
           aria-label="Закрыть напоминание"
           @click="dismissOneMinuteToast"

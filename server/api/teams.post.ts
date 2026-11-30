@@ -1,30 +1,24 @@
 import { ensureTablesExist } from '../utils/initDb'
 import { getPool, queryWithRetry } from '../utils/db'
 import type { ResultSetHeader } from 'mysql2'
-
-function normalizeTeamName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ')
-}
+import { isTemporaryTeamName } from '../../app/utils/teamDisplayName'
+import { directoryTeamName } from '../utils/teamDirectory'
 
 // POST /api/teams — создать команду в справочнике (если ещё нет). Только полный админ.
 export default defineEventHandler(async (event) => {
-  await ensureTablesExist()
-
   const session = getCookie(event, 'admin_session')
   if (session !== 'full') {
     throw createError({ statusCode: 403, statusMessage: 'Forbidden: full admin only' })
   }
 
   const body = await readBody<{ name?: string }>(event)
-  const name = normalizeTeamName(typeof body?.name === 'string' ? body.name : '')
-  if (name.length < 2) {
-    throw createError({ statusCode: 400, statusMessage: 'Team name is required' })
-  }
+  const name = directoryTeamName(body?.name)
 
-  if (/^Команда \d+$/i.test(name)) {
+  if (isTemporaryTeamName(name)) {
     return { ok: true as const, skipped: true as const, reason: 'default_auto_name' as const }
   }
 
+  await ensureTablesExist()
   const existing = await queryWithRetry<Array<{ id: number }>>(
     'SELECT id FROM teams WHERE name = ? LIMIT 1',
     [name],

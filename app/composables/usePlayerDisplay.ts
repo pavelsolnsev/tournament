@@ -19,6 +19,11 @@ export function ratingTierEmoji(ratingRounded: number): string {
   return '🏆'
 }
 
+export function formatPlayerRatingLabel(rating: number | null | undefined): string | null {
+  if (rating == null || !Number.isFinite(Number(rating))) return null
+  return `${ratingTierEmoji(Math.round(rating))} ${formatPlayerRatingDisplay(rating)}`
+}
+
 // Обрезаем строку по длине: на мобильных и в таблицах так безопаснее, чем ждать только CSS.
 export function clipLongPlayerLabel(text: string): string {
   const t = text.trim()
@@ -60,28 +65,23 @@ export function getPlayerDisplayName(p: Player): string {
 
 /** Подпись игрока без рейтинга — для деталей сыгранного матча и похожих мест. */
 export function displayPlayerLabelWithoutRating(p: Player): string {
-  const raw = getPlayerDisplayName(p)
-  return clipLongPlayerLabel(raw)
+  return clipLongPlayerLabel(getPlayerDisplayName(p))
 }
 
 /** Части подписи для вёрстки: имя можно сжимать (truncate), рейтинг — всегда целиком справа. */
 export function playerLabelRatingParts(p: Player): { name: string; rating: string | null } {
   const raw = getPlayerDisplayName(p)
-  const ratingValue = Number(p.rating)
-  const hasRating = Number.isFinite(ratingValue)
-  if (!hasRating) {
+  const rating = formatPlayerRatingLabel(Number(p.rating))
+  if (!rating) {
     return { name: clipLongPlayerLabel(raw), rating: null }
   }
-  const tier = Math.round(ratingValue)
-  const emoji = ratingTierEmoji(tier)
-  const displayNum = formatPlayerRatingDisplay(ratingValue)
-  const ratingSuffix = ` ${emoji} ${displayNum}`
+  const ratingSuffix = ` ${rating}`
   const maxNameChars = Math.max(1, PLAYER_LABEL_MAX_CHARS - ratingSuffix.length)
   const clippedName =
     raw.length <= maxNameChars
       ? raw
       : `${raw.slice(0, Math.max(1, maxNameChars - 1))}…`
-  return { name: clippedName, rating: `${emoji} ${displayNum}` }
+  return { name: clippedName, rating }
 }
 
 export function usePlayerDisplay() {

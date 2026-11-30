@@ -10,7 +10,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { getTeamLogoSrc } from '~/utils/teamLogos'
 
 const props = defineProps<{
   teamName: string
@@ -28,11 +27,8 @@ const TEAM_DOT_BG = [
   'bg-orange-500',
 ] as const
 
-const showDot = computed(() => {
-  const name = (props.teamName ?? '').trim()
-  if (!name) return false
-  return !!getTeamLogoSrc(name)
-})
+const logo = useTeamAvatar(() => props.teamName)
+const showDot = computed(() => Boolean(logo.value.src))
 
 const dotBgClass = computed(() => {
   const idx = Number.isFinite(props.colorIndex)

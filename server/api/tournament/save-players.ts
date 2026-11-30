@@ -26,7 +26,7 @@ export async function savePlayersToDb(players: PlayerTournamentData[], conn: Poo
   // Получаем текущие рейтинги игроков одним запросом — нужны для точного прибавления delta.
   const ids = players.map((p) => p.id)
   const [ratingRows] = await conn.query(
-    'SELECT id, rating FROM players WHERE id IN (?)',
+    'SELECT id, rating FROM players WHERE id IN (?) FOR UPDATE',
     [ids],
   ) as [Array<{ id: number; rating: number }>, unknown]
 
@@ -75,4 +75,8 @@ export async function savePlayersToDb(players: PlayerTournamentData[], conn: Poo
        yellow_cards  = yellow_cards  + VALUES(yellow_cards)`,
     [values],
   )
+  const newIds = ids.filter(id => !ratingMap.has(id))
+  if (newIds.length) {
+    await conn.query('UPDATE players SET rating_prev = ROUND(rating, 1), rating_trend = 0 WHERE id IN (?)', [newIds])
+  }
 }

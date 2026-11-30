@@ -1,0 +1,190 @@
+<template>
+  <fieldset class="min-w-0 space-y-3" :disabled="disabled">
+    <legend class="sr-only">Состав</legend>
+    <details ref="addPanel" class="rounded-xl border border-slate-200 dark:border-slate-700">
+      <summary class="cursor-pointer rounded-xl px-3 py-2 text-sm font-semibold text-brand-700 focus-visible:outline-brand-500 dark:text-brand-300">
+        Добавить игрока
+      </summary>
+      <div class="space-y-2 px-3 pb-3">
+        <p v-if="status === 'pending' || status === 'idle'" role="status" class="text-sm">Загрузка игроков…</p>
+        <div v-else-if="status === 'error'" class="flex flex-wrap items-center gap-2 text-sm" role="alert">
+          <p>Не удалось загрузить игроков.</p>
+          <AtomsPrimaryButton variant="muted" @click="refresh()">Повторить</AtomsPrimaryButton>
+        </div>
+        <template v-else>
+          <input v-model="search" type="search" aria-label="Поиск игрока" placeholder="Поиск по имени или нику" :class="inputClass" />
+          <div class="flex flex-wrap gap-2">
+            <select v-model="selectedId" aria-label="Игрок из базы" class="min-w-0 flex-1 basis-40" :class="inputClass">
+              <option :value="null" disabled>{{ candidates.length ? 'Выберите игрока' : 'Игроки не найдены' }}</option>
+              <option v-for="player in candidates" :key="player.id" :value="player.id">{{ candidateLabel(player) }}</option>
+            </select>
+            <AtomsPrimaryButton size="md" :disabled="!selectedPlayer" @click="addPlayer">
+              {{ sourceTeams.length ? 'Перевести' : 'Добавить' }}
+            </AtomsPrimaryButton>
+          </div>
+          <p v-if="sourceTeams.length" class="text-xs text-slate-600 dark:text-slate-300">
+            Текущая команда — {{ sourceTeams.map(team => team.name).join(', ') }}. Перевод произойдёт при сохранении.
+          </p>
+        </template>
+      </div>
+    </details>
+    <input
+      v-if="members.length"
+      v-model="memberSearch"
+      type="search"
+      aria-label="Поиск в составе"
+      placeholder="Поиск в составе"
+      :class="inputClass"
+    />
+    <ul v-if="visibleMembers.length" class="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
+      <li v-for="player in visibleMembers" :key="player.id" class="min-w-0">
+        <div class="flex min-h-11 min-w-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
+          <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" size="xs" aria-hidden="true" />
+          <span
+            class="min-w-0 flex-1 truncate pl-1 text-sm font-semibold"
+            :class="{ 'text-brand-700 dark:text-brand-300': transfers.has(player.id) || outgoing[player.id] !== undefined }"
+            :title="player.name"
+          >{{ player.name }}</span>
+          <button
+            type="button"
+            :class="[iconButtonClass, player.captain ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : inactiveRoleClass]"
+            :aria-label="`Капитан — ${player.name}`"
+            :aria-pressed="player.captain"
+            :disabled="outgoing[player.id] !== undefined"
+            title="Капитан"
+            @click="player.captain = !player.captain"
+          ><AtomsTeamPlayerRoleIcon captain aria-hidden="true" /></button>
+          <button
+            type="button"
+            :class="[iconButtonClass, player.mainPlayer ? 'bg-brand-500/15 text-brand-800 dark:text-brand-200' : inactiveRoleClass]"
+            :aria-label="`Основной игрок — ${player.name}`"
+            :aria-pressed="player.mainPlayer"
+            :disabled="outgoing[player.id] !== undefined"
+            title="Основной игрок"
+            @click="player.mainPlayer = !player.mainPlayer"
+          ><AtomsTeamPlayerRoleIcon aria-hidden="true" /></button>
+          <button
+            type="button"
+            :class="[iconButtonClass, 'text-slate-600 dark:text-slate-300']"
+            :aria-label="`Действия с игроком ${player.name}`"
+            :aria-expanded="expandedId === player.id"
+            title="Турниры, перевод и удаление"
+            @click="expandedId = expandedId === player.id ? null : player.id"
+          >
+            <svg class="h-4 w-4" :class="{ 'rotate-180': expandedId === player.id }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+        </div>
+        <div v-if="expandedId === player.id" class="space-y-2 border-t border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div class="flex flex-wrap items-end gap-2">
+            <label v-if="outgoing[player.id] === undefined" class="w-24 space-y-1 text-xs">
+              <span class="block">Турниров</span>
+              <input v-model.number="player.tournaments" :aria-label="`Турниров — ${player.name}`" type="number" min="0" max="2147483647" :class="inputClass" />
+            </label>
+            <label v-if="originalIds.has(player.id) && destinationTeams.length" class="min-w-0 flex-1 basis-36 space-y-1 text-xs">
+              <span class="block">Перевести в команду</span>
+              <select v-model="outgoing[player.id]" :aria-label="`Перевести игрока ${player.name} в команду`" :class="inputClass">
+                <option :value="undefined">Оставить в текущей команде</option>
+                <option v-for="team in destinationTeams" :key="team.id" :value="team.id" :disabled="rosters[team.id]?.some(member => member.id === player.id)">
+                  {{ team.name }}
+                </option>
+              </select>
+            </label>
+            <button
+              v-if="outgoing[player.id] === undefined"
+              type="button"
+              class="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-300"
+              :aria-label="`Убрать из состава — ${player.name}`"
+              @click="removePlayer(player.id)"
+            >Убрать</button>
+          </div>
+          <p v-if="transfers.has(player.id)" class="text-xs text-slate-600 dark:text-slate-300">
+            Перевод из {{ otherTeams(player.id).map(team => team.name).join(', ') }} при сохранении
+          </p>
+          <p v-else-if="outgoing[player.id] !== undefined" class="text-xs text-slate-600 dark:text-slate-300">
+            Игрок перейдёт в выбранную команду после сохранения.
+          </p>
+        </div>
+      </li>
+    </ul>
+    <p v-else class="py-1 text-sm text-slate-600 dark:text-slate-300">
+      {{ members.length ? 'Игроки не найдены.' : 'В составе пока нет игроков.' }}
+    </p>
+  </fieldset>
+</template>
+
+<script setup lang="ts">
+import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import type { TeamRosterPlayer, TeamRosters } from '~/types/teamRoster'
+import type { Player, Team } from '~/types/tournament'
+
+const props = defineProps<{
+  teamId: number
+  teams: Team[]
+  rosters: TeamRosters
+  original: TeamRosterPlayer[]
+  disabled: boolean
+}>()
+const members = defineModel<TeamRosterPlayer[]>('members', { required: true })
+const transfers = defineModel<Map<number, number[]>>('transfers', { required: true })
+const outgoing = defineModel<Record<number, number | undefined>>('outgoing', { required: true })
+
+const { data: players, status, refresh } = useLazyFetch<Player[]>('/api/players')
+const search = ref('')
+const memberSearch = ref('')
+const expandedId = ref<number | null>(null)
+const addPanel = useTemplateRef<HTMLDetailsElement>('addPanel')
+const selectedId = ref<number | null>(null)
+const inputClass = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-brand-500 dark:border-slate-600 dark:bg-slate-900 dark:text-white'
+const iconButtonClass = 'inline-flex h-9 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40 dark:hover:bg-slate-800'
+const inactiveRoleClass = 'text-slate-500 dark:text-slate-400'
+const originalIds = computed(() => new Set(props.original.map(player => player.id)))
+const destinationTeams = computed(() => props.teams.filter(team => team.id !== props.teamId))
+const visibleMembers = computed(() => {
+  const query = memberSearch.value.trim().toLowerCase()
+  return members.value.filter(player => player.name.toLowerCase().includes(query))
+})
+
+const candidates = computed(() => {
+  const added = new Set(members.value.map(player => player.id))
+  const query = search.value.trim().replace(/^@+/, '').toLowerCase()
+  return (players.value ?? []).filter(player => !added.has(player.id) &&
+    (player.name.toLowerCase().includes(query) || getPlayerDisplayName(player).toLowerCase().includes(query)))
+})
+const selectedPlayer = computed(() => candidates.value.find(player => player.id === selectedId.value))
+const sourceTeams = computed(() => selectedPlayer.value ? otherTeams(selectedPlayer.value.id) : [])
+watch(search, () => { selectedId.value = null })
+
+function otherTeams(playerId: number) {
+  return destinationTeams.value.filter(team => props.rosters[team.id]?.some(player => player.id === playerId))
+}
+
+function candidateLabel(player: Player) {
+  const nick = getPlayerDisplayName(player)
+  return nick && nick !== player.name.trim() ? `${player.name} (@${nick})` : player.name
+}
+
+function addPlayer() {
+  const player = selectedPlayer.value
+  if (!player) return
+  const original = props.original.find(member => member.id === player.id)
+  if (!original && sourceTeams.value.length) {
+    transfers.value.set(player.id, sourceTeams.value.map(team => team.id))
+  }
+  members.value = [...members.value, original ? { ...original } : {
+    id: player.id, name: player.name, photo: player.photo ?? null,
+    rating: player.rating == null ? null : Number(player.rating),
+    tournaments: 0, captain: false, mainPlayer: false,
+  }]
+  selectedId.value = null
+  memberSearch.value = ''
+  if (addPanel.value) addPanel.value.open = false
+}
+
+function removePlayer(id: number) {
+  members.value = members.value.filter(member => member.id !== id)
+  transfers.value.delete(id)
+  expandedId.value = null
+}
+</script>

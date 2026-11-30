@@ -3,7 +3,7 @@
 // Используется при завершении турнира для начисления бонуса к рейтингу.
 
 // Вес сейва ниже гола и ассиста (0.5 вместо 1.0).
-const SAVES_WEIGHT = 0.5
+export const MVP_SAVE_WEIGHT = 0.5
 
 // Данные об игроке, нужные для выбора MVP.
 export type MvpCandidate = {
@@ -28,16 +28,16 @@ export type MvpTeamStat = {
   goalsAgainst: number
 }
 
-// Взвешенные метки: голы + ассисты + сейвы×0.75.
-function totalMarks(c: MvpCandidate): number {
-  return c.goals + c.assists + c.saves * SAVES_WEIGHT
+// Взвешенные метки: голы + ассисты + сейвы×0.5.
+export function mvpActionPoints(c: Pick<MvpCandidate, 'goals' | 'assists' | 'saves'>): number {
+  return c.goals + c.assists + c.saves * MVP_SAVE_WEIGHT
 }
 
 /**
  * Выбирает MVP (лучшего игрока) из списка кандидатов.
  *
  * Приоритеты при равенстве (от высшего к низшему):
- * 1. Взвешенные метки (goals + assists + saves×0.75)
+ * 1. Взвешенные метки (goals + assists + saves×0.5)
  * 2. Голы
  * 3. Ассисты
  * 4. Сейвы
@@ -87,8 +87,8 @@ export function selectMvp(
     const top = acc[0]!
 
     // 1. Взвешенные метки.
-    const cM = totalMarks(c)
-    const topM = totalMarks(top)
+    const cM = mvpActionPoints(c)
+    const topM = mvpActionPoints(top)
     if (cM > topM) return [c]
     if (cM < topM) return acc
 

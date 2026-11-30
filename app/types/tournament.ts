@@ -15,6 +15,13 @@ export interface Player {
   ratingTrend?: number | null
   /** Сколько игр сыграно — для топа рейтинга (новичков без игр не показываем). */
   gamesPlayed?: number | null
+  wins?: number | null
+  draws?: number | null
+  losses?: number | null
+  goals?: number | null
+  assists?: number | null
+  saves?: number | null
+  mvp?: number | null
   // Накопленная дельта рейтинга за текущий турнир — считается на клиенте, не хранится в БД.
   ratingDelta?: number
 }
@@ -22,4 +29,17 @@ export interface Player {
 export interface Team {
   id: number
   name: string
+}
+
+export interface TeamStanding extends Team {
+  avatar?: string | null
+  tournament_count: number
+  trophies: number
+  points: number
+  wins: number
+  draws: number
+  losses: number
+  goals_scored: number
+  goals_conceded: number
+  goal_difference: number
 }

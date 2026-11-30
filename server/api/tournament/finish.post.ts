@@ -1,4 +1,4 @@
-import { getPool } from '../../utils/db'
+import { syncPlayerRatingTrends, withPlayerTransaction } from '../../utils/playerRatingTrends'
 import { setVkListCloseRequested } from '../../utils/vkListCloseRequest'
 import { savePlayersToDb } from './save-players'
 import { saveTeamsToDb } from './save-teams'
@@ -43,22 +43,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'No players to save — tournament has no participants' })
   }
 
-  const pool = getPool()
-  const conn = await pool.getConnection()
-
   try {
-    // Открываем транзакцию — все изменения атомарны.
-    await conn.beginTransaction()
-
-    // 1) Сохраняем статистику игроков.
-    await savePlayersToDb(body.players, conn)
-
-    // 2) Сохраняем команды и составы.
-    await saveTeamsToDb(body.teams, conn)
-
-    // 3) Сохраняем архивную запись турнира — она нужна для страницы /tournaments/[id].
-    const archiveId = await saveTournamentArchive(
-      {
+    const result = await withPlayerTransaction(async conn => {
+      await savePlayersToDb(body.players, conn)
+      await syncPlayerRatingTrends(conn)
+      const savedTeams = await saveTeamsToDb(body.teams, conn)
+      const archiveId = await saveTournamentArchive({
         tournamentName: body.tournamentName,
         tournamentDate: body.tournamentDate,
         venueLabel: body.venueLabel ?? '',
@@ -67,24 +57,16 @@ export default defineEventHandler(async (event) => {
         players: body.allPlayers,
         assignmentByPlayerId: body.assignmentByPlayerId,
         teamColors: body.teamColors,
-      },
-      conn,
-    )
-
-    // Всё прошло — фиксируем.
-    await conn.commit()
+      }, conn)
+      return { ok: true, savedPlayers: body.players.length, savedTeams, archiveId }
+    })
 
     // Просим бота закрыть список в ВК (как e!), если был открыт.
     await setVkListCloseRequested().catch((e) => console.error('[tournament/finish] vk list close flag:', e))
 
-    return { ok: true, savedPlayers: body.players.length, savedTeams: body.teams.length, archiveId }
+    return result
   } catch (err) {
-    // Что-то пошло не так — откатываем всё.
-    await conn.rollback()
     console.error('tournament/finish error:', err)
     throw createError({ statusCode: 500, statusMessage: 'Failed to save tournament data' })
-  } finally {
-    // Всегда возвращаем соединение в пул.
-    conn.release()
   }
 })

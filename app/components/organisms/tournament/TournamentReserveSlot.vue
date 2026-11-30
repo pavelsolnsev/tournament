@@ -42,8 +42,7 @@
             <AtomsTournamentReserveRow :reserve="reserve" class="self-center" />
             <button
               type="button"
-              autofocus
-              class="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800"
+              class="grid size-11 shrink-0 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 focus:outline-none disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-800"
               aria-label="Закрыть"
               :disabled="busy"
               @click="dismiss"

@@ -32,8 +32,7 @@ const props = defineProps<{
   photo?: string | null
   /** Имя для инициалов и подписи доступности, если фото нет или оно не загрузилось. */
   fallbackName: string
-  /** xs — компактно (шапка live и т.п.), sm — списки, md — крупнее. */
-  size?: 'xs' | 'sm' | 'md'
+  size?: 'xs' | 'sm' | 'md' | 'lg'
 }>()
 
 const size = computed(() => props.size ?? 'sm')
@@ -41,6 +40,7 @@ const size = computed(() => props.size ?? 'sm')
 // Размер круга под выбранный вариант — чтобы не плодить длинные тернарники в шаблоне.
 const wrapperSizeClass = computed(() => {
   const s = size.value
+  if (s === 'lg') return 'h-12 w-12 min-[400px]:h-16 min-[400px]:w-16'
   if (s === 'md') return 'h-8 w-8'
   if (s === 'xs') return 'h-5 w-5'
   return 'h-7 w-7'
@@ -49,12 +49,16 @@ const wrapperSizeClass = computed(() => {
 // Кегль инициалов под размер круга — в xs буква остаётся читаемой.
 const initialsSizeClass = computed(() => {
   const s = size.value
+  if (s === 'lg') return 'text-lg font-medium tracking-tight min-[400px]:text-xl'
   if (s === 'md') return 'text-xs'
   if (s === 'xs') return 'text-[8px]'
   return 'text-[10px]'
 })
 
-const src = computed(() => playerPhotoPublicUrl(props.photo))
+const src = computed(() => {
+  if (size.value === 'lg' && /^default\.(jpg|webp)$/i.test(props.photo?.trim() ?? '')) return null
+  return playerPhotoPublicUrl(props.photo)
+})
 const webpSrc = computed(() => playerPhotoWebpPublicUrl(props.photo))
 
 const imageBroken = ref(false)
@@ -73,12 +77,17 @@ function onImgError() {
 const initials = computed(() => {
   const base = (props.fallbackName || '').trim()
   if (!base) return '?'
+  if (size.value === 'lg') {
+    const words = base.split(/\s+/u)
+    const parts = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words
+    return parts.map(word => [...word][0]).join('').toLocaleUpperCase()
+  }
   const first = [...base][0]
   return first ? first.toLocaleUpperCase() : '?'
 })
 
 const ariaLabel = computed(() => {
   const n = (props.fallbackName || '').trim()
-  return n ? `${n} — игрок РФОИ, Раменское` : 'Игрок РФОИ, Раменское'
+  return n ? `Игрок ${n}` : 'Игрок'
 })
 </script>

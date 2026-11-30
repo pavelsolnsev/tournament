@@ -33,18 +33,20 @@
     style="position:fixed;top:0;right:0;bottom:0;left:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;scrollbar-gutter:stable;touch-action:pan-y;-webkit-overflow-scrolling:touch;"
   >
     <NuxtLayout>
-      <NuxtPage />
+      <NuxtPage :page-key="(page) => page.path" :transition="pageTransition" />
     </NuxtLayout>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAppClientFault } from '~/composables/useAppClientFault'
+import { pageTransition } from '~/utils/pageTransition'
 import { useTheme } from '~/composables/useTheme'
 import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
 
 const { initTheme } = useTheme()
 const { faultMessage } = useAppClientFault()
+useTeamDirectory()
 
 const SCROLL_RESTORE_KEY = 'football-scroll-restore-v1'
 

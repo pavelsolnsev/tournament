@@ -1,149 +1,51 @@
 <template>
   <div class="flex min-h-full flex-col bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
+    <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6 print:max-w-none print:!px-0 print:!pt-6">
+      <MoleculesSiteBreadcrumbs :current-label="tournament?.tournamentName || 'Турнир'" class="mb-5 print:hidden" />
 
-    <header class="absolute inset-x-0 top-0 z-20 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md pt-[env(safe-area-inset-top)] print:hidden">
-      <div class="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6 h-14">
-
-        <!-- Режим администратора: зелёная точка + подпись (как на главной) -->
-        <template v-if="isAdmin">
-          <span class="flex items-center gap-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
-            Администратор
-          </span>
-          <div class="flex items-center gap-1">
-            <!-- Копировать ссылку — только иконка (подпись в aria-label) -->
-            <button
-              type="button"
-              class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-              :class="copied && 'text-emerald-600 dark:text-emerald-400'"
-              :aria-label="copied ? 'Ссылка скопирована' : 'Скопировать ссылку'"
-              @click="copyLink"
-            >
-              <svg v-if="copied" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              <svg v-else class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-              </svg>
-            </button>
-            <AtomsFeedbackButton />
-            <AtomsThemeToggle />
-            <!-- Удалить турнир -->
-            <button
-              type="button"
-              class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-red-500 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 active:bg-red-100 dark:active:bg-red-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
-              :disabled="isDeleting"
-              aria-label="Удалить турнир из архива"
-              @click="deleteTournament"
-            >
-              <svg v-if="isDeleting" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-              </svg>
-              <svg v-else class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="3 6 5 6 21 6" />
-                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                <path d="M10 11v6M14 11v6" />
-                <path d="M9 6V4h6v2" />
-              </svg>
-            </button>
-            <!-- Выйти — точно как на главной -->
-            <button
-              type="button"
-              class="inline-flex h-11 items-center rounded-xl border border-slate-300/60 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/60 px-4 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 active:bg-slate-200 dark:active:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-              @click="logout"
-            >
-              Выйти
-            </button>
-          </div>
-        </template>
-
-        <!-- Режим зрителя: лого + название турнира + кнопки -->
-        <template v-else>
-          <div class="flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
-            <img
-              src="/logorfoi.png"
-              alt=""
-              width="36"
-              height="36"
-              decoding="async"
-              class="h-8 w-8 shrink-0 flex-none object-contain sm:h-9 sm:w-9"
-            />
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-base font-bold text-slate-800 dark:text-slate-50 sm:text-lg leading-tight">
-                {{ tournament?.tournamentName || 'Турнир' }}
-              </p>
-            </div>
-          </div>
-          <div class="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            <button
-              type="button"
-              class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-              :class="copied && 'text-emerald-600 dark:text-emerald-400'"
-              :aria-label="copied ? 'Ссылка скопирована' : 'Скопировать ссылку'"
-              @click="copyLink"
-            >
-              <svg v-if="copied" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20 6 9 17l-5-5" />
-              </svg>
-              <svg v-else class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-              </svg>
-            </button>
-            <AtomsFeedbackButton />
-            <AtomsThemeToggle />
-            <button
-              type="button"
-              class="inline-flex h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 sm:gap-2 sm:px-3"
-              aria-label="Войти как администратор"
-              @click="onAdminEnter"
-            >
-              <span aria-hidden="true">🔐</span>
-              Войти
-            </button>
-          </div>
-        </template>
-
+      <div v-if="tournament" class="mb-4 flex items-center justify-between gap-2 print:hidden">
+        <h1 class="min-w-0 break-words text-xl font-bold leading-tight">{{ tournament.tournamentName || 'Турнир' }}</h1>
+        <div class="flex shrink-0 gap-1">
+          <button
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            :class="copied && 'text-emerald-600 dark:text-emerald-400'"
+            :aria-label="copied ? 'Ссылка скопирована' : 'Скопировать ссылку'"
+            @click="copyLink"
+          >
+            <svg v-if="copied" class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20 6 9 17l-5-5" />
+            </svg>
+            <svg v-else class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            </svg>
+          </button>
+          <button
+            v-if="isAdmin"
+            type="button"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-red-500 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 active:bg-red-100 dark:active:bg-red-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
+            :disabled="isDeleting"
+            aria-label="Удалить турнир из архива"
+            @click="deleteTournament"
+          >
+            <svg v-if="isDeleting" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+            </svg>
+            <svg v-else class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+              <path d="M9 6V4h6v2" />
+            </svg>
+          </button>
+        </div>
       </div>
-    </header>
-
-    <!-- Телефон: без бокового padding у main — больше места для итогов. Десктоп: как раньше sm:px-6. -->
-    <main class="mx-auto w-full max-w-4xl flex-1 px-0 py-5 sm:py-8 pt-[calc(theme(spacing.14)+env(safe-area-inset-top))] print:!pt-6 print:max-w-none">
-
-      <!-- Хлебные крошки: Турнир / Архив / Название турнира -->
-      <nav aria-label="Навигация" class="mb-5 px-3 sm:px-0 print:hidden">
-        <ol class="flex min-w-0 flex-wrap items-center gap-1">
-          <li class="flex items-center gap-1">
-            <NuxtLink
-              to="/"
-              class="inline-flex items-center rounded-lg px-2 py-1 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-            >
-              Главная
-            </NuxtLink>
-          </li>
-          <li class="flex items-center gap-1">
-            <span class="select-none text-slate-400 dark:text-slate-700" aria-hidden="true">/</span>
-            <NuxtLink
-              to="/tournaments"
-              class="inline-flex items-center rounded-lg px-2 py-1 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-            >
-              Архив
-            </NuxtLink>
-          </li>
-          <li class="flex min-w-0 items-center gap-1">
-            <span class="select-none text-slate-400 dark:text-slate-700" aria-hidden="true">/</span>
-            <span class="inline-flex min-w-0 items-center rounded-lg px-2 py-1 text-sm font-semibold text-slate-800 dark:text-slate-100 truncate" aria-current="page">
-              {{ tournament?.tournamentName || 'Турнир' }}
-            </span>
-          </li>
-        </ol>
-      </nav>
 
       <!-- Ошибка 404 -->
       <div
         v-if="error?.statusCode === 404"
-        class="mx-3 flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-6 py-16 text-center sm:mx-0"
+        class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-6 py-16 text-center"
       >
         <span class="text-5xl" aria-hidden="true">🏆</span>
         <div class="flex flex-col gap-1.5">
@@ -161,7 +63,7 @@
       <!-- Другая ошибка -->
       <div
         v-else-if="error"
-        class="mx-3 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-red-300 dark:border-red-800/50 px-6 py-12 text-center sm:mx-0"
+        class="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-red-300 dark:border-red-800/50 px-6 py-12 text-center"
       >
         <span class="text-4xl" aria-hidden="true">⚠️</span>
         <p class="text-sm text-slate-600 dark:text-slate-400">Не удалось загрузить турнир. Попробуйте обновить страницу.</p>
@@ -208,11 +110,6 @@
 
     </main>
 
-    <!-- Модальное окно входа администратора — то же что на главной -->
-    <OrganismsAdminLoginModal
-      v-if="showLoginModal"
-      @close="showLoginModal = false"
-    />
   </div>
 </template>
 
@@ -224,6 +121,8 @@ import { normalizeTeamColorsMap, normalizeTeamName, resolveTeamColorIndexFor } f
 import { teamDisplayName } from '~/utils/teamDisplayName'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { archiveMatchVersion, type UpdateArchiveMatch } from '~/utils/archiveMatchStats'
+
+definePageMeta({ layout: 'landing' })
 
 const route = useRoute()
 const id = route.params.id as string
@@ -378,13 +277,8 @@ async function copyLink() {
 }
 
 // Логика входа/выхода администратора.
-const showLoginModal = ref(false)
-const { isAdmin, adminRole, restoreSession, logout } = useAdminAuth()
+const { isAdmin, adminRole } = useAdminAuth()
 
-function onAdminEnter() {
-  if (restoreSession()) return
-  showLoginModal.value = true
-}
 
 // Удаление игрока из состава архивного турнира — только показ, матчи и рейтинг не трогает.
 // Как и удаление игрока в живом турнире — доступно только полному админу.

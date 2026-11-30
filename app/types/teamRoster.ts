@@ -1,0 +1,36 @@
+import type { TeamFields } from '../utils/teamStatFields'
+
+export interface TeamMemberValues {
+  id: number
+  tournaments: number
+  captain: boolean
+  mainPlayer: boolean
+}
+
+export interface TeamRosterPlayer extends TeamMemberValues {
+  name: string
+  photo: string | null
+  rating: number | null
+}
+
+export type TeamRosterListMember = Omit<TeamRosterPlayer, 'id' | 'tournaments'> & { id: number | null }
+
+export type TeamRosters = Record<number, TeamRosterPlayer[]>
+
+export interface TeamRosterEdit {
+  original: TeamMemberValues[]
+  members: TeamMemberValues[]
+  transfers: Record<number, number[]>
+  outgoing: Record<number, number>
+}
+
+export interface TeamEdit {
+  original: Partial<TeamFields>
+  changes: Partial<TeamFields>
+  roster?: TeamRosterEdit
+  avatar?: { original: string | null; value: string | null; upload?: string }
+}
+
+export function teamMemberValues({ id, tournaments, captain, mainPlayer }: TeamMemberValues): TeamMemberValues {
+  return { id, tournaments, captain, mainPlayer }
+}

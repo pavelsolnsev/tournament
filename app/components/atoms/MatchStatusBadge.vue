@@ -3,7 +3,7 @@
        Live — красный пульсирующий индикатор (как на топовых спортивных платформах).
        Upcoming — нейтральный серый. Finished — зелёный. -->
   <span
-    class="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide"
+    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase sm:gap-1.5 sm:px-2.5 sm:tracking-wide"
     :class="badgeClasses"
     v-bind="$attrs"
   >
@@ -14,7 +14,7 @@
       aria-hidden="true"
     >
       <!-- Внешний круг — пульсирует -->
-      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+      <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75 motion-reduce:animate-none" />
       <!-- Внутренний круг — стабильный -->
       <span class="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
     </span>
@@ -67,10 +67,10 @@ const label = computed(() => {
 // Цветовые классы по статусу — Live красный, finished зелёный, upcoming серый.
 const badgeClasses = computed(() => {
   if (props.status === 'live') {
-    return 'bg-red-500/15 text-red-400 ring-1 ring-red-500/30'
+    return 'bg-red-500/15 text-red-700 ring-1 ring-red-500/30 dark:text-red-400'
   }
   if (props.status === 'finished') {
-    return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30'
+    return 'bg-emerald-500/15 text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-400'
   }
   // upcoming — в светлой теме серый фон чуть темнее, в тёмной как раньше.
   return 'bg-slate-200 text-slate-600 ring-1 ring-slate-300 dark:bg-slate-700/60 dark:text-slate-400 dark:ring-slate-600/40'

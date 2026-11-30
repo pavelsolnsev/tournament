@@ -1,5 +1,5 @@
 // Мастер турнира: шаги, состав, сохранение в БД.
-import type { Player, Team, MatchStatus } from '~/types/tournament'
+import type { Player, TeamStanding, MatchStatus } from '~/types/tournament'
 import { readTournamentReserves } from '~/utils/tournamentReserves'
 import { useTeamAssignment } from '~/composables/useTeamAssignment'
 import type { TournamentStateSyncApi } from '~/composables/useTournamentState'
@@ -7,6 +7,7 @@ import { useSyncAssignmentFromVkTeamLabels } from '~/composables/useSyncAssignme
 import { useSyncVkFromTournamentAssignment } from '~/composables/useSyncVkFromTournamentAssignment'
 import { useTournamentServerRosterPullWatch, withRosterSentMark } from '~/composables/useTournamentServerRosterPullWatch'
 import { dedupeTeamNamesPreservingOrder, normalizeTeamColorsMap, normalizeTeamName } from '~/utils/teamNames'
+import { isTemporaryTeamName } from '~/utils/teamDisplayName'
 import type { SavedStandingsSnapshot, SavedTournamentContext } from '~/composables/tournament-wizard/savedContextTypes'
 import { applyEmptyTournamentContextLocal, applyLoadedContext } from '~/composables/tournament-wizard/applyServerContext'
 import { useRosterRevForSave } from '~/composables/tournament-wizard/useRosterRevForSave'
@@ -28,21 +29,22 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     default: () => [],
   })
 
-  const { data: teamsFromApi, refresh: refreshTeams } = useFetch<Team[]>('/api/teams', {
-    default: () => [],
-  })
+  const { data: teamsFromApi, refresh: refreshTeams, status: teamsStatus } = useTeamDirectory()
 
   const existingTeamNames = computed(() =>
     dedupeTeamNamesPreservingOrder((teamsFromApi.value ?? []).map((t) => t.name)),
   )
 
-  const assignment = useTeamAssignment(existingTeamNames)
+  const vkTeamSlots = ref<string[]>([])
+  const matchTeamNames = computed(() =>
+    dedupeTeamNamesPreservingOrder([...existingTeamNames.value, ...vkTeamSlots.value.filter(isTemporaryTeamName)]),
+  )
+  const assignment = useTeamAssignment(matchTeamNames)
 
   const confirmedTeamsList = computed(() => Array.from(assignment.confirmedTeamNames.value))
 
   const selectedIds = ref<Set<number>>(new Set())
   const vkTeamLabelByPlayerId = ref<Record<number, string>>({})
-  const vkTeamSlots = ref<string[]>([])
   const vkTeamLimits = ref<Record<string, number>>({})
   const vkListLimit = ref<number | undefined>(undefined)
   const vkListTournament = ref(false)
@@ -106,17 +108,19 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     selectedIds, vkTeamLabelByPlayerId, removeFromTeam: (id) => assignment.removeFromTeam(id), serverState: stateSync.serverState,
   })
 
-  const DEFAULT_AUTO_TEAM_NAME = /^Команда \d+$/i
-
   async function persistNewTeamToDb(name: string) {
-    if (!import.meta.client) return
-    if (DEFAULT_AUTO_TEAM_NAME.test(normalizeTeamName(name))) return
+    if (!import.meta.client || isTemporaryTeamName(name)) return
     try {
       await $fetch('/api/teams', { method: 'POST' as const, body: { name } })
       await refreshTeams()
     } catch (e) {
       console.error('[teams] persist new team failed:', e)
     }
+  }
+
+  async function refreshTeamDirectory(previous: TeamStanding) {
+    await refreshTeams()
+    if (teamsStatus.value === 'success') assignment.syncDirectoryTeamName(previous.name, teamsFromApi.value.find(team => team.id === previous.id)?.name)
   }
 
   function onAddNewTeam() {
@@ -263,7 +267,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
 
   useSyncAssignmentFromVkTeamLabels({
     stateRestored,
-    existingTeamNames,
+    teamNames: matchTeamNames,
     selectedIds,
     selectedPlayers,
     vkListTournament,
@@ -344,11 +348,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     standingsSnapshot.value = snapshot
   }
 
-  const playersById = computed<Record<number, Player>>(() => {
-    const map: Record<number, Player> = {}
-    for (const p of players.value ?? []) map[p.id] = p
-    return map
-  })
+  const playersById = computed(() => Object.fromEntries(players.value.map(player => [player.id, player])))
 
   /**
    * Удаление команды. Чистим и состав, и снапшот таблицы —
@@ -424,6 +424,8 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     goToTeams,
     players,
     refreshPlayers,
+    teamsFromApi,
+    refreshTeamDirectory,
     assignment,
     confirmedTeamsList,
     selectedPlayers,

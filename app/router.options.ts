@@ -11,7 +11,7 @@ function scrollHashIntoScrollRoot(hash: string): boolean {
 
   const rootRect = root.getBoundingClientRect()
   const elRect = el.getBoundingClientRect()
-  const paddingPx = 12
+  const paddingPx = (Number.parseFloat(root.style.scrollPaddingTop) || 0) + 12
   const top = root.scrollTop + (elRect.top - rootRect.top) - paddingPx
   root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
   return true
@@ -21,6 +21,7 @@ function scrollHashIntoScrollRoot(hash: string): boolean {
 // Ждём несколько тиков — итоги турнира приходят с API и появляются позже первого кадра.
 export default {
   scrollBehavior(to, from, savedPosition) {
+    if (to.path === '/' && to.path !== from.path && !to.hash) return false
     if (savedPosition) return savedPosition
 
     if (to.hash) {
@@ -47,7 +48,7 @@ export default {
       })
     }
 
-    if (to.path !== from.path) return { top: 0 }
+    if (to.path !== from.path) return false
     return false
   },
 } satisfies RouterConfig

@@ -1,6 +1,6 @@
 <template>
   <!-- Simple10: блок для админа — разворачивает полные итоги турнира обычным текстом, который можно скопировать. -->
-  <section class="px-3 pb-6 pt-2 sm:px-6 print:hidden">
+  <section class="pb-6 pt-2 sm:px-6 print:hidden">
     <div
       class="overflow-hidden rounded-2xl border bg-slate-50/90 transition-colors dark:bg-slate-900/60"
       :class="isOpen ? 'border-slate-300 dark:border-slate-700/60' : 'border-slate-200 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700/50'"

@@ -62,7 +62,7 @@
 <script setup lang="ts">
 import { useAdminAuth } from '~/composables/useAdminAuth'
 
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: [], authenticated: [] }>()
 
 const { login } = useAdminAuth()
 
@@ -81,6 +81,7 @@ async function handleSubmit() {
   isLoading.value = false
 
   if (result.ok) {
+    emit('authenticated')
     emit('close')
   } else {
     errorMessage.value = result.error ?? 'Ошибка входа'

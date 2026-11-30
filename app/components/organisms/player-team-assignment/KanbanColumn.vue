@@ -117,8 +117,8 @@
       @click="onBodyClick"
     >
       <div
-        class="gap-1 rounded-xl p-1"
-        :class="isFreeColumn ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5' : 'flex flex-col'"
+        class="flex min-w-0 gap-1 rounded-xl p-1"
+        :class="isFreeColumn ? 'flex-wrap items-start' : 'flex-col'"
       >
         <AtomsKanbanPlayerCard
           v-for="p in players"
@@ -126,7 +126,9 @@
           :player="p"
           :is-selected="selectedPlayer?.id === p.id"
           :is-swap-target="isSwapTarget(p.id)"
+          :removable="isFreeColumn"
           @click="emit('playerClicked', p.id)"
+          @remove="emit('removeFreePlayer', p.id)"
         />
       </div>
 
@@ -137,6 +139,9 @@
       >
         {{ isFreeColumn ? 'Все распределены' : 'Выберите игрока' }}
       </p>
+    </div>
+    <div v-if="isFreeColumn && players.length && $slots['free-actions']" class="px-1 pb-1 pt-2">
+      <slot name="free-actions" :count="players.length" />
     </div>
   </div>
 </template>
@@ -162,6 +167,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   playerClicked: [playerId: number]
+  removeFreePlayer: [playerId: number]
   /** Переместить выбранного игрока в эту колонку. */
   moveHere: []
   confirmTeam: []

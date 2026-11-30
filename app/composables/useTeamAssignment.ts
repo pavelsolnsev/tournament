@@ -52,6 +52,18 @@ export function useTeamAssignment(existingTeamNames: Ref<string[]> | ComputedRef
     return teamColors.value[key] ?? 0
   }
 
+  function syncDirectoryTeamName(previousName: string, updatedName?: string) {
+    const previous = normalizeTeamName(previousName)
+    const next = normalizeTeamName(updatedName ?? '')
+    if (next === previous) return
+    newTeamNames.value = newTeamNames.value.filter(name => normalizeTeamName(name) !== previous)
+    const previousColor = teamColors.value[previous]
+    if (previousColor === undefined) return
+    const colors = Object.fromEntries(Object.entries(teamColors.value).filter(([name]) => name !== previous))
+    if (next) colors[next] = previousColor
+    teamColors.value = colors
+  }
+
   function confirmTeam(teamName: string) {
     const key = normalizeTeamName(teamName)
     if (!key) return
@@ -256,6 +268,7 @@ export function useTeamAssignment(existingTeamNames: Ref<string[]> | ComputedRef
     isTeamConfirmed,
     setTeamColor,
     getTeamColor,
+    syncDirectoryTeamName,
     autoDistribute,
     autoDistributedNames,
   }

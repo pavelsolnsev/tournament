@@ -1,4 +1,4 @@
-import { getPool } from '../../utils/db'
+import { syncPlayerRatingTrends, withPlayerTransaction } from '../../utils/playerRatingTrends'
 
 // Ожидаем массив { id, delta } — обновляем рейтинг каждого игрока в БД.
 type RatingUpdate = {
@@ -26,17 +26,16 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const pool = getPool()
-
-    // Обновляем каждого игрока отдельно — rating не может превышать 200.
-    await Promise.all(
-      body.updates.map(({ id, delta }) =>
-        pool.query(
+    const updates = body.updates
+    await withPlayerTransaction(async conn => {
+      for (const { id, delta } of updates) {
+        await conn.query(
           `UPDATE players SET rating = LEAST(ROUND(rating + ?, 1), 200) WHERE id = ?`,
           [round1(delta), id],
-        ),
-      ),
-    )
+        )
+      }
+      await syncPlayerRatingTrends(conn)
+    })
 
     return { ok: true, updated: body.updates.length }
   } catch (err) {

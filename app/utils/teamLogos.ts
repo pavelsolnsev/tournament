@@ -67,6 +67,6 @@ export function getTeamLogoFallbackSrc(src: string | null): string | null {
 /** URL логотипа или null — тогда UI показывает эмодзи-маркер цвета. */
 export function getTeamLogoSrc(teamName: string): string | null {
   const key = logoLookupKey(teamName)
-  if (!key) return null
+  if (!Object.prototype.hasOwnProperty.call(TEAM_LOGO_PATH_BY_NORMALIZED_KEY, key)) return null
   return TEAM_LOGO_PATH_BY_NORMALIZED_KEY[key] ?? null
 }

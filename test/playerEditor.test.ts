@@ -3,8 +3,8 @@ import { playerEditorChanges, playerEditorValues } from '../server/utils/playerE
 
 describe('player database editor', () => {
   it('exposes editable columns available in this database and preserves legacy values', () => {
-    const values = playerEditorValues({ id: 1, name: 'Игрок', photo: null, vk_user_id: -42, rating: '37.40', goals: 0, internal: 100 })
-    expect(values).toEqual({ name: 'Игрок', photo: '', vk_user_id: '', rating: '37.40', goals: '0' })
+    const values = playerEditorValues({ id: 1, name: 'Игрок', photo: null, vk_user_id: -42, rating: '37.40', rating_prev: '37.40', rating_trend: -1, goals: 0, internal: 100 })
+    expect(values).toEqual({ name: 'Игрок', photo: '', vk_user_id: '', rating: '37.40', rating_trend: '-1', goals: '0' })
     expect(() => playerEditorChanges(values, { changes: { rating_prev: '1' }, original: { rating_prev: '' } })).toThrow()
   })
 

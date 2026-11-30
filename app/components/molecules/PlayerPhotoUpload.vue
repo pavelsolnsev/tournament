@@ -22,6 +22,7 @@
 <script setup lang="ts">
 import { base64ByteLength, playerPhotoDimensions, playerPhotoMaxBytes, playerPhotoTargetBytes } from '~/utils/playerPhotoSize'
 
+const props = defineProps<{ preserveTransparency?: boolean }>()
 const emit = defineEmits<{ change: [photo: string | null]; pending: [value: boolean] }>()
 const preview = useTemplateRef<HTMLCanvasElement>('preview')
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
@@ -92,6 +93,10 @@ function compressPhoto(previewCanvas: HTMLCanvasElement) {
   for (const size of playerPhotoDimensions) {
     canvas.width = size
     canvas.height = size
+    if (props.preserveTransparency && format === 'image/jpeg') {
+      context.fillStyle = '#fff'
+      context.fillRect(0, 0, size, size)
+    }
     context.drawImage(previewCanvas, 0, 0, size, size)
     let acceptable: string | null = null
     for (const quality of [0.86, 0.76, 0.66]) {
@@ -114,8 +119,12 @@ watchEffect(() => {
   const side = Math.min(photo.naturalWidth, photo.naturalHeight) * 100 / zoom.value
   const x = (photo.naturalWidth - side) * horizontal.value / 100
   const y = (photo.naturalHeight - side) * vertical.value / 100
-  context.fillStyle = '#fff'
-  context.fillRect(0, 0, canvas.width, canvas.height)
+  if (props.preserveTransparency) {
+    context.clearRect(0, 0, canvas.width, canvas.height)
+  } else {
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+  }
   context.drawImage(photo, x, y, side, side, 0, 0, canvas.width, canvas.height)
   const encoded = compressPhoto(canvas)
   error.value = encoded ? '' : 'Не удалось сжать фото до 20 КБ. Выберите другой снимок.'

@@ -1,5 +1,7 @@
 import type { PoolConnection } from 'mysql2/promise'
 import { normalizePlayerUsername } from '../../utils/normalizePlayerUsername'
+import { isTemporaryTeamName } from '../../../app/utils/teamDisplayName'
+import { normalizeTeamName } from '../../../app/utils/teamNames'
 
 // Тип одной команды для сохранения.
 export type TeamTournamentData = {
@@ -21,14 +23,11 @@ export type TeamTournamentData = {
 // Сохраняет команды и составы (team_players) после завершения турнира.
 // Логика точно совпадает с saveTeams.js бота.
 export async function saveTeamsToDb(teams: TeamTournamentData[], conn: PoolConnection) {
-  // Паттерн дефолтных названий — такие команды не сохраняем.
-  const defaultNamePattern = /^Команда \d+$/
+  let savedTeams = 0
 
   for (const team of teams) {
-    const teamName = team.name.trim()
-
-    // Пропускаем дефолтные названия и пустые.
-    if (!teamName || defaultNamePattern.test(teamName)) continue
+    const teamName = normalizeTeamName(team.name)
+    if (isTemporaryTeamName(teamName)) continue
 
     // Используем реальные очки набранные за матчи турнира (3 за победу, 1 за ничью).
     const placePoints = team.tournamentPoints ?? 0
@@ -72,6 +71,7 @@ export async function saveTeamsToDb(teams: TeamTournamentData[], conn: PoolConne
       teamId = insertResult.insertId
     }
 
+    savedTeams += 1
     // Сохраняем состав команды в team_players.
     const playerIds = team.players.filter((p) => p.id).map((p) => p.id)
     if (playerIds.length === 0) continue
@@ -114,4 +114,5 @@ export async function saveTeamsToDb(teams: TeamTournamentData[], conn: PoolConne
       )
     }
   }
+  return savedTeams
 }

@@ -1,82 +1,8 @@
 <template>
   <div class="flex min-h-full flex-col bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
-
-    <header class="absolute inset-x-0 top-0 z-20 border-b border-slate-200/70 dark:border-slate-800/70 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md pt-[env(safe-area-inset-top)]">
-      <div class="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6 h-14">
-
-        <!-- Режим администратора: только зелёная точка + подпись (как на главной) -->
-        <template v-if="isAdmin">
-          <span class="flex items-center gap-2 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-            <span class="inline-block h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400" aria-hidden="true" />
-            Администратор
-          </span>
-          <div class="flex items-center gap-1">
-            <AtomsFeedbackButton />
-            <AtomsThemeToggle />
-            <button
-              type="button"
-              class="inline-flex h-11 items-center rounded-xl border border-slate-300/60 dark:border-slate-700/60 bg-slate-100/60 dark:bg-slate-800/60 px-4 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-slate-400 dark:hover:border-slate-600 hover:text-slate-800 dark:hover:text-slate-100 active:bg-slate-200 dark:active:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-              @click="logout"
-            >
-              Выйти
-            </button>
-          </div>
-        </template>
-
-        <!-- Режим зрителя: лого + название + кнопка Войти -->
-        <template v-else>
-          <div class="flex min-w-0 flex-1 items-center gap-1 sm:gap-1.5">
-            <img
-              src="/logorfoi.png"
-              alt=""
-              width="36"
-              height="36"
-              decoding="async"
-              class="h-8 w-8 shrink-0 flex-none object-contain sm:h-9 sm:w-9"
-            />
-            <h1 class="truncate text-base font-bold text-slate-800 dark:text-slate-50 sm:text-lg leading-tight">
-              Архив турниров
-            </h1>
-          </div>
-          <div class="flex shrink-0 items-center gap-0.5 sm:gap-1">
-            <AtomsFeedbackButton />
-            <AtomsThemeToggle />
-            <button
-              type="button"
-              class="inline-flex h-11 items-center gap-1 rounded-xl px-2 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 sm:gap-2 sm:px-3"
-              aria-label="Войти как администратор"
-              @click="onAdminEnter"
-            >
-              <span aria-hidden="true">🔐</span>
-              Войти
-            </button>
-          </div>
-        </template>
-
-      </div>
-    </header>
-
-    <main class="mx-auto w-full max-w-4xl flex-1 px-0 pt-[calc(theme(spacing.14)+env(safe-area-inset-top))] py-5 sm:py-8">
-
-      <!-- Хлебные крошки: Турнир / Архив -->
-      <nav aria-label="Навигация" class="mb-5">
-        <ol class="flex min-w-0 flex-wrap items-center gap-1">
-          <li class="flex items-center gap-1">
-            <NuxtLink
-              to="/"
-              class="inline-flex items-center rounded-lg px-2 py-1 text-sm font-medium text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-            >
-              Главная
-            </NuxtLink>
-          </li>
-          <li class="flex items-center gap-1">
-            <span class="select-none text-slate-400 dark:text-slate-700" aria-hidden="true">/</span>
-            <span class="inline-flex items-center rounded-lg px-2 py-1 text-sm font-semibold text-slate-800 dark:text-slate-100" aria-current="page">
-              Архив
-            </span>
-          </li>
-        </ol>
-      </nav>
+    <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6" aria-labelledby="tournaments-title">
+      <MoleculesSiteBreadcrumbs class="mb-5" />
+      <h1 id="tournaments-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Архив турниров</h1>
 
       <!-- Табы: Красное Знамя / Профилакторий -->
       <div v-if="status !== 'pending'" class="mb-5 flex border-b border-slate-200 dark:border-slate-700/60">
@@ -259,11 +185,6 @@
 
     </main>
 
-    <!-- Модальное окно входа администратора — то же что на главной -->
-    <OrganismsAdminLoginModal
-      v-if="showLoginModal"
-      @close="showLoginModal = false"
-    />
   </div>
 </template>
 
@@ -271,6 +192,8 @@
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import type { ArchiveListRow } from '~/composables/tournamentsArchiveTypes'
 import { useTournamentsArchiveList } from '~/composables/useTournamentsArchiveList'
+
+definePageMeta({ layout: 'landing' })
 
 // Мета-теги страницы — для SEO и вкладки браузера.
 useSeoMeta({
@@ -336,11 +259,6 @@ const filteredTournaments = computed(() => {
   return (localTournaments.value ?? []).filter(x => (x.venue_label ?? '').toLowerCase().includes(keyword))
 })
 
-const showLoginModal = ref(false)
-const { isAdmin, restoreSession, logout } = useAdminAuth()
+const { isAdmin } = useAdminAuth()
 
-function onAdminEnter() {
-  if (restoreSession()) return
-  showLoginModal.value = true
-}
 </script>

@@ -83,8 +83,11 @@ export function uploadedPlayerPhotoName(playerName: string) {
 }
 
 export async function storePlayerPhoto(event: H3Event, photo: Buffer, playerName: string) {
-  const directory = uploadedPlayerPhotoDirectory(event)
-  const name = uploadedPlayerPhotoName(playerName)
+  return storeAvatarPhoto(uploadedPlayerPhotoDirectory(event), photo, playerName)
+}
+
+export async function storeAvatarPhoto(directory: string, photo: Buffer, subject: string) {
+  const name = uploadedPlayerPhotoName(subject)
   const path = resolve(directory, name)
   await mkdir(directory, { recursive: true })
   await writeFile(path, photo, { flag: 'wx' })
