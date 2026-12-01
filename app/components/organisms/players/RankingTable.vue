@@ -32,11 +32,11 @@
         <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
           <tr>
             <th
-              v-for="column in columns"
+              v-for="column in visibleColumns"
               :key="column.key"
               scope="col"
               :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-              :class="[columnClass(column.key), extraStats.has(column.key) && extraStatVisibility]"
+              :class="[columnClass(column.key), !isSeason2025 && extraStats.has(column.key) && wideRankingColumnClass]"
             >
               <button
                 type="button"
@@ -47,7 +47,7 @@
                 :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
-                <span class="min-[431px]:!text-inherit md:hidden" :class="compactStatAccents[column.key]">{{ column.compactLabel }}</span>
+                <span class="min-[431px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compactLabel }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
                 <span v-if="sortKey === column.key" class="hidden text-[9px] md:inline md:text-xs" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
@@ -85,13 +85,13 @@
               </button>
             </th>
             <td
-              v-for="stat in stats"
+              v-for="stat in visibleStats"
               :key="stat.key"
               class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
-              :class="[rankingTableStatClass(stat.key), extraStats.has(stat.key) && extraStatVisibility]"
+              :class="[rankingTableStatClass(stat.key), !isSeason2025 && extraStats.has(stat.key) && wideRankingColumnClass]"
             >
               <span
-                :class="(!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
+                :class="!isSeason2025 && (!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
               >{{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}</span>
             </td>
             <td class="pr-1.5 text-right text-[10px] tabular-nums md:pr-2 md:text-sm" :class="rankingTableStatClass('rating')">
@@ -124,7 +124,7 @@ import { formatPlayerRatingDisplay, getPlayerDisplayName } from '~/composables/u
 import type { RankingSeasonData } from '~/types/rankingSeason'
 import type { Player } from '~/types/tournament'
 import { rankingSeasonQuery } from '~/utils/rankingSeasons'
-import { rankingStatAppearance, rankingTableStatClass } from '~/utils/rankingStats'
+import { rankingStatAppearance, rankingTableStatClass, wideRankingColumnClass } from '~/utils/rankingStats'
 
 const stats = [
   { key: 'gamesPlayed', label: 'Игры', compactLabel: 'И', title: 'Игры' },
@@ -146,7 +146,6 @@ const columns = [
 
 type SortKey = (typeof columns)[number]['key']
 const extraStats = new Set<SortKey>(['gamesPlayed', 'wins', 'draws', 'losses'])
-const extraStatVisibility = 'hidden min-[431px]:table-cell'
 const compactStatAccents: Partial<Record<SortKey, string>> = {
   goals: rankingStatAppearance('goals').iconColor,
   assists: rankingStatAppearance('assists').iconColor,
@@ -156,6 +155,7 @@ const compactStatAccents: Partial<Record<SortKey, string>> = {
 const props = withDefaults(defineProps<{ players: Player[], archive?: RankingSeasonData }>(), { archive: undefined })
 const emit = defineEmits<{ refreshPlayers: [] }>()
 const route = useRoute()
+const isSeason2025 = computed(() => props.archive?.season === '2025')
 const query = ref('')
 const sortKey = ref<SortKey>('rating')
 const ascending = ref(false)
@@ -164,6 +164,8 @@ const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true })
 const unavailableColumns = computed(() => new Set<SortKey>(props.archive
   ? stats.filter(({ key }) => props.players.every(player => player[key] == null)).map(({ key }) => key)
   : []))
+const visibleColumns = computed(() => isSeason2025.value ? columns.filter(({ key }) => !unavailableColumns.value.has(key)) : columns)
+const visibleStats = computed(() => isSeason2025.value ? stats.filter(({ key }) => !unavailableColumns.value.has(key)) : stats)
 const sortOptions = computed(() => columns
   .filter(({ key }) => !unavailableColumns.value.has(key))
   .map(column => ({ value: column.key, label: column.title })))

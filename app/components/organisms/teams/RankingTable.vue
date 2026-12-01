@@ -27,16 +27,16 @@
     </div>
 
     <div v-if="visibleRows.length" class="overflow-x-auto overscroll-x-contain touch-manipulation">
-      <table class="w-full min-w-[22rem] table-fixed text-[11px] md:text-sm">
+      <table class="w-full table-fixed text-[11px] md:min-w-[22rem] md:text-sm">
         <caption class="sr-only">Турнирная статистика команд РФОИ</caption>
         <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
           <tr>
             <th
-              v-for="column in columns"
+              v-for="column in visibleColumns"
               :key="column.key"
               scope="col"
               :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-              :class="columnWidth[column.key] ?? 'w-6 md:w-14'"
+              :class="[columnWidth[column.key] ?? 'w-6 md:w-14', !isSeason2025 && columnVisibility[column.key]]"
             >
               <button
                 type="button"
@@ -47,7 +47,7 @@
                 :class="column.key === 'name' ? 'justify-start pl-1 md:pl-2' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
-                <span class="md:hidden">{{ column.compact }}</span>
+                <span class="min-[431px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compact }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
                 <span v-if="sortKey === column.key" class="hidden md:inline" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
@@ -70,7 +70,7 @@
               <button
                 type="button"
                 aria-haspopup="dialog"
-                :aria-label="`Состав команды ${team.name}`"
+                :aria-label="`Статистика и состав команды ${team.name}`"
                 :title="team.name"
                 class="flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-0.5 py-2 text-left font-semibold text-slate-900 hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-100 dark:hover:text-brand-200 md:gap-2 md:px-2"
                 @click.stop="emit('openTeam', team.id)"
@@ -80,16 +80,19 @@
               </button>
             </th>
             <td
-              v-for="stat in stats"
+              v-for="stat in visibleStats"
               :key="stat.key"
               class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
               :class="[
                 team[stat.key] == null ? 'font-semibold text-slate-600 dark:text-slate-400' : rankingTableStatClass(stat.key),
                 stat.key === 'points' && 'pr-2 md:pr-0',
+                !isSeason2025 && columnVisibility[stat.key],
               ]"
               :title="team[stat.key] == null ? 'Нет данных за сезон' : undefined"
             >
-              {{ team[stat.key] ?? '—' }}
+              <span
+                :class="!isSeason2025 && stat.key === 'tournament_count' && team[stat.key] != null && [compactStatAccents.tournament_count, 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
+              >{{ team[stat.key] ?? '—' }}</span>
             </td>
           </tr>
         </tbody>
@@ -103,8 +106,9 @@
 
 <script setup lang="ts">
 import type { TeamRankingRow } from '~/types/rankingSeason'
+import type { RankingArchiveSeason } from '~/utils/rankingSeasons'
 import { teamStatFields as stats } from '~/utils/teamStatFields'
-import { rankingTableStatClass } from '~/utils/rankingStats'
+import { rankingStatAppearance, rankingTableStatClass, wideRankingColumnClass } from '~/utils/rankingStats'
 import { compareTeamNames, rankTeamsByPoints } from '~/utils/teamRankings'
 
 const columns = [
@@ -113,6 +117,17 @@ const columns = [
   ...stats,
 ] as const
 type SortKey = (typeof columns)[number]['key']
+const columnVisibility: Partial<Record<SortKey, string>> = {
+  wins: wideRankingColumnClass,
+  draws: wideRankingColumnClass,
+  losses: wideRankingColumnClass,
+  goal_difference: wideRankingColumnClass,
+}
+const compactStatAccents: Partial<Record<SortKey, string>> = {
+  trophies: rankingStatAppearance('trophies').iconColor,
+  tournament_count: rankingStatAppearance('tournament_count').iconColor,
+  points: rankingStatAppearance('points').iconColor,
+}
 
 const columnWidth: Partial<Record<SortKey, string>> = {
   rank: 'w-7 pl-2 md:w-12 md:pl-0',
@@ -121,14 +136,17 @@ const columnWidth: Partial<Record<SortKey, string>> = {
   points: 'w-9 pr-2 md:w-20 md:pr-0',
 }
 
-const props = defineProps<{ teams: TeamRankingRow[] }>()
+const props = defineProps<{ teams: TeamRankingRow[], season: RankingArchiveSeason | null }>()
 const emit = defineEmits<{ openTeam: [id: number] }>()
+const isSeason2025 = computed(() => props.season === '2025')
 const query = ref('')
 const sortKey = ref<SortKey>('points')
 const ascending = ref(false)
 const unavailableColumns = computed(() => new Set<SortKey>(stats
   .filter(({ key }) => props.teams.every(team => team[key] == null))
   .map(({ key }) => key)))
+const visibleColumns = computed(() => isSeason2025.value ? columns.filter(({ key }) => !unavailableColumns.value.has(key)) : columns)
+const visibleStats = computed(() => isSeason2025.value ? stats.filter(({ key }) => !unavailableColumns.value.has(key)) : stats)
 const sortOptions = computed(() => columns
   .filter(({ key }) => !unavailableColumns.value.has(key))
   .map(column => ({ value: column.key, label: column.title })))

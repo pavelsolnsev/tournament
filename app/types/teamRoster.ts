@@ -8,6 +8,7 @@ export interface TeamMemberValues {
 }
 
 export interface TeamRosterPlayer extends TeamMemberValues {
+  automaticMainPlayer?: boolean
   name: string
   username: string | null
   photo: string | null

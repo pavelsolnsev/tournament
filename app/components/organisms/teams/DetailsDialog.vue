@@ -43,8 +43,12 @@
         />
         <div
           v-else-if="team"
-          class="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
+          class="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
         >
+          <section v-if="!editing" aria-labelledby="team-dialog-stats-title">
+            <h3 id="team-dialog-stats-title" class="border-b border-slate-200 pb-1 text-sm font-bold dark:border-slate-700">Статистика команды</h3>
+            <MoleculesRankingStatsGrid :stats="teamStats" :columns="3" compact />
+          </section>
           <section :aria-labelledby="editing ? 'team-dialog-title' : 'team-dialog-roster-title'" class="space-y-2">
             <div v-if="!editing" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
               <h3 id="team-dialog-roster-title" class="flex items-center gap-2 text-sm font-bold">
@@ -76,6 +80,13 @@
 import type { RankingSeasonData, TeamRankingRow } from '~/types/rankingSeason'
 import type { TeamRosterListMember } from '~/types/teamRoster'
 import type { TeamStanding } from '~/types/tournament'
+import { teamStatFields } from '~/utils/teamStatFields'
+
+const overviewStats = ['trophies', 'tournament_count', 'points']
+const summaryFields = [
+  ...teamStatFields.filter(({ key }) => overviewStats.includes(key)),
+  ...teamStatFields.filter(({ key }) => !overviewStats.includes(key)),
+]
 
 const props = withDefaults(defineProps<{
   team: TeamRankingRow | null
@@ -94,6 +105,9 @@ const current = props.archive ? null : useTeamRosters()
 const status = computed(() => current?.status.value ?? 'success')
 const rosters = computed(() => current?.data.value ?? {})
 const editableTeam = computed(() => props.teams.find(team => team.id === props.team?.id) ?? null)
+const teamStats = computed(() => summaryFields
+  .map(({ key, title }) => ({ key, label: title, value: props.team?.[key] ?? null }))
+  .filter(({ value }) => props.archive?.season !== '2025' || value != null))
 const roster = computed<TeamRosterListMember[]>(() => {
   const id = props.team?.id
   if (id == null) return []

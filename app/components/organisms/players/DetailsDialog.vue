@@ -150,11 +150,14 @@ const playerTeams = computed(() => {
 
 const selectedStats = computed(() => {
   const player = selectedRow.value?.player
-  return player ? popupStats.map(({ key, title }) => ({
-    key,
-    label: key === 'assists' ? 'Ассисты' : title,
-    value: props.archive ? player[key] ?? null : numericValue(player[key]),
-  })) : []
+  if (!player) return []
+  return popupStats
+    .map(({ key, title }) => ({
+      key,
+      label: key === 'assists' ? 'Ассисты' : title,
+      value: props.archive ? player[key] ?? null : numericValue(player[key]),
+    }))
+    .filter(({ value }) => props.archive?.season !== '2025' || value != null)
 })
 
 function teamTarget(id: number) {

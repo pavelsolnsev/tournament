@@ -2,6 +2,7 @@ import type { RowDataPacket } from 'mysql2'
 import type { TournamentArchiveSnapshot } from '../../../../app/types/tournamentArchive'
 import { getPool } from '../../../utils/db'
 import { parseArchiveRoster } from '../../../utils/removePlayerFromArchiveRoster'
+import { invalidateTeamMainPlayers } from '../../../utils/teamMainPlayers'
 import { updateArchivedMatchStats } from '../../../utils/updateArchivedMatchStats'
 
 export default defineEventHandler(async event => {
@@ -23,6 +24,7 @@ export default defineEventHandler(async event => {
     const next = updateArchivedMatchStats(snapshot, players, assignmentByPlayerId, body)
     await conn.execute('UPDATE tournament_archives SET snapshot = ? WHERE id = ?', [JSON.stringify(next), id])
     await conn.commit()
+    invalidateTeamMainPlayers()
     return { snapshot: next }
   } catch (error) {
     await conn.rollback()

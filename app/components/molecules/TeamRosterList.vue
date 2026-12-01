@@ -11,7 +11,7 @@
         <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" aria-hidden="true" />
         <span class="min-w-0 truncate font-semibold text-slate-900 dark:text-slate-100" :title="label">{{ label }}</span>
         <AtomsTeamPlayerRoleIcon v-if="player.captain" captain class="text-amber-700 dark:text-amber-300" />
-        <AtomsTeamPlayerRoleIcon v-if="player.mainPlayer" class="text-brand-700 dark:text-brand-300" />
+        <AtomsTeamPlayerRoleIcon v-if="player.mainPlayer || player.automaticMainPlayer" class="text-brand-700 dark:text-brand-300" />
         <AtomsPlayerRatingBadge :rating="formatPlayerRatingLabel(player.rating) ?? '—'" class="ml-auto" />
       </component>
     </li>

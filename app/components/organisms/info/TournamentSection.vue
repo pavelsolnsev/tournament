@@ -6,40 +6,43 @@
     </div>
     <div class="space-y-2 rounded-xl bg-slate-100 p-4 dark:bg-slate-800/80">
       <h3 class="font-bold text-slate-950 dark:text-white">Онлайн и итоги</h3>
-      <p>Ход турнира, итоги и архив — на этом сайте.</p>
-      <NuxtLink to="/" class="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600">Открыть главную</NuxtLink>
+      <p>Ход текущего турнира можно смотреть на главной. Результаты завершённых турниров доступны в архиве.</p>
+      <div class="flex flex-wrap gap-2">
+        <NuxtLink to="/" class="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600">Открыть главную</NuxtLink>
+        <NuxtLink to="/tournaments" class="inline-flex min-h-11 items-center rounded-xl border-2 border-emerald-600 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950">Архив турниров</NuxtLink>
+      </div>
     </div>
     <div class="space-y-2">
       <h3 class="font-bold text-slate-950 dark:text-white">Формат турнира</h3>
-      <ul class="list-disc space-y-1 pl-5">
-        <li>Турнир из 4 команд, игры в 3 круга, длительность 2 часа, с судьями.</li>
-      </ul>
+      <p>В стандартном турнире на четыре команды играют три круга, всего 18 матчей примерно за два часа. Если команд три, план на сайте рассчитан на 12 матчей. Формат 5×5 или 8×8 и площадка указываются в анонсе.</p>
+      <p>За победу команда получает 3 очка, за ничью — 1, за поражение — 0. При равенстве очков учитываются результаты личных встреч, общая разница мячей и число забитых.</p>
     </div>
     <div class="space-y-2">
       <h3 class="font-bold text-slate-950 dark:text-white">Условия участия</h3>
       <ol class="list-decimal space-y-2 pl-5">
         <li>Капитан пишет в <a href="https://vk.com/rmsfootball" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300">сообщество</a> или <a href="https://vk.me/join/D/st103iIqXvHn2Y2tU1H1mHa2tomwwydbw=" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300">чат</a> после анонса и указывает название команды.</li>
-        <li>Чтобы забронировать слот, нужно внести взнос — <strong>5200 ₽ с команды</strong>.</li>
+        <li>Для брони места команда оплачивает участие. Обычный взнос — <strong>5&nbsp;200 ₽ с команды</strong>. Капитан уточняет сумму и порядок оплаты у организатора.</li>
       </ol>
       <p>Если все места заняты, а команда не оплатила слот, её место может занять другая команда, которая уже внесла оплату.</p>
     </div>
     <div class="space-y-2">
       <h3 class="font-bold text-slate-950 dark:text-white">Запись игроков</h3>
       <ul class="list-disc space-y-1 pl-5">
-        <li>В четверг перед турниром через бота открывается запись.</li>
-        <li>Участникам команд нужно записаться кнопкой «Играть».</li>
-        <li>Если игрока ещё нет в сообществе, сначала нужно подписаться и при необходимости вступить в чат.</li>
+        <li>Запись открывается, когда бот публикует список в чате ВКонтакте.</li>
+        <li>Нажми «Играть за» с названием своей команды. В списке без команд используется кнопка «Играть».</li>
+        <li>При старте первого матча бот закрывает запись. В списке остаётся кнопка «Оплата участия».</li>
       </ul>
     </div>
     <div class="space-y-2">
       <h3 class="font-bold text-slate-950 dark:text-white">Привилегии чемпиона</h3>
-      <p>Чемпион может вне очереди забронировать место на следующий турнир. Капитан должен подтвердить участие до анонса. Без подтверждения команда записывается после 12:00, как и остальные.</p>
+      <p>Чемпион может вне очереди забронировать место на следующий турнир, если капитан подтвердит участие до анонса. Иначе команда записывается после открытия общей записи.</p>
     </div>
     <div class="space-y-2">
-      <h3 class="font-bold text-slate-950 dark:text-white">Карточки</h3>
+      <h3 class="font-bold text-slate-950 dark:text-white">Дисциплинарные правила</h3>
+      <p>Судья отмечает карточки на сайте. Пропуски матчей и турниров контролируют организаторы.</p>
       <ul class="list-disc space-y-1 pl-5">
-        <li><strong>Жёлтая:</strong> после 3 жёлтых игрок пропускает следующий турнир, затем карточки сгорают.</li>
-        <li><strong>Красная:</strong> игрок садится до конца текущего матча, затем может выйти на поле.</li>
+        <li><strong>Жёлтая карточка</strong> — после третьего предупреждения игрок пропускает следующий турнир, затем карточки сгорают.</li>
+        <li><strong>Красная карточка</strong> — игрок покидает поле до конца текущего матча.</li>
       </ul>
     </div>
   </div>

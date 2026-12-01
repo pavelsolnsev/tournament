@@ -16,7 +16,7 @@
       <p>Не удалось загрузить таблицу команд.</p>
       <AtomsPrimaryButton @click="refresh()">Повторить</AtomsPrimaryButton>
     </div>
-    <OrganismsTeamsRankingTable v-else-if="teams.length" :key="season ?? 'current'" :teams="teams" @open-team="openTeam" />
+    <OrganismsTeamsRankingTable v-else-if="teams.length" :key="season ?? 'current'" :teams="teams" :season="season" @open-team="openTeam" />
     <AtomsEmptyStateBox v-else size="sm" root-class="border border-dashed border-slate-300 py-12 dark:border-slate-700 dark:text-slate-300">
       Список команд пока пуст.
     </AtomsEmptyStateBox>
