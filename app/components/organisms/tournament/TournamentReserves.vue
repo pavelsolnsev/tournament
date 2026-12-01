@@ -35,18 +35,18 @@
             <button type="button" aria-label="Увеличить количество мест" :class="stepClass" class="rounded-r-xl" :disabled="busy || Number(seats) >= maxSeats" @click="changeSeats(1)">+</button>
           </div>
         </div>
-        <label v-if="teamSlots.length" class="grid min-w-0 gap-1" :class="labelClass">
+        <div v-if="teamSlots.length" class="grid min-w-0 gap-1" :class="labelClass">
           <span>Команда</span>
-          <span class="relative block min-w-0">
-            <select v-model="team" :class="fieldClass" class="appearance-none pr-9" required :disabled="busy">
-              <option value="" disabled>Выберите команду</option>
-              <option v-for="slot in teamSlots" :key="slot">{{ slot }}</option>
-            </select>
-            <svg class="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </span>
-        </label>
+          <MoleculesDropdownSelect
+            :model-value="team"
+            :options="teamOptions"
+            :disabled="busy"
+            title="Команда для резерва"
+            placeholder="Выберите команду"
+            variant="field"
+            @update:model-value="team = String($event)"
+          />
+        </div>
         <label class="reserve-note grid min-w-0 gap-1" :class="labelClass">
           <span>Заметка для админа</span>
           <input v-model.trim="note" type="text" maxlength="120" placeholder="Например, для Саши" :class="fieldClass" :disabled="busy">
@@ -55,7 +55,7 @@
       <p v-if="error" role="alert" class="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
       <div class="reserve-footer grid items-center gap-3 border-t border-slate-200 pt-3 dark:border-slate-700">
         <p class="text-xs leading-normal text-slate-600 dark:text-slate-400">Нажмите на место в списке «В игре», чтобы выбрать игрока. Кнопка «×» снимает резерв.</p>
-        <AtomsPrimaryButton native-type="submit" size="md" class="w-full" :disabled="busy || (teamSlots.length > 0 && !team)">
+        <AtomsPrimaryButton native-type="submit" size="md" class="w-full" :disabled="!canReserve">
           {{ busy ? 'Резервируем…' : 'Зарезервировать' }}
         </AtomsPrimaryButton>
       </div>
@@ -83,13 +83,15 @@ const team = ref('')
 const busy = ref(false)
 const error = ref('')
 const total = computed(() => props.reserves.reduce((sum, reserve) => sum + reserve.seats, 0))
+const teamOptions = computed(() => props.teamSlots.map(slot => ({ value: slot, label: slot })))
+const canReserve = computed(() => !busy.value && (!props.teamSlots.length || props.teamSlots.includes(team.value)))
 
 function changeSeats(delta: number) {
   seats.value = Math.min(maxSeats, Math.max(1, Math.trunc(Number(seats.value)) + delta))
 }
 
 async function addReserve() {
-  if (busy.value) return
+  if (!canReserve.value) return
   busy.value = true
   error.value = ''
   try {

@@ -3,19 +3,22 @@
     <div ref="siteNavigation" class="top-0 z-20 shrink-0 print:hidden" :class="showSiteSections ? 'md:sticky' : 'sticky'">
       <header class="border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-slate-950">
         <div
-          class="mx-auto flex w-full max-w-4xl items-center justify-between gap-x-2 px-4 sm:px-6"
-          :class="wideHome ? [wideHomeClass, 'min-h-14 flex-wrap gap-y-1 py-1 max-[359px]:gap-x-1 max-[359px]:px-2'] : 'h-14'"
+          class="mx-auto flex min-h-14 w-full max-w-4xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 max-[359px]:gap-x-1 max-[359px]:px-2 sm:px-6"
+          :class="wideHome && wideHomeClass"
         >
-          <div class="flex min-w-0 items-center gap-2 sm:gap-3" :class="wideHome && 'max-[359px]:gap-1'">
-            <NuxtLink to="/" aria-label="РФОИ — главная" class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+          <div class="flex min-w-0 items-center gap-2 max-[359px]:gap-1 sm:gap-3">
+            <NuxtLink
+              to="/"
+              aria-label="РФОИ — главная"
+              class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              @click.capture="setHomeMode(isAdmin, $event)"
+            >
               <img src="/logorfoi.png" alt="" width="36" height="36" decoding="async" class="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9" />
             </NuxtLink>
+            <AtomsMatchStatusBadge :status="matchStatus" role="status" class="max-[359px]:px-1.5 max-[359px]:[&>svg]:hidden" />
             <span v-if="isAdmin" class="min-w-0 truncate text-xs font-semibold text-emerald-700 dark:text-emerald-400 sm:text-sm">
               {{ adminRole === 'limited' ? 'Режим судьи' : 'Админ' }}
             </span>
-            <ClientOnly v-if="wideHome">
-              <AtomsMatchStatusBadge :status="matchStatus" role="status" class="max-[359px]:px-1.5 max-[359px]:[&>svg]:hidden" />
-            </ClientOnly>
           </div>
           <div class="ml-auto flex shrink-0 items-center gap-px sm:gap-1">
             <AtomsHeaderRefreshButton :busy="false" @click="reloadWithScrollRestore" />
@@ -66,19 +69,18 @@
 <script setup lang="ts">
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useAdminSiteSections } from '~/composables/useAdminSiteSections'
-import { TOURNAMENT_STATE_NUXT_KEY } from '~/composables/useTournamentState'
+import { tournamentStateKey } from '~/composables/useTournamentState'
 import { useTournamentViewerPreview } from '~/composables/useTournamentViewerPreview'
-import type { SavedTournamentContext } from '~/composables/tournament-wizard/savedContextTypes'
 import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
 
 const { isAdmin, adminRole } = useAdminAuth()
 const route = useRoute()
 const showAdminSiteSections = useAdminSiteSections()
-const showViewerPreview = useTournamentViewerPreview()
+const { showViewerPreview, setHomeMode } = useTournamentViewerPreview()
 const wideHome = computed(() => route.path === '/' && (!isAdmin.value || showViewerPreview.value))
 const wideHomeClass = 'lg:max-w-none lg:px-8 2xl:px-12'
-const { data: tournament } = useNuxtData<{ state: SavedTournamentContext | null }>(TOURNAMENT_STATE_NUXT_KEY)
-const matchStatus = computed(() => tournament.value?.state?.matchStatus ?? 'upcoming')
+const tournament = inject(tournamentStateKey)!
+const matchStatus = computed(() => tournament.serverState.value?.matchStatus ?? 'upcoming')
 const showSiteSections = computed(() =>
   !isAdmin.value || showViewerPreview.value ||
   (adminRole.value === 'full' && route.path === '/' && showAdminSiteSections.value),

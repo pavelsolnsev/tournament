@@ -47,6 +47,7 @@ import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
 const { initTheme } = useTheme()
 const { faultMessage } = useAppClientFault()
 useTeamDirectory()
+useModalViewport()
 
 const SCROLL_RESTORE_KEY = 'football-scroll-restore-v1'
 

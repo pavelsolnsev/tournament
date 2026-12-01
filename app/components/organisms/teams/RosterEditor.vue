@@ -13,12 +13,17 @@
         </div>
         <template v-else>
           <input v-model="search" type="search" aria-label="Поиск игрока" placeholder="Поиск по имени или нику" :class="inputClass" />
-          <div class="flex flex-wrap gap-2">
-            <select v-model="selectedId" aria-label="Игрок из базы" class="min-w-0 flex-1 basis-40" :class="inputClass">
-              <option :value="null" disabled>{{ candidates.length ? 'Выберите игрока' : 'Игроки не найдены' }}</option>
-              <option v-for="player in candidates" :key="player.id" :value="player.id">{{ candidateLabel(player) }}</option>
-            </select>
-            <AtomsPrimaryButton size="md" :disabled="!selectedPlayer" @click="addPlayer">
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <MoleculesDropdownSelect
+              :model-value="selectedId"
+              :options="candidateOptions"
+              :placeholder="candidateOptions.length ? 'Выберите игрока' : 'Игроки не найдены'"
+              :disabled="disabled"
+              variant="field"
+              title="Игрок из базы"
+              @update:model-value="selectedId = Number($event)"
+            />
+            <AtomsPrimaryButton size="md" class="shrink-0 self-end sm:self-auto" :disabled="!selectedPlayer" @click="addPlayer">
               {{ sourceTeams.length ? 'Перевести' : 'Добавить' }}
             </AtomsPrimaryButton>
           </div>
@@ -82,15 +87,17 @@
               <span class="block">Турниров</span>
               <input v-model.number="player.tournaments" :aria-label="`Турниров — ${player.name}`" type="number" min="0" max="2147483647" :class="inputClass" />
             </label>
-            <label v-if="originalIds.has(player.id) && destinationTeams.length" class="min-w-0 flex-1 basis-36 space-y-1 text-xs">
+            <div v-if="originalIds.has(player.id) && destinationTeams.length" class="min-w-0 flex-1 basis-36 space-y-1 text-xs">
               <span class="block">Перевести в команду</span>
-              <select v-model="outgoing[player.id]" :aria-label="`Перевести игрока ${player.name} в команду`" :class="inputClass">
-                <option :value="undefined">Оставить в текущей команде</option>
-                <option v-for="team in destinationTeams" :key="team.id" :value="team.id" :disabled="rosters[team.id]?.some(member => member.id === player.id)">
-                  {{ team.name }}
-                </option>
-              </select>
-            </label>
+              <MoleculesDropdownSelect
+                :model-value="outgoing[player.id] ?? ''"
+                :options="destinationOptions(player.id)"
+                :disabled="disabled"
+                :title="`Перевести игрока ${player.name} в команду`"
+                variant="field"
+                @update:model-value="outgoing[player.id] = $event === '' ? undefined : Number($event)"
+              />
+            </div>
             <button
               v-if="outgoing[player.id] === undefined"
               type="button"
@@ -152,12 +159,24 @@ const candidates = computed(() => {
   return (players.value ?? []).filter(player => !added.has(player.id) &&
     (player.name.toLowerCase().includes(query) || getPlayerDisplayName(player).toLowerCase().includes(query)))
 })
+const candidateOptions = computed(() => candidates.value.map(player => ({ value: player.id, label: candidateLabel(player) })))
 const selectedPlayer = computed(() => candidates.value.find(player => player.id === selectedId.value))
 const sourceTeams = computed(() => selectedPlayer.value ? otherTeams(selectedPlayer.value.id) : [])
 watch(search, () => { selectedId.value = null })
 
 function otherTeams(playerId: number) {
   return destinationTeams.value.filter(team => props.rosters[team.id]?.some(player => player.id === playerId))
+}
+
+function destinationOptions(playerId: number) {
+  return [
+    { value: '', label: 'Оставить в текущей команде' },
+    ...destinationTeams.value.map(team => ({
+      value: team.id,
+      label: team.name,
+      disabled: props.rosters[team.id]?.some(member => member.id === playerId),
+    })),
+  ]
 }
 
 function candidateLabel(player: Player) {

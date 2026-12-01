@@ -26,8 +26,8 @@
       </div>
     </div>
 
-    <div v-if="visibleRows.length" class="overflow-x-auto">
-      <table class="w-full min-w-[17rem] table-fixed text-[11px] md:text-sm">
+    <div v-if="visibleRows.length" class="overflow-x-auto overscroll-x-contain touch-manipulation">
+      <table class="w-full min-w-[22rem] table-fixed text-[11px] md:text-sm">
         <caption class="sr-only">Турнирная статистика команд РФОИ</caption>
         <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
           <tr>
@@ -36,7 +36,7 @@
               :key="column.key"
               scope="col"
               :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-              :class="columnWidth[column.key] ?? 'w-5 md:w-14'"
+              :class="columnWidth[column.key] ?? 'w-6 md:w-14'"
             >
               <button
                 type="button"
@@ -82,7 +82,7 @@
             <td
               v-for="stat in stats"
               :key="stat.key"
-              class="whitespace-nowrap px-0 text-center text-[10px] tabular-nums md:px-px md:text-sm"
+              class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
               :class="[
                 team[stat.key] == null ? 'font-semibold text-slate-600 dark:text-slate-400' : rankingTableStatClass(stat.key),
                 stat.key === 'points' && 'pr-2 md:pr-0',
@@ -117,6 +117,7 @@ type SortKey = (typeof columns)[number]['key']
 const columnWidth: Partial<Record<SortKey, string>> = {
   rank: 'w-7 pl-2 md:w-12 md:pl-0',
   name: 'w-auto',
+  goal_difference: 'w-8 md:w-14',
   points: 'w-9 pr-2 md:w-20 md:pr-0',
 }
 

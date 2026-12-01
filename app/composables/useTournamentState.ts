@@ -1,5 +1,6 @@
 // Composable для синхронизации состояния турнира с базой данных через API.
 // useFetch с фиксированным key — Nuxt один раз тянет state на SSR и передаёт payload на клиент без второго GET при обновлении страницы.
+import type { InjectionKey } from 'vue'
 import type { SavedTournamentContext } from '~/composables/useTournamentWizard'
 
 // Debounce-задержка: не сохраняем после каждой клавиши — ждём паузы в 800мс.
@@ -31,8 +32,11 @@ export type TournamentStateSyncApi = {
   resyncAfterTabBecameVisible: () => Promise<void>
 }
 
+export const tournamentStateKey: InjectionKey<TournamentStateSyncApi> = Symbol('tournament-state')
+
 export function useTournamentState(): TournamentStateSyncApi {
   let saveTimer: ReturnType<typeof setTimeout> | null = null
+  const route = useRoute()
 
   const { data, pending, refresh } = useFetch<{ state: SavedTournamentContext | null }>('/api/tournament/state', {
     key: TOURNAMENT_STATE_NUXT_KEY,
@@ -109,6 +113,11 @@ export function useTournamentState(): TournamentStateSyncApi {
     syncPoll()
   }
 
+  function onVisibilityChange() {
+    syncPoll()
+    if (isTabVisible() && route.path !== '/') void refresh({ dedupe: 'defer' })
+  }
+
   if (import.meta.client) {
     onMounted(() => {
       // immediate: true — запускаем поллинг сразу при монтировании с нужным интервалом.
@@ -118,7 +127,7 @@ export function useTournamentState(): TournamentStateSyncApi {
         { immediate: true },
       )
       // Ушли со вкладки — гасим таймер, вернулись — поднимаем обратно.
-      document.addEventListener('visibilitychange', syncPoll)
+      document.addEventListener('visibilitychange', onVisibilityChange)
     })
   }
 
@@ -126,7 +135,7 @@ export function useTournamentState(): TournamentStateSyncApi {
     stopPoll()
     cancelPendingSave()
     if (import.meta.client) {
-      document.removeEventListener('visibilitychange', syncPoll)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   })
 

@@ -12,7 +12,7 @@
       <!-- На телефоне и на десктопе окно по центру экрана (раньше снизу было только на узком экране). -->
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        class="app-modal-viewport app-modal-layout z-50"
         role="dialog"
         aria-modal="true"
         aria-labelledby="feedback-modal-title"
@@ -23,11 +23,11 @@
 
         <!-- Само модальное окно — карточка с формой. -->
         <div
-          class="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-800"
+          class="relative z-10 flex max-h-full w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-800"
           @click.stop
         >
           <!-- Заголовок и кнопка закрытия. -->
-          <div class="flex items-start justify-between gap-4 mb-4">
+          <div class="flex shrink-0 items-start justify-between gap-4 p-4 sm:px-6 sm:pt-6">
             <div>
               <h2
                 id="feedback-modal-title"
@@ -55,7 +55,7 @@
           <!-- Если сообщение уже успешно отправлено — показываем благодарность. -->
           <div
             v-if="success"
-            class="flex flex-col items-center gap-3 py-4 text-center"
+            class="flex min-h-0 flex-col items-center gap-3 overflow-y-auto overscroll-contain px-4 pb-4 text-center sm:px-6 sm:pb-6"
           >
             <span class="text-4xl" aria-hidden="true">🙌</span>
             <p class="text-base font-semibold text-emerald-700 dark:text-emerald-300">Спасибо!</p>
@@ -72,7 +72,7 @@
           <!-- Форма ввода пожелания — видна, пока не отправлено. -->
           <form
             v-else
-            class="flex flex-col gap-4"
+            class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6 sm:pb-6"
             @submit.prevent="submit"
           >
             <!-- Поле ввода текста пожелания. -->
@@ -106,7 +106,7 @@
             </p>
 
             <!-- Кнопки: отмена и отправить. -->
-            <div class="flex gap-2 justify-end">
+            <div class="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 class="inline-flex h-10 items-center rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-4 text-sm font-medium text-slate-600 dark:text-slate-300 transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500/40"

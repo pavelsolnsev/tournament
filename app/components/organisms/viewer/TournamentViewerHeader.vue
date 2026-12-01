@@ -9,18 +9,6 @@
           {{ tournamentName || 'Турнир РФОИ' }}
         </h1>
       </div>
-      <button
-        v-if="onBackToAdmin"
-        type="button"
-        class="ml-auto inline-flex h-10 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-slate-300 dark:hover:bg-slate-800"
-        aria-label="Вернуться в управление"
-        @click="onBackToAdmin"
-      >
-        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-        Управление
-      </button>
     </div>
 
     <div
@@ -180,7 +168,6 @@ defineProps<{
   maxVisibleBadges: number
   togglePlayerExpand: (playerId: number) => void
   visibleBadgeCount: (playerId: number, totalBadges: number) => number
-  onBackToAdmin?: () => void
 }>()
 
 </script>

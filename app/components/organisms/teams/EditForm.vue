@@ -1,10 +1,22 @@
 <template>
   <form class="flex min-h-0 flex-col" novalidate @submit.prevent="save">
-    <div v-if="team" class="shrink-0 px-4 pt-3 sm:px-6">
-      <MoleculesEditorSections :sections="tabs" :model-value="activeTab" :disabled="busy || confirmingDelete" @update:model-value="selectTab" />
-    </div>
     <div ref="content" class="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6">
-      <fieldset v-show="!team || activeTab === 'team'" class="min-w-0 space-y-4" :disabled="busy || confirmingDelete">
+      <p v-if="error" role="alert" class="mb-3 rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
+      <MoleculesConfirmInline
+        v-if="confirmingDelete && team"
+        open
+        :busy="busy"
+        tone="danger"
+        :title="`Удалить команду «${team.name}»?`"
+        subtitle="Статистика команды и её состав будут удалены."
+        confirm-text="Удалить"
+        cancel-text="Отмена"
+        busy-text="Удаляем…"
+        @confirm="removeTeam"
+        @cancel="confirmingDelete = false"
+      />
+      <MoleculesEditorSections v-if="team && !confirmingDelete" :sections="tabs" :model-value="activeTab" :disabled="busy" class="mb-3" @update:model-value="activeTab = $event" />
+      <fieldset v-show="!confirmingDelete && (!team || activeTab === 'team')" class="min-w-0 space-y-4" :disabled="busy || confirmingDelete">
         <legend class="sr-only">Данные команды</legend>
         <label class="block space-y-1 text-sm">
           <span class="block font-semibold">Название</span>
@@ -36,7 +48,7 @@
       </fieldset>
       <OrganismsTeamsRosterEditor
         v-if="team"
-        v-show="activeTab === 'roster'"
+        v-show="!confirmingDelete && activeTab === 'roster'"
         v-model:members="members"
         v-model:transfers="transfers"
         v-model:outgoing="outgoing"
@@ -47,27 +59,11 @@
         :disabled="busy || confirmingDelete"
       />
     </div>
-    <footer class="shrink-0 space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
-      <p v-if="error" role="alert" class="rounded-lg bg-red-500/10 p-3 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
-      <div v-if="!confirmingDelete" class="flex flex-wrap items-center justify-end gap-2">
-        <AtomsPrimaryButton size="md" variant="muted" :disabled="busy" @click="emit('cancel')">Отмена</AtomsPrimaryButton>
-        <AtomsPrimaryButton size="md" native-type="submit" :disabled="busy || avatarPending || !hasChanges">
-          {{ busy ? 'Сохраняем…' : team ? 'Сохранить' : 'Создать' }}
-        </AtomsPrimaryButton>
-      </div>
-      <MoleculesConfirmInline
-        v-else-if="team"
-        :open="confirmingDelete"
-        :busy="busy"
-        tone="danger"
-        :title="`Удалить команду «${team.name}»?`"
-        subtitle="Статистика команды и её состав будут удалены."
-        confirm-text="Удалить"
-        cancel-text="Отмена"
-        busy-text="Удаляем…"
-        @confirm="removeTeam"
-        @cancel="confirmingDelete = false"
-      />
+    <footer v-if="!confirmingDelete" class="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
+      <AtomsPrimaryButton size="md" variant="muted" :disabled="busy" @click="emit('cancel')">Отмена</AtomsPrimaryButton>
+      <AtomsPrimaryButton size="md" native-type="submit" :disabled="busy || avatarPending || !hasChanges">
+        {{ busy ? 'Сохраняем…' : team ? 'Сохранить' : 'Создать' }}
+      </AtomsPrimaryButton>
     </footer>
   </form>
 </template>
@@ -111,10 +107,9 @@ const confirmingDelete = ref(false)
 const error = ref('')
 const inputClass = 'block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-brand-500 dark:border-slate-600 dark:bg-slate-800 dark:text-white'
 
-function selectTab(tab: (typeof tabs)[number]['id']) {
-  activeTab.value = tab
+watch([activeTab, confirmingDelete, error], () => {
   if (content.value) content.value.scrollTop = 0
-}
+}, { flush: 'post' })
 
 function errorMessage(err: unknown, fallback: string) {
   return (err as { data?: { data?: { message?: string } } })?.data?.data?.message || fallback

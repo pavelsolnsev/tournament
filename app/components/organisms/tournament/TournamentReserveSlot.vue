@@ -33,12 +33,12 @@
         v-if="open"
         ref="dialog"
         :aria-label="reserve.label"
-        class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        class="app-modal-viewport app-modal-layout border-0 bg-transparent backdrop:bg-slate-950/60"
         @cancel.prevent="dismiss"
         @click.self="dismiss"
       >
-        <div class="space-y-4 p-4">
-          <div class="flex min-w-0 items-start justify-between gap-2">
+        <div class="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          <header class="flex min-w-0 shrink-0 items-start justify-between gap-2 px-4 py-3">
             <AtomsTournamentReserveRow :reserve="reserve" class="self-center" />
             <button
               type="button"
@@ -51,62 +51,64 @@
                 <path d="m6 6 12 12M18 6 6 18" />
               </svg>
             </button>
-          </div>
-          <form class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/70" @submit.prevent="claim">
-            <div class="space-y-2">
-              <label :for="searchId" class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Поиск игрока</label>
-              <div class="relative">
-                <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <circle cx="10.5" cy="10.5" r="5.5" />
-                  <path d="m15 15 4 4" stroke-linecap="round" />
-                </svg>
-                <AtomsTournamentTextInput
-                  :id="searchId"
-                  v-model="search"
-                  type="search"
-                  variant="search"
-                  input-class="min-h-11 !pl-9"
-                  placeholder="Имя или @ник"
-                  autocomplete="off"
-                  :disabled="busy"
-                  @keydown.enter.prevent
-                />
+          </header>
+          <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
+            <form class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/70" @submit.prevent="claim">
+              <div class="space-y-2">
+                <label :for="searchId" class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Поиск игрока</label>
+                <div class="relative">
+                  <svg class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="5.5" />
+                    <path d="m15 15 4 4" stroke-linecap="round" />
+                  </svg>
+                  <AtomsTournamentTextInput
+                    :id="searchId"
+                    v-model="search"
+                    type="search"
+                    variant="search"
+                    input-class="min-h-11 !pl-9"
+                    placeholder="Имя или @ник"
+                    autocomplete="off"
+                    :disabled="busy"
+                    @keydown.enter.prevent
+                  />
+                </div>
               </div>
-            </div>
-            <fieldset v-if="matches.length" class="min-w-0" :disabled="busy">
-              <legend class="sr-only">Игроки из очереди и базы</legend>
-              <div class="grid max-h-60 min-w-0 gap-1.5 overflow-y-auto overscroll-contain pr-1">
-                <label
-                  v-for="{ player, username, queued } in matches"
-                  :key="player.id"
-                  class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-white px-2 py-2 transition-colors focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-500 dark:bg-slate-800/70"
-                  :class="playerId === player.id
-                    ? 'border-brand-500 dark:border-brand-400'
-                    : 'border-slate-200 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'"
-                >
-                  <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" size="sm" aria-hidden="true" />
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100" :title="player.name">{{ player.name }}</span>
-                    <span v-if="username" class="mt-1 block truncate text-xs leading-tight text-slate-600 dark:text-slate-400" :title="`@${username}`">@{{ username }}</span>
-                  </span>
-                  <span v-if="queued" class="shrink-0 rounded-md bg-amber-100 px-1.5 py-1 text-[11px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">В очереди</span>
-                  <input v-model="playerId" :name="searchId" :value="player.id" type="radio" class="size-4 shrink-0 accent-brand-600 dark:accent-brand-400">
-                </label>
-              </div>
-            </fieldset>
-            <p v-else role="status" class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
-              {{ candidates.length ? 'Игроки не найдены.' : 'Нет доступных игроков.' }}
-            </p>
-            <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
-              <p v-if="selectedPlayer" class="min-w-0 flex-1 basis-full break-words text-xs text-slate-600 dark:text-slate-400 sm:basis-28">
-                Выбран игрок <span class="font-semibold text-slate-900 dark:text-slate-100">{{ selectedPlayer.name }}</span>
+              <fieldset v-if="matches.length" class="min-w-0" :disabled="busy">
+                <legend class="sr-only">Игроки из очереди и базы</legend>
+                <div class="grid min-w-0 gap-1.5">
+                  <label
+                    v-for="{ player, username, queued } in matches"
+                    :key="player.id"
+                    class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-white px-2 py-2 transition-colors focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-500 dark:bg-slate-800/70"
+                    :class="playerId === player.id
+                      ? 'border-brand-500 dark:border-brand-400'
+                      : 'border-slate-200 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'"
+                  >
+                    <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" size="sm" aria-hidden="true" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100" :title="player.name">{{ player.name }}</span>
+                      <span v-if="username" class="mt-1 block truncate text-xs leading-tight text-slate-600 dark:text-slate-400" :title="`@${username}`">@{{ username }}</span>
+                    </span>
+                    <span v-if="queued" class="shrink-0 rounded-md bg-amber-100 px-1.5 py-1 text-[11px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">В очереди</span>
+                    <input v-model="playerId" :name="searchId" :value="player.id" type="radio" class="size-4 shrink-0 accent-brand-600 dark:accent-brand-400">
+                  </label>
+                </div>
+              </fieldset>
+              <p v-else role="status" class="rounded-lg border border-dashed border-slate-300 p-3 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-400">
+                {{ candidates.length ? 'Игроки не найдены.' : 'Нет доступных игроков.' }}
               </p>
-              <AtomsPrimaryButton native-type="submit" size="md" class="w-full sm:ml-auto sm:w-auto" :disabled="busy || !selectedPlayer">
-                {{ busy ? 'Добавляем…' : 'Подтвердить' }}
-              </AtomsPrimaryButton>
-            </div>
-          </form>
-          <p v-if="error" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>
+              <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+                <p v-if="selectedPlayer" class="min-w-0 flex-1 basis-full break-words text-xs text-slate-600 dark:text-slate-400 sm:basis-28">
+                  Выбран игрок <span class="font-semibold text-slate-900 dark:text-slate-100">{{ selectedPlayer.name }}</span>
+                </p>
+                <AtomsPrimaryButton native-type="submit" size="md" class="w-full sm:ml-auto sm:w-auto" :disabled="busy || !selectedPlayer">
+                  {{ busy ? 'Добавляем…' : 'Подтвердить' }}
+                </AtomsPrimaryButton>
+              </div>
+            </form>
+            <p v-if="error" role="alert" class="text-sm text-red-700 dark:text-red-300">{{ error }}</p>
+          </div>
         </div>
       </dialog>
     </Teleport>

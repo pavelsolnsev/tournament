@@ -4,11 +4,11 @@
       ref="dialog"
       aria-labelledby="team-dialog-title"
       aria-modal="true"
-      class="fixed inset-0 z-50 m-0 h-full max-h-none w-full max-w-none overflow-hidden border-0 bg-transparent p-0 shadow-none backdrop:bg-transparent"
+      class="app-modal-viewport app-modal-layout z-50 border-0 bg-transparent shadow-none"
+      :class="sharedVeil ? 'backdrop:bg-transparent' : 'backdrop:bg-slate-950/70'"
       @cancel.prevent="close"
+      @click.self="onBackdrop"
     >
-      <div v-if="!sharedVeil" class="absolute inset-0 bg-slate-950/70" @click="onBackdrop" />
-      <div class="relative flex h-full items-center justify-center p-3 sm:p-4" @click.self="onBackdrop">
       <MoleculesDirectoryCardFrame class="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
         <header
           class="flex min-w-0 shrink-0 items-center gap-3 border-b px-4 py-3 sm:px-6"
@@ -18,10 +18,10 @@
         >
           <AtomsTeamMarkerOrLogo v-if="team" :team-name="team.name" :avatar="team.avatar" size="lg" aria-hidden="true" />
           <div class="min-w-0 flex-1">
-            <h2 id="team-dialog-title" class="break-words text-xl font-bold">
+            <h2 id="team-dialog-title" class="line-clamp-2 break-words text-xl font-bold leading-tight" :title="editing ? undefined : team?.name">
               {{ editing ? (team ? 'Редактировать команду' : 'Новая команда') : team?.name }}
             </h2>
-            <p v-if="team && editing" class="break-words text-sm text-slate-600 dark:text-slate-300">{{ team.name }}</p>
+            <p v-if="team && editing" class="truncate text-sm text-slate-600 dark:text-slate-300" :title="team.name">{{ team.name }}</p>
           </div>
           <button
             type="button"
@@ -43,7 +43,7 @@
         />
         <div
           v-else-if="team"
-          class="min-h-0 overflow-y-auto px-4 py-3 sm:px-6"
+          class="min-h-0 overflow-y-auto overscroll-contain px-4 py-3 sm:px-6"
         >
           <section :aria-labelledby="editing ? 'team-dialog-title' : 'team-dialog-roster-title'" class="space-y-2">
             <div v-if="!editing" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
@@ -68,7 +68,6 @@
           </section>
         </div>
       </MoleculesDirectoryCardFrame>
-      </div>
     </dialog>
   </Teleport>
 </template>

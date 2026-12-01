@@ -26,80 +26,82 @@
       </div>
     </div>
 
-    <table v-if="visibleRows.length" class="w-full table-fixed text-[11px] md:text-sm">
-      <caption class="sr-only">Рейтинг и статистика игроков РФОИ</caption>
-      <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-        <tr>
-          <th
-            v-for="column in columns"
-            :key="column.key"
-            scope="col"
-            :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-            :class="columnClass(column.key)"
-          >
-            <button
-              type="button"
-              :title="column.title"
-              :aria-label="column.title"
-              :disabled="unavailableColumns.has(column.key)"
-              class="flex min-h-11 w-full items-center gap-px rounded-md text-[11px] font-semibold transition-colors hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:cursor-default disabled:opacity-60 dark:hover:text-brand-200 md:gap-1 md:text-xs"
-              :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
-              @click="sortBy(column.key)"
+    <div v-if="visibleRows.length" class="overflow-x-auto overscroll-x-contain touch-manipulation">
+      <table class="w-full min-w-[22rem] table-fixed text-[11px] md:text-sm">
+        <caption class="sr-only">Рейтинг и статистика игроков РФОИ</caption>
+        <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+          <tr>
+            <th
+              v-for="column in columns"
+              :key="column.key"
+              scope="col"
+              :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
+              :class="columnClass(column.key)"
             >
-              <span class="md:hidden">{{ column.compactLabel }}</span>
-              <span class="hidden md:inline">{{ column.label }}</span>
-              <span v-if="sortKey === column.key" class="hidden text-[9px] md:inline md:text-xs" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
-            </button>
-          </th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-        <tr
-          v-for="row in visibleRows"
-          :key="row.player.id"
-          class="cursor-pointer transition-colors even:bg-slate-50/60 hover:bg-brand-50 dark:even:bg-slate-900/50 dark:hover:bg-slate-800/70"
-          @click="openPlayer(row.player.id)"
-        >
-          <td class="pl-2 text-center text-[10px] font-bold tabular-nums md:pl-0 md:text-xs">
-            <span class="inline-flex min-h-6 min-w-4 max-w-full items-center justify-center rounded-md md:min-w-6" :class="row.rank <= 3 ? 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200' : 'text-slate-500 dark:text-slate-400'">
-              <span class="whitespace-nowrap">{{ row.rank }}</span>
-            </span>
-          </td>
-          <th scope="row" class="min-w-0 text-left">
-            <button
-              type="button"
-              class="flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-left font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-100 md:gap-2 md:px-1"
-              :title="row.label"
-              aria-haspopup="dialog"
-              @click.stop="openPlayer(row.player.id)"
-            >
-              <AtomsPlayerAvatar
-                :photo="row.player.photo"
-                :fallback-name="row.player.name"
-                size="sm"
-                aria-hidden="true"
-                class="!h-4 !w-4 shrink-0 md:!h-7 md:!w-7"
-              />
-              <span class="min-w-0 truncate">{{ row.label }}</span>
-            </button>
-          </th>
-          <td
-            v-for="stat in stats"
-            :key="stat.key"
-            class="whitespace-nowrap px-0 text-center text-[10px] tabular-nums md:px-px md:text-sm"
-            :class="rankingTableStatClass(stat.key)"
+              <button
+                type="button"
+                :title="column.title"
+                :aria-label="column.title"
+                :disabled="unavailableColumns.has(column.key)"
+                class="flex min-h-11 w-full items-center gap-px rounded-md text-[11px] font-semibold transition-colors hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:cursor-default disabled:opacity-60 dark:hover:text-brand-200 md:gap-1 md:text-xs"
+                :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
+                @click="sortBy(column.key)"
+              >
+                <span class="md:hidden">{{ column.compactLabel }}</span>
+                <span class="hidden md:inline">{{ column.label }}</span>
+                <span v-if="sortKey === column.key" class="hidden text-[9px] md:inline md:text-xs" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+          <tr
+            v-for="row in visibleRows"
+            :key="row.player.id"
+            class="cursor-pointer transition-colors even:bg-slate-50/60 hover:bg-brand-50 dark:even:bg-slate-900/50 dark:hover:bg-slate-800/70"
+            @click="openPlayer(row.player.id)"
           >
-            {{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}
-          </td>
-          <td class="pr-1.5 text-right text-[10px] tabular-nums md:pr-2 md:text-sm" :class="rankingTableStatClass('rating')">
-            <span class="inline-grid grid-cols-[auto_0.85em] items-center gap-1 whitespace-nowrap">
-              <span>{{ ratingCellText(row.player.rating) }}</span>
-              <AtomsRatingTrend :trend="row.player.ratingTrend" />
-            </span>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+            <td class="pl-2 text-center text-[10px] font-bold tabular-nums md:pl-0 md:text-xs">
+              <span class="inline-flex min-h-6 min-w-4 max-w-full items-center justify-center rounded-md md:min-w-6" :class="row.rank <= 3 ? 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200' : 'text-slate-500 dark:text-slate-400'">
+                <span class="whitespace-nowrap">{{ row.rank }}</span>
+              </span>
+            </td>
+            <th scope="row" class="min-w-0 text-left">
+              <button
+                type="button"
+                class="flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-left font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-100 md:gap-2 md:px-1"
+                :title="row.label"
+                aria-haspopup="dialog"
+                @click.stop="openPlayer(row.player.id)"
+              >
+                <AtomsPlayerAvatar
+                  :photo="row.player.photo"
+                  :fallback-name="row.player.name"
+                  size="sm"
+                  aria-hidden="true"
+                  class="!h-4 !w-4 shrink-0 md:!h-7 md:!w-7"
+                />
+                <span class="min-w-0 truncate">{{ row.label }}</span>
+              </button>
+            </th>
+            <td
+              v-for="stat in stats"
+              :key="stat.key"
+              class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
+              :class="rankingTableStatClass(stat.key)"
+            >
+              {{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}
+            </td>
+            <td class="pr-1.5 text-right text-[10px] tabular-nums md:pr-2 md:text-sm" :class="rankingTableStatClass('rating')">
+              <span class="inline-grid grid-cols-[auto_0.85em] items-center gap-1 whitespace-nowrap">
+                <span>{{ ratingCellText(row.player.rating) }}</span>
+                <AtomsRatingTrend :trend="row.player.ratingTrend" />
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
     <p v-else role="status" class="p-6 text-center text-sm text-slate-600 dark:text-slate-300">
       {{ rankedRows.length ? 'Игроки не найдены.' : 'Пока нет игроков со статистикой.' }}
     </p>
@@ -161,7 +163,7 @@ function columnClass(key: SortKey): string {
   if (key === 'rank') return 'w-7 pl-2 md:w-12 md:pl-0'
   if (key === 'name') return ''
   if (key === 'rating') return 'w-12 pr-2 md:w-24 md:pr-0'
-  return 'w-5 md:w-14'
+  return 'w-6 md:w-14'
 }
 
 function numericValue(value: unknown): number {

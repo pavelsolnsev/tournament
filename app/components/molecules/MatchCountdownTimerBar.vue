@@ -109,19 +109,17 @@
         </span>
 
         <!-- Выбор длительности: сколько минут длится таймер после сброса/старта с нуля. -->
-        <label class="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 sm:text-xs">
+        <div class="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 sm:text-xs">
           <span class="whitespace-nowrap">Мин</span>
-          <select
-            v-model.number="selectedMinutes"
-            class="h-7 max-w-[4.5rem] rounded-lg border border-slate-300 bg-white px-1 text-xs text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+          <MoleculesDropdownSelect
+            :model-value="selectedMinutes"
+            :options="durationOptions"
             :disabled="isRunning"
             title="Длительность таймера в минутах"
-          >
-            <option v-for="m in minuteOptions" :key="m" :value="m">
-              {{ m }}
-            </option>
-          </select>
-        </label>
+            trigger-class="!h-7 !text-xs"
+            @update:model-value="selectedMinutes = Number($event)"
+          />
+        </div>
 
         <!-- Старт — запускаем или продолжаем после паузы. -->
         <AtomsPrimaryButton
@@ -224,6 +222,7 @@ const {
   stop,
   reset,
 } = useMatchCountdownTimer()
+const durationOptions = minuteOptions.map(minutes => ({ value: minutes, label: String(minutes) }))
 
 // Старт по кнопке: глушим прошлый сигнал, разблокируем звук (жест нужен для iOS), запускаем.
 function handleStart() {

@@ -4,21 +4,20 @@
       ref="dialog"
       aria-labelledby="edit-player-title"
       aria-modal="true"
-      class="fixed inset-0 z-50 m-auto max-h-[calc(100%-1rem)] w-[calc(100%-1rem)] max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-950/70 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      class="app-modal-viewport app-modal-layout z-50 border-0 bg-transparent backdrop:bg-slate-950/70"
       @cancel.prevent="close"
     >
-      <form ref="form" class="flex max-h-[calc(100vh-1rem-2px)] flex-col supports-[height:100dvh]:max-h-[calc(100dvh-1rem-2px)]" novalidate @submit.prevent="save">
+      <form ref="form" class="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" novalidate @submit.prevent="save">
         <header class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
           <div class="min-w-0">
             <h2 id="edit-player-title" class="text-lg font-bold leading-tight">Редактировать игрока</h2>
-            <p class="mt-1 break-words text-sm leading-tight text-slate-600 dark:text-slate-300">{{ player.name }} · ID {{ player.id }}</p>
+            <p class="mt-1 truncate text-sm leading-tight text-slate-600 dark:text-slate-300" :title="player.name">{{ player.name }} · ID {{ player.id }}</p>
           </div>
           <button type="button" class="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl hover:bg-slate-100 focus:outline-none dark:hover:bg-slate-800" aria-label="Закрыть редактор" :disabled="saving" @click="close">×</button>
         </header>
-        <div v-if="sections.length > 1" class="shrink-0 px-4 pt-3 sm:px-6">
-          <MoleculesEditorSections :sections="sections" :model-value="activeTab" :disabled="saving" @update:model-value="selectTab" />
-        </div>
         <div ref="content" class="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+          <p v-if="error" role="alert" class="mb-3 rounded-lg bg-red-500/10 p-2 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
+          <MoleculesEditorSections v-if="sections.length > 1" :sections="sections" :model-value="activeTab" :disabled="saving" class="mb-3" @update:model-value="selectTab" />
           <p v-if="loading" role="status" class="text-sm">Загружаем данные игрока…</p>
           <fieldset v-for="group in sections" v-show="group.id === activeTab" :key="group.id" class="min-w-0" :disabled="saving">
             <legend :class="group.id === 'stats' ? 'mb-3 text-sm font-semibold' : 'sr-only'">{{ group.id === 'stats' ? 'Статистика за все турниры' : group.label }}</legend>
@@ -40,6 +39,17 @@
                     :player-name="draft.name || player.name"
                     class="col-span-full"
                   />
+                  <div v-else-if="field.kind === 'trend'" class="flex min-w-0 flex-col gap-1 text-sm">
+                    <span class="font-medium leading-tight">{{ field.label }}</span>
+                    <MoleculesDropdownSelect
+                      :model-value="draft[field.key]"
+                      :options="trendOptions"
+                      :title="field.label"
+                      :disabled="saving"
+                      variant="field"
+                      @update:model-value="draft[field.key] = String($event)"
+                    />
+                  </div>
                   <label
                     v-else
                     class="flex min-w-0 flex-col justify-end gap-1 text-sm"
@@ -49,12 +59,7 @@
                     }"
                   >
                     <span class="font-medium leading-tight">{{ field.label }}</span>
-                    <select v-if="field.kind === 'trend'" v-model="draft[field.key]" :name="field.key" :class="inputClass">
-                      <option v-if="original[field.key] === ''" value="">Не задана</option>
-                      <option value="-1">↓ Снижение</option><option value="0">Без изменения</option><option value="1">↑ Рост</option>
-                    </select>
                     <input
-                      v-else
                       :name="field.key"
                       :value="draft[field.key]"
                       :class="inputClass"
@@ -73,15 +78,12 @@
             </div>
           </fieldset>
         </div>
-        <footer class="shrink-0 space-y-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
-          <p v-if="error" role="alert" class="rounded-lg bg-red-500/10 p-2 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
-          <div class="flex flex-wrap justify-end gap-2">
-            <AtomsPrimaryButton variant="muted" size="md" :disabled="saving" @click="close">Отмена</AtomsPrimaryButton>
-            <AtomsPrimaryButton v-if="!loading && !original" size="md" @click="loadPlayer">Повторить</AtomsPrimaryButton>
-            <AtomsPrimaryButton v-if="original" native-type="submit" size="md" :disabled="saving || photoPending || (!changedFields.length && !photoUpload)">
-              {{ saving ? 'Сохраняем…' : 'Сохранить' }}
-            </AtomsPrimaryButton>
-          </div>
+        <footer class="flex shrink-0 flex-wrap justify-end gap-2 border-t border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
+          <AtomsPrimaryButton variant="muted" size="md" :disabled="saving" @click="close">Отмена</AtomsPrimaryButton>
+          <AtomsPrimaryButton v-if="!loading && !original" size="md" @click="loadPlayer">Повторить</AtomsPrimaryButton>
+          <AtomsPrimaryButton v-if="original" native-type="submit" size="md" :disabled="saving || photoPending || (!changedFields.length && !photoUpload)">
+            {{ saving ? 'Сохраняем…' : 'Сохранить' }}
+          </AtomsPrimaryButton>
         </footer>
       </form>
     </dialog>
@@ -102,6 +104,12 @@ const draft = ref<PlayerEditValues>({})
 type SectionId = (typeof playerEditGroups)[number]['id']
 const activeTab = ref<SectionId>('profile')
 const sections = computed(() => playerEditGroups.filter(group => group.fields.some(field => original.value?.[field.key] !== undefined)))
+const trendOptions = computed(() => [
+  ...(original.value?.rating_trend === '' ? [{ value: '', label: 'Не задана' }] : []),
+  { value: '-1', label: '↓ Снижение' },
+  { value: '0', label: 'Без изменения' },
+  { value: '1', label: '↑ Рост' },
+])
 const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
@@ -112,6 +120,10 @@ const changedFields = computed(() => {
   const keys = Object.keys(draft.value) as (keyof PlayerEditValues)[]
   return keys.filter(key => draft.value[key] !== original.value?.[key])
 })
+
+watch(error, message => {
+  if (message && content.value) content.value.scrollTop = 0
+}, { flush: 'post' })
 
 function close() {
   if (saving.value) return
@@ -144,7 +156,7 @@ async function loadPlayer() {
 
 async function save() {
   if (saving.value || photoPending.value || !original.value || (!changedFields.value.length && !photoUpload.value)) return
-  const invalid = form.value?.querySelector<HTMLInputElement | HTMLSelectElement>('input:invalid, select:invalid')
+  const invalid = form.value?.querySelector<HTMLInputElement>('input:invalid')
   if (invalid) {
     const group = sections.value.find(section => section.fields.some(field => field.key === invalid.name))
     if (group) selectTab(group.id)

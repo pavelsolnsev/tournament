@@ -1,10 +1,13 @@
 <template>
   <div class="flex min-w-0 flex-1 flex-col">
     <main class="flex w-full min-w-0 flex-1 flex-col print:pt-6">
+      <div v-if="hasViewerData && $slots.actions" class="mx-auto w-full max-w-4xl px-4 pt-4 sm:px-6 print:hidden">
+        <slot name="actions" />
+      </div>
       <OrganismsViewerTournamentViewerHeader
-        v-if="hasViewerData || props.onBackToAdmin"
-        :tournament-name="hasViewerData ? tournamentName : ''"
-        :match-status="hasViewerData ? matchStatus : undefined"
+        v-if="hasViewerData"
+        :tournament-name="tournamentName"
+        :match-status="matchStatus"
         :live-home-team="liveHomeTeam"
         :live-away-team="liveAwayTeam"
         :live-home-marker="liveHomeMarker"
@@ -17,14 +20,17 @@
         :max-visible-badges="maxVisibleBadges"
         :toggle-player-expand="togglePlayerExpand"
         :visible-badge-count="visibleBadgeCount"
-        :on-back-to-admin="props.onBackToAdmin"
       />
 
       <OrganismsViewerIdleScreen
         v-if="!hasViewerData"
         :players="props.players"
         @refresh-players="emit('refreshPlayers')"
-      />
+      >
+        <template v-if="$slots.actions" #actions>
+          <slot name="actions" />
+        </template>
+      </OrganismsViewerIdleScreen>
 
       <div v-else class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col overflow-hidden px-4 py-5 print:max-w-none print:px-4 sm:px-6 sm:py-8">
         <div
@@ -109,7 +115,6 @@ import {
 const props = defineProps<{
   state: SavedTournamentContext | null;
   players: Player[];
-  onBackToAdmin?: () => void;
 }>();
 const emit = defineEmits<{ refreshPlayers: [] }>();
 

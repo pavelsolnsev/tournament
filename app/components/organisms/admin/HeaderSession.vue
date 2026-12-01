@@ -33,7 +33,7 @@ import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useTournamentViewerPreview } from '~/composables/useTournamentViewerPreview'
 
 const { isAdmin, logout, restoreSession } = useAdminAuth()
-const showViewerPreview = useTournamentViewerPreview()
+const { showViewerPreview } = useTournamentViewerPreview()
 const showLoginModal = ref(false)
 const isLoggingOut = ref(false)
 const logoutError = ref(false)

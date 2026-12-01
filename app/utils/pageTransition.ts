@@ -10,7 +10,7 @@ function releasePageHost() {
   if (host) host.style.minHeight = ''
 }
 
-function scrollPageToTop() {
+export function scrollPageToTop() {
   document.getElementById('scroll-root')?.scrollTo({ top: 0, behavior: 'instant' })
 }
 

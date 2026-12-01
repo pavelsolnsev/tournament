@@ -75,15 +75,23 @@
                   <h1 class="text-2xl font-bold text-slate-800 dark:text-slate-50 sm:text-3xl">
                     {{ wizard.step.value === 0 ? 'Выберите игроков' : 'Команды' }}
                   </h1>
-                  <NuxtLink
-                    to="/tournaments"
-                    class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-slate-300/80 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700"
-                  >
-                    <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                      <path d="M3 7h18M3 12h18M3 17h18" />
-                    </svg>
-                    Архив турниров
-                  </NuxtLink>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <AtomsPrimaryButton variant="muted" size="md" class="gap-1.5 !rounded-lg !px-2 !text-sm sm:gap-2 sm:!px-3" @click="setHomeMode(true)">
+                      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7" />
+                      </svg>
+                      На главную
+                    </AtomsPrimaryButton>
+                    <NuxtLink
+                      to="/tournaments"
+                      class="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-white px-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-700 sm:gap-2 sm:px-3"
+                    >
+                      <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <path d="M3 7h18M3 12h18M3 17h18" />
+                      </svg>
+                      Архив турниров
+                    </NuxtLink>
+                  </div>
                 </div>
 
                 <OrganismsTournamentStepVkListStartPanel
@@ -252,9 +260,14 @@
       v-else
       :state="viewerState"
       :players="allPlayers"
-      :on-back-to-admin="showViewerPreview ? () => { showViewerPreview = false } : undefined"
       @refresh-players="refreshViewerPlayers"
-    />
+    >
+      <template v-if="isAdmin && showViewerPreview" #actions>
+        <AtomsPrimaryButton variant="muted" size="md" class="self-start print:hidden" @click="setHomeMode(false)">
+          Управление
+        </AtomsPrimaryButton>
+      </template>
+    </OrganismsViewerTournamentViewer>
 
 </div>
 </template>
@@ -263,14 +276,14 @@
 import type { Player } from '~/types/tournament'
 import { resolveReservesMessage, type ReserveAction } from '~/utils/tournamentReserves'
 import TournamentReserves from '~/components/organisms/tournament/TournamentReserves.vue'
-import { computed, ref, watch, watchEffect } from 'vue'
+import { computed, inject, ref, watch, watchEffect } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useConfirmCountdown } from '~/composables/useConfirmCountdown'
 import { useTournamentWizard } from '~/composables/useTournamentWizard'
 import { useTournamentWizardBreadcrumbs } from '~/composables/useTournamentWizardBreadcrumbs'
 import { useAdminTournamentPlayerPaidSync } from '~/composables/useAdminTournamentPlayerPaidSync'
 import { useIndexPageSeo } from '~/composables/useIndexPageSeo'
-import { TOURNAMENT_STATE_NUXT_KEY, useTournamentState } from '~/composables/useTournamentState'
+import { TOURNAMENT_STATE_NUXT_KEY, tournamentStateKey } from '~/composables/useTournamentState'
 import { isTournamentVisuallyCleared } from '~/utils/tournamentClearVerify'
 
 definePageMeta({ layout: 'landing' })
@@ -300,7 +313,7 @@ onMounted(() => {
 
 const clearTournamentBottomAnchor = useTemplateRef<HTMLDivElement>('clearTournamentBottomAnchor')
 
-const tournamentState = useTournamentState()
+const tournamentState = inject(tournamentStateKey)!
 
 // Перед «Завершить матч» / «Следующий матч» подмешиваем отметки из БД с других устройств.
 async function fetchRemoteStandingsSnapshotForMerge() {
@@ -336,7 +349,7 @@ const rosterSyncRelevant = computed(
 )
 
 const viewerState = computed(() => tournamentState.serverState.value)
-const showViewerPreview = useTournamentViewerPreview()
+const { showViewerPreview, setHomeMode } = useTournamentViewerPreview()
 const isMatchFinished = computed(() => viewerState.value?.matchStatus === 'finished')
 
 // Один refetch на возврате на вкладку: и зритель, и админ; для админа — ещё reapply (как в syncWizardFromServerAfterExternalChange).
@@ -466,6 +479,7 @@ watch(
 )
 
 onUnmounted(() => {
+  tournamentState.cancelPendingSave()
   showAdminSiteSections.value = false
   if (adminRosterPoll) {
     clearInterval(adminRosterPoll)

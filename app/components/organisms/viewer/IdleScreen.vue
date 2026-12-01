@@ -24,7 +24,7 @@
       />
     </div>
 
-    <div class="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:max-w-none lg:gap-6 lg:px-8 2xl:px-12">
+    <div class="flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:gap-6 lg:px-8 2xl:px-12">
       <div
         v-if="showTournamentNotice"
         class="mx-auto flex w-full max-w-sm flex-col items-center gap-5 rounded-2xl border border-dashed border-slate-700 bg-white/90 px-6 py-10 text-center dark:border-slate-400 dark:bg-slate-900/90 sm:border-solid sm:border-emerald-900/20 sm:bg-gradient-to-br sm:from-emerald-50/95 sm:via-white/90 sm:to-brand-50/90 lg:max-w-none lg:flex-row lg:gap-4 lg:py-4 lg:text-left dark:sm:border-emerald-300/25 dark:sm:from-[#203b40]/95 dark:sm:via-slate-900/90 dark:sm:to-[#1b293c]/90"
@@ -42,14 +42,16 @@
         </NuxtLink>
       </div>
 
+      <slot name="actions" />
+
       <div class="flex flex-col gap-6 empty:hidden sm:gap-8 lg:flex-row lg:items-start lg:gap-6">
         <div class="flex min-w-0 flex-col gap-6 empty:hidden sm:gap-8 lg:flex-[3] lg:gap-6">
-          <OrganismsViewerMonthlyMvpCard />
+          <OrganismsViewerMonthlyMvpCard :players="players" @refresh-players="emit('refreshPlayers')" />
           <OrganismsViewerStatLeaders :players="players" :teams="teams" @refresh-players="emit('refreshPlayers')" />
         </div>
         <div class="flex min-w-0 flex-col gap-6 empty:hidden sm:gap-8 lg:flex-[2] lg:gap-6">
-          <OrganismsViewerTopRatingCard :players="players" class="lg:max-w-none" @refresh-players="emit('refreshPlayers')" />
-          <OrganismsViewerTopTeamsCard :teams="teams" class="lg:max-w-none" />
+          <OrganismsViewerTopRatingCard :players="players" @refresh-players="emit('refreshPlayers')" />
+          <OrganismsViewerTopTeamsCard :teams="teams" />
         </div>
       </div>
     </div>

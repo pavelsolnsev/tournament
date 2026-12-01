@@ -1,5 +1,5 @@
 <template>
-  <section class="ranking-list-card mx-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/90 sm:px-6" :aria-labelledby="headingId">
+  <section class="ranking-list-card w-full rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 dark:border-slate-700 dark:bg-slate-900/90 sm:px-6" :aria-labelledby="headingId">
     <div class="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h2 :id="headingId" class="text-base font-bold leading-tight text-slate-900 dark:text-white">{{ heading }}</h2>
       <NuxtLink :to="to" :aria-label="linkLabel" class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-semibold text-brand-700 transition-colors duration-200 hover:bg-brand-100/70 hover:text-brand-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 motion-reduce:transition-none dark:text-brand-300 dark:hover:bg-brand-400/15 dark:hover:text-brand-100">
