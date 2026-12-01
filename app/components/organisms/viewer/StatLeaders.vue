@@ -18,7 +18,7 @@
             @activate="openedPlayerId = leader.player.id"
           >
             <template #avatar>
-              <AtomsPlayerAvatar :photo="leader.player.photo" :fallback-name="leader.player.name || leader.name" size="md" aria-hidden="true" />
+              <AtomsPlayerAvatar :photo="leader.player.photo" :fallback-name="leader.name" size="md" aria-hidden="true" />
             </template>
             <span v-for="team in getPlayerTeams(leader.player.id)" :key="team.id" class="mt-1 flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300">
               <AtomsTeamMarkerOrLogo :team-name="team.name" :avatar="team.avatar" size="xs" aria-hidden="true" />

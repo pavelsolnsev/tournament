@@ -14,7 +14,7 @@
         <header class="relative isolate shrink-0 overflow-hidden border-b border-slate-200 bg-gradient-to-br from-emerald-50 to-slate-50 px-4 py-4 dark:border-white/10 dark:from-[#203b40] dark:to-[#1b293c] min-[400px]:p-5">
           <AtomsRankingStatIcon icon="pitch" class="pointer-events-none absolute -right-16 top-1/2 -z-10 h-48 w-48 -translate-y-1/2 -rotate-12 text-emerald-900/10 opacity-60 dark:text-emerald-100/10 min-[400px]:-right-8 min-[400px]:opacity-100 [&_path]:[vector-effect:non-scaling-stroke]" />
           <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 min-[400px]:gap-x-4">
-            <AtomsPlayerAvatar :photo="selectedRow.player.photo" :fallback-name="selectedRow.player.name || selectedRow.label" size="lg" aria-hidden="true" class="!bg-[#cee5df] !text-[#235249] !ring-black/10 dark:!bg-[#294b4c] dark:!text-emerald-100 dark:!ring-white/20" />
+            <AtomsPlayerAvatar :photo="selectedRow.player.photo" :fallback-name="selectedRow.label" size="lg" aria-hidden="true" class="!bg-[#cee5df] !text-[#235249] !ring-black/10 dark:!bg-[#294b4c] dark:!text-emerald-100 dark:!ring-white/20" />
             <div class="min-w-0">
               <h2 id="ranking-player-title" class="line-clamp-2 break-words pr-8 text-xl font-semibold leading-tight tracking-tight min-[400px]:text-2xl min-[400px]:leading-tight" :title="selectedRow.label">{{ selectedRow.label }}</h2>
               <p v-if="selectedRow.player.name && selectedRow.player.name !== selectedRow.label" class="mt-1 truncate pr-8 text-sm leading-tight text-slate-600 dark:text-slate-300" :title="selectedRow.player.name">{{ selectedRow.player.name }}</p>
@@ -75,7 +75,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatPlayerRatingLabel, getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, formatPlayerRatingLabel } from '~/composables/usePlayerDisplay'
 import type { RankingSeasonData } from '~/types/rankingSeason'
 import type { Player } from '~/types/tournament'
 import { rankingSeasonQuery } from '~/utils/rankingSeasons'
@@ -128,14 +128,14 @@ const selectedRow = computed<{ player: Player; label: string; rank: number | nul
   }
   const ranked = props.players
     .filter(player => numericValue(player.rating) !== 0 || popupStats.some(({ key }) => numericValue(player[key]) !== 0))
-    .map(player => ({ player, label: getPlayerDisplayName(player) || '—' }))
+    .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) }))
     .sort((a, b) =>
       numericValue(b.player.rating) - numericValue(a.player.rating) ||
       collator.compare(a.label, b.label) ||
       a.player.id - b.player.id,
     )
     .findIndex(row => row.player.id === id)
-  return { player, label: getPlayerDisplayName(player) || '—', rank: ranked < 0 ? null : ranked + 1, hasProfile: true }
+  return { player, label: displayPlayerLabelWithoutRating(player), rank: ranked < 0 ? null : ranked + 1, hasProfile: true }
 })
 
 const canManagePlayers = computed(() => selectedRow.value?.hasProfile && !props.archive && adminRole.value === 'full')

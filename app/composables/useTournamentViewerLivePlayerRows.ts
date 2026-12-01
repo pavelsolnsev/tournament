@@ -26,7 +26,6 @@ export type LiveViewerPlayerRow = {
   badges: LiveViewerBadge[]
   side: 'home' | 'away'
   photo: string | null
-  avatarFallbackName: string
 }
 
 function buildLivePlayerRow(
@@ -52,14 +51,12 @@ function buildLivePlayerRow(
     bgClass: b.bgClass,
     textClass: b.textClass,
   }))
-  const avatarFallbackName = (player?.name ?? '').trim() || `#${playerId}`
   return {
     playerId,
     name: player ? displayPlayerLabelWithoutRating(player) : `#${playerId}`,
     badges,
     side,
     photo: player?.photo ?? null,
-    avatarFallbackName,
   }
 }
 

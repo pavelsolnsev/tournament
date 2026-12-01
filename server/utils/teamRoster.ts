@@ -3,6 +3,7 @@ import type { PoolConnection } from 'mysql2/promise'
 import { createError } from 'h3'
 import { teamMemberValues, type TeamMemberValues, type TeamRosterEdit, type TeamRosterPlayer } from '../../app/types/teamRoster'
 import type { Team } from '../../app/types/tournament'
+import { displayPlayerLabelWithoutRating } from '../../app/composables/usePlayerDisplay'
 import { isTeamCount, teamRecord } from './teamDirectory'
 
 export const rosterColumns = `tp.player_id AS id, COALESCE(tp.tournament_count, 0) AS tournaments,
@@ -107,12 +108,12 @@ export async function updateTeamRoster(
     const destination = edit.outgoing[player.id]
     if (destination !== undefined) {
       if (currentTeams.includes(destination)) {
-        throw createError({ statusCode: 409, data: { message: `Игрок «${player.name}» уже в выбранной команде. Откройте карточку заново.` } })
+        throw createError({ statusCode: 409, data: { message: `Игрок «${displayPlayerLabelWithoutRating(player)}» уже в выбранной команде. Откройте карточку заново.` } })
       }
       continue
     }
     if (JSON.stringify(currentTeams) !== JSON.stringify(edit.transfers[player.id] ?? [])) {
-      throw createError({ statusCode: 409, data: { message: `Команда игрока «${player.name}» изменилась. Откройте карточку заново.` } })
+      throw createError({ statusCode: 409, data: { message: `Команда игрока «${displayPlayerLabelWithoutRating(player)}» изменилась. Откройте карточку заново.` } })
     }
     if (currentTeams.length) {
       await conn.query('DELETE FROM team_players WHERE player_id = ? AND team_id IN (?)', [player.id, currentTeams])

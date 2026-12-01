@@ -109,7 +109,7 @@
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
 import { computed, ref } from 'vue'
-import { usePlayerDisplay } from '~/composables/usePlayerDisplay'
+import { matchesPlayerSearch, usePlayerDisplay } from '~/composables/usePlayerDisplay'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
@@ -130,7 +130,6 @@ function rosterRowBind(p: Player, titlePrefix: string) {
   const { name, rating } = playerLabelRatingParts(p)
   return {
     photo: p.photo,
-    avatarFallbackName: p.name,
     label: name,
     rating,
     title: `${titlePrefix}${displayPlayerLabel(p)}`,
@@ -149,14 +148,5 @@ const unassignedPlayers = computed(() =>
   props.players.filter((p) => !props.getTeam(p.id)),
 )
 
-const filteredUnassignedPlayers = computed(() => {
-  const term = unassignedSearch.value.trim().toLowerCase()
-  if (!term) return unassignedPlayers.value
-  const normalized = term.replace(/^@/, '')
-  return unassignedPlayers.value.filter((p) => {
-    const name = (p.name || '').toLowerCase()
-    const username = (p.username || '').replace(/^@/, '').toLowerCase()
-    return name.includes(term) || (!!username && username.includes(normalized))
-  })
-})
+const filteredUnassignedPlayers = computed(() => unassignedPlayers.value.filter(player => matchesPlayerSearch(player, unassignedSearch.value)))
 </script>

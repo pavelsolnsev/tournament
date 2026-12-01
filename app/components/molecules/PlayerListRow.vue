@@ -17,7 +17,7 @@
     <AtomsPlayerAvatar
       class="shrink-0"
       :photo="photo"
-      :fallback-name="avatarFallbackName ?? label"
+      :fallback-name="label"
       size="sm"
     />
     <!-- splitActions: одна строка — имя + рейтинг + кнопки оплаты и удаления. -->
@@ -152,7 +152,6 @@ const props = defineProps<{
   action: 'add' | 'remove' | 'none'
   rootClass?: string
   photo?: string | null
-  avatarFallbackName?: string
   rating?: string | null
   showPaidToggle?: boolean
   playerPaid?: boolean

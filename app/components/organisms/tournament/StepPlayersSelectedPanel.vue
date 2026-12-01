@@ -259,7 +259,7 @@
 import { computed, ref } from 'vue'
 import type { Player } from '~/types/tournament'
 import { filterReservePlayerRows, reservePlayerRows, reserveTeamKey, resolveReservesMessage, type TournamentReserve } from '~/utils/tournamentReserves'
-import { usePlayerDisplay } from '~/composables/usePlayerDisplay'
+import { matchesPlayerSearch, usePlayerDisplay } from '~/composables/usePlayerDisplay'
 import TournamentQueuePanel from './TournamentQueuePanel.vue'
 
 const sortByTeam = ref(false)
@@ -322,13 +322,7 @@ function vkTeamSortKey(playerId: number): string {
 
 const displayedSelectedPlayers = computed(() => {
   // Сначала отфильтровываем по поиску (имя или @ник), потом сортируем как раньше.
-  const term = selectedSearch.value.trim().toLowerCase()
-  const normalized = term.replace(/^@/, '')
-  const list = props.selectedPlayers.filter((p) => {
-    if (!term) return true
-    const username = (p.username || '').replace(/^@/, '').toLowerCase()
-    return p.name.toLowerCase().includes(term) || (!!username && username.includes(normalized))
-  })
+  const list = props.selectedPlayers.filter(player => matchesPlayerSearch(player, selectedSearch.value))
   if (list.length <= 1) {
     return list
   }
@@ -429,7 +423,6 @@ function selectedPlayerRowBind(p: Player) {
   const { name, rating } = playerLabelRatingParts(p)
   return {
     photo: p.photo,
-    avatarFallbackName: p.name,
     label: name,
     rating,
     title: `Убрать из турнира: ${displayPlayerLabel(p)}`,

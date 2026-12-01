@@ -8,10 +8,10 @@
         :class="player.id != null && 'hover:bg-slate-50 dark:hover:bg-white/5'"
         @click.capture="player.id != null && openDirectoryCard($event, playerTarget(player.id))"
       >
-        <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" aria-hidden="true" />
+        <AtomsPlayerAvatar :photo="player.photo" :fallback-name="label" aria-hidden="true" />
         <span class="min-w-0 truncate font-semibold text-slate-900 dark:text-slate-100" :title="label">{{ label }}</span>
         <AtomsTeamPlayerRoleIcon v-if="player.captain" captain class="text-amber-700 dark:text-amber-300" />
-        <AtomsTeamPlayerRoleIcon v-if="player.mainPlayer || player.automaticMainPlayer" class="text-brand-700 dark:text-brand-300" />
+        <AtomsTeamPlayerRoleIcon v-if="isMainTeamPlayer(player)" class="text-brand-700 dark:text-brand-300" />
         <AtomsPlayerRatingBadge :rating="formatPlayerRatingLabel(player.rating) ?? '—'" class="ml-auto" />
       </component>
     </li>
@@ -21,13 +21,16 @@
 
 <script setup lang="ts">
 import { NuxtLink } from '#components'
-import { formatPlayerRatingLabel, getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, formatPlayerRatingLabel } from '~/composables/usePlayerDisplay'
 import type { TeamRosterListMember } from '~/types/teamRoster'
 import { rankingSeasonQuery, type RankingArchiveSeason } from '~/utils/rankingSeasons'
+import { compareTeamRosterRoles, isMainTeamPlayer } from '~/utils/teamRosterOrder'
 
 const props = withDefaults(defineProps<{ players: TeamRosterListMember[], season?: RankingArchiveSeason }>(), { season: undefined })
 const { openDirectoryCard } = useDirectoryCardTransition()
-const rows = computed(() => props.players.map(player => ({ player, label: getPlayerDisplayName(player) || '—' })))
+const rows = computed(() => [...props.players]
+  .sort(compareTeamRosterRoles)
+  .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) })))
 
 function playerTarget(id: number) {
   return { path: '/players', query: { ...rankingSeasonQuery(props.season), player: String(id) } }

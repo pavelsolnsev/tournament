@@ -1,6 +1,7 @@
 // Этот файл: собирает все итоги турнира в один простой текст без HTML.
 // Нужен, чтобы админ мог скопировать полную сводку и вставить её в чат, заметки или письмо.
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
+import { getPlayerDisplayName, stripRatingFromDisplayLabel } from '~/composables/usePlayerDisplay'
 import type { Player } from '~/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { AwardWinner, TournamentSummary } from '~/composables/tournament-summary/types'
@@ -72,12 +73,9 @@ function formatPlayerStats(stats: PlayerMatchStats): string {
 
 // Имя игрока для текста: ник без рейтинга и без обрезки — в тексте место не ограничено.
 function playerLabel(p: Player): string {
-  const cleaned = p.username?.replace(/^@+/, '').trim()
-  if (!cleaned || cleaned.toLowerCase() === 'unknown') return (p.name || '').trim() || `Игрок #${p.id}`
-  return cleaned
+  return getPlayerDisplayName(p) || `Игрок #${p.id}`
 }
 
-// Карта id → полное имя: в наградах имена обрезаны под вёрстку, здесь берём целиком.
 function buildNameById(players: Player[]): Record<number, string> {
   const out: Record<number, string> = {}
   for (const p of players) out[p.id] = playerLabel(p)
@@ -250,7 +248,7 @@ function buildMatchesBlock(p: TournamentTextExportParams): string[] {
   // События одной команды в матче — в одну строку через «;», иначе список слишком длинный.
   const eventsLine = (teamName: string, marked: PlayedMatch['homePlayers']): string => {
     if (marked.length === 0) return ''
-    const items = marked.map(mp => `${nameById[mp.playerId] ?? mp.name} ${mp.eventsLabel}`.trim())
+    const items = marked.map(mp => `${nameById[mp.playerId] ?? stripRatingFromDisplayLabel(mp.name)} ${mp.eventsLabel}`.trim())
     return `   ${p.teamMarker(teamName)} ${teamName}: ${items.join('; ')}`
   }
 

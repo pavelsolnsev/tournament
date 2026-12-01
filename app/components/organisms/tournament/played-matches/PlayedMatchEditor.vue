@@ -41,7 +41,7 @@
               <AtomsPlayerAvatar
                 class="shrink-0"
                 :photo="p.photo"
-                :fallback-name="p.name"
+                :fallback-name="displayPlayerLabel(p)"
                 size="md"
               />
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ displayPlayerLabel(p) }}</span>
@@ -117,7 +117,7 @@
               <AtomsPlayerAvatar
                 class="shrink-0"
                 :photo="p.photo"
-                :fallback-name="p.name"
+                :fallback-name="displayPlayerLabel(p)"
                 size="md"
               />
               <span class="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100">{{ displayPlayerLabel(p) }}</span>

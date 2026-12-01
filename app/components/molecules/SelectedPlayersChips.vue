@@ -26,7 +26,6 @@ function chipPlayerRowBind(p: Player) {
   const { name, rating } = playerLabelRatingParts(p)
   return {
     photo: p.photo,
-    avatarFallbackName: p.name,
     label: name,
     rating,
     title: `Убрать из списка: ${displayPlayerLabel(p)}`,

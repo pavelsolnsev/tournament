@@ -15,6 +15,7 @@ import { useSelectedPlayersDelta } from '~/composables/tournament-wizard/useSele
 import { findMatchingSlot, useVkTeamSlots } from '~/composables/tournament-wizard/useVkTeamSlots'
 import { computeQueuedPlayerIds } from '~/utils/tournamentQueue'
 import { pruneTeamFromStandingsSnapshot } from '~/composables/tournament-standings/pruneTeamFromStandingsSnapshot'
+import { matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 
 export type { SavedStandingsSnapshot, SavedTournamentContext } from '~/composables/tournament-wizard/savedContextTypes'
 
@@ -88,20 +89,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
   })
 
   const playerSearch = ref('')
-  const filteredAvailablePlayers = computed(() => {
-    const list = availablePlayers.value
-    const term = playerSearch.value.trim().toLowerCase()
-
-    if (term.length < 1) return list
-
-    const normalized = term.replace(/^@/, '')
-
-    return list.filter((p) => {
-      const name = p.name.toLowerCase()
-      const username = (p.username || '').replace(/^@/, '').toLowerCase()
-      return name.includes(term) || (!!username && username.includes(normalized))
-    })
-  })
+  const filteredAvailablePlayers = computed(() => availablePlayers.value.filter(player => matchesPlayerSearch(player, playerSearch.value)))
 
   // Добавить / убрать игрока + учёт правок состава для сервера (см. useSelectedPlayersDelta).
   const { selectPlayer, removePlayer, rosterDelta } = useSelectedPlayersDelta({

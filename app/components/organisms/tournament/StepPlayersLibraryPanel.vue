@@ -75,14 +75,14 @@
           <button
             type="button"
             class="group flex h-14 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-emerald-500 dark:hover:bg-emerald-500/10"
-            :title="`Добавить в турнир: ${getPlayerDisplayName(p) || 'Игрок'}`"
-            :aria-label="`Добавить в турнир: ${getPlayerDisplayName(p) || 'Игрок'}`"
+            :title="`Добавить в турнир: ${displayPlayerLabelWithoutRating(p)}`"
+            :aria-label="`Добавить в турнир: ${displayPlayerLabelWithoutRating(p)}`"
             @click="emit('selectPlayer', p.id)"
           >
-            <AtomsPlayerAvatar :photo="p.photo" :fallback-name="p.name" size="sm" />
+            <AtomsPlayerAvatar :photo="p.photo" :fallback-name="displayPlayerLabelWithoutRating(p)" size="sm" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-semibold leading-5 text-slate-900 dark:text-slate-100">
-                {{ getPlayerDisplayName(p) || 'Игрок' }}
+                {{ displayPlayerLabelWithoutRating(p) }}
               </span>
               <AtomsPlayerRatingBadge :rating="playerLabelRatingParts(p).rating" class="mt-1 w-fit" />
             </span>
@@ -92,8 +92,8 @@
             <button
               type="button"
               class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-300 dark:hover:bg-slate-700"
-              :title="`Редактировать игрока: ${p.name}`"
-              :aria-label="`Редактировать игрока: ${p.name}`"
+              :title="`Редактировать игрока: ${displayPlayerLabelWithoutRating(p)}`"
+              :aria-label="`Редактировать игрока: ${displayPlayerLabelWithoutRating(p)}`"
               aria-haspopup="dialog"
               @click="openEditor(p)"
             >
@@ -105,8 +105,8 @@
             <button
               type="button"
               class="inline-flex h-11 w-11 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-500/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-red-500 dark:text-red-400"
-              :title="`Удалить ${p.name} из базы`"
-              :aria-label="`Удалить ${p.name} из базы`"
+              :title="`Удалить ${displayPlayerLabelWithoutRating(p)} из базы`"
+              :aria-label="`Удалить ${displayPlayerLabelWithoutRating(p)} из базы`"
               @click="openDeleteConfirm(p.id)"
             >
               <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -121,8 +121,8 @@
           :open="true"
           :seconds-left="deleteConfirmSecondsLeft"
           :busy="deleting"
-          :aria-label="`Подтверждение удаления ${p.name}`"
-          :title="`Удалить «${p.name}» навсегда?`"
+          :aria-label="`Подтверждение удаления ${displayPlayerLabelWithoutRating(p)}`"
+          :title="`Удалить «${displayPlayerLabelWithoutRating(p)}» навсегда?`"
           cancel-text="Отмена"
           confirm-text="Удалить"
           busy-text="Удаляем…"
@@ -173,7 +173,7 @@
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { getPlayerDisplayName, playerLabelRatingParts } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, playerLabelRatingParts } from '~/composables/usePlayerDisplay'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useConfirmCountdown } from '~/composables/useConfirmCountdown'
 import MoleculesDangerConfirmInline from '~/components/molecules/DangerConfirmInline.vue'

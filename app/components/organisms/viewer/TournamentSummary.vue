@@ -127,6 +127,7 @@ import type { UpdateArchiveMatch } from '~/utils/archiveMatchStats'
 import { useTeamColors } from '~/composables/useTeamColors'
 import { normalizeTeamName, resolveTeamColorIndex } from '~/utils/teamNames'
 import { buildEffectiveTeamColors } from '~/composables/tournament-summary/awardHelpers'
+import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
 
 const props = defineProps<{
   summary: TournamentSummary
@@ -187,7 +188,7 @@ const effectiveTeamColors = computed(() =>
 const playerAvatarsById = computed(() => {
   const out: Record<number, { photo: string | null; name: string }> = {}
   for (const p of props.players ?? []) {
-    out[p.id] = { photo: p.photo ?? null, name: p.name }
+    out[p.id] = { photo: p.photo ?? null, name: getPlayerDisplayName(p) }
   }
   return out
 })

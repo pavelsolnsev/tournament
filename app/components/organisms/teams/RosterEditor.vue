@@ -42,18 +42,18 @@
       :class="inputClass"
     />
     <ul v-if="visibleMembers.length" class="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
-      <li v-for="player in visibleMembers" :key="player.id" class="min-w-0">
+      <li v-for="{ player, label } in visibleMembers" :key="player.id" class="min-w-0">
         <div class="flex min-h-11 min-w-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
-          <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" size="xs" aria-hidden="true" />
+          <AtomsPlayerAvatar :photo="player.photo" :fallback-name="label" size="xs" aria-hidden="true" />
           <span
             class="min-w-0 flex-1 truncate pl-1 text-sm font-semibold"
             :class="{ 'text-brand-700 dark:text-brand-300': transfers.has(player.id) || outgoing[player.id] !== undefined }"
-            :title="player.name"
-          >{{ player.name }}</span>
+            :title="label"
+          >{{ label }}</span>
           <button
             type="button"
             :class="[iconButtonClass, player.captain ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : inactiveRoleClass]"
-            :aria-label="`Капитан — ${player.name}`"
+            :aria-label="`Капитан — ${label}`"
             :aria-pressed="player.captain"
             :disabled="outgoing[player.id] !== undefined"
             title="Капитан"
@@ -62,7 +62,7 @@
           <button
             type="button"
             :class="[iconButtonClass, player.mainPlayer ? 'bg-brand-500/15 text-brand-800 dark:text-brand-200' : inactiveRoleClass]"
-            :aria-label="`Основной игрок — ${player.name}`"
+            :aria-label="`Основной игрок — ${label}`"
             :aria-pressed="player.mainPlayer"
             :disabled="outgoing[player.id] !== undefined"
             title="Основной игрок"
@@ -71,7 +71,7 @@
           <button
             type="button"
             :class="[iconButtonClass, 'text-slate-600 dark:text-slate-300']"
-            :aria-label="`Действия с игроком ${player.name}`"
+            :aria-label="`Действия с игроком ${label}`"
             :aria-expanded="expandedId === player.id"
             title="Турниры, перевод и удаление"
             @click="expandedId = expandedId === player.id ? null : player.id"
@@ -85,7 +85,7 @@
           <div class="flex flex-wrap items-end gap-2">
             <label v-if="outgoing[player.id] === undefined" class="w-24 space-y-1 text-xs">
               <span class="block">Турниров</span>
-              <input v-model.number="player.tournaments" :aria-label="`Турниров — ${player.name}`" type="number" min="0" max="2147483647" :class="inputClass" />
+              <input v-model.number="player.tournaments" :aria-label="`Турниров — ${label}`" type="number" min="0" max="2147483647" :class="inputClass" />
             </label>
             <div v-if="originalIds.has(player.id) && destinationTeams.length" class="min-w-0 flex-1 basis-36 space-y-1 text-xs">
               <span class="block">Перевести в команду</span>
@@ -93,7 +93,7 @@
                 :model-value="outgoing[player.id] ?? ''"
                 :options="destinationOptions(player.id)"
                 :disabled="disabled"
-                :title="`Перевести игрока ${player.name} в команду`"
+                :title="`Перевести игрока ${label} в команду`"
                 variant="field"
                 @update:model-value="outgoing[player.id] = $event === '' ? undefined : Number($event)"
               />
@@ -102,7 +102,7 @@
               v-if="outgoing[player.id] === undefined"
               type="button"
               class="min-h-11 shrink-0 rounded-lg px-2 text-xs font-semibold text-red-700 hover:bg-red-500/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-300"
-              :aria-label="`Убрать из состава — ${player.name}`"
+              :aria-label="`Убрать из состава — ${label}`"
               @click="removePlayer(player.id)"
             >Убрать</button>
           </div>
@@ -122,9 +122,10 @@
 </template>
 
 <script setup lang="ts">
-import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 import type { TeamRosterPlayer, TeamRosters } from '~/types/teamRoster'
 import type { Player, Team } from '~/types/tournament'
+import { compareTeamRosterRoles } from '~/utils/teamRosterOrder'
 
 const props = defineProps<{
   teamId: number
@@ -148,18 +149,16 @@ const iconButtonClass = 'inline-flex h-9 w-8 shrink-0 items-center justify-cente
 const inactiveRoleClass = 'text-slate-500 dark:text-slate-400'
 const originalIds = computed(() => new Set(props.original.map(player => player.id)))
 const destinationTeams = computed(() => props.teams.filter(team => team.id !== props.teamId))
-const visibleMembers = computed(() => {
-  const query = memberSearch.value.trim().toLowerCase()
-  return members.value.filter(player => player.name.toLowerCase().includes(query))
-})
+const visibleMembers = computed(() => members.value
+  .filter(player => matchesPlayerSearch(player, memberSearch.value))
+  .sort(compareTeamRosterRoles)
+  .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) })))
 
 const candidates = computed(() => {
   const added = new Set(members.value.map(player => player.id))
-  const query = search.value.trim().replace(/^@+/, '').toLowerCase()
-  return (players.value ?? []).filter(player => !added.has(player.id) &&
-    (player.name.toLowerCase().includes(query) || getPlayerDisplayName(player).toLowerCase().includes(query)))
+  return (players.value ?? []).filter(player => !added.has(player.id) && matchesPlayerSearch(player, search.value))
 })
-const candidateOptions = computed(() => candidates.value.map(player => ({ value: player.id, label: candidateLabel(player) })))
+const candidateOptions = computed(() => candidates.value.map(player => ({ value: player.id, label: displayPlayerLabelWithoutRating(player) })))
 const selectedPlayer = computed(() => candidates.value.find(player => player.id === selectedId.value))
 const sourceTeams = computed(() => selectedPlayer.value ? otherTeams(selectedPlayer.value.id) : [])
 watch(search, () => { selectedId.value = null })
@@ -177,11 +176,6 @@ function destinationOptions(playerId: number) {
       disabled: props.rosters[team.id]?.some(member => member.id === playerId),
     })),
   ]
-}
-
-function candidateLabel(player: Player) {
-  const nick = getPlayerDisplayName(player)
-  return nick && nick !== player.name.trim() ? `${player.name} (@${nick})` : player.name
 }
 
 function addPlayer() {

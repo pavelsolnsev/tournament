@@ -114,7 +114,7 @@
                   <AtomsPlayerAvatar
                     class="shrink-0"
                     :photo="p.photo"
-                    :fallback-name="p.name"
+                    :fallback-name="labelParts(p).name"
                     size="md"
                   />
                   <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">

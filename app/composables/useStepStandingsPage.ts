@@ -4,7 +4,7 @@ import type { SavedStandingsSnapshot } from '~/composables/useTournamentWizard'
 import { computed, ref, toRef, watch } from 'vue'
 import { useTournamentStandings } from '~/composables/useTournamentStandings'
 import { useFinishTournament } from '~/composables/useFinishTournament'
-import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, getPlayerDisplayName } from '~/composables/usePlayerDisplay'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import {
   useStepStandingsRemoteHandlers,
@@ -125,7 +125,7 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
   const playerAvatarsById = computed(() => {
     const out: Record<number, { photo: string | null; name: string }> = {}
     for (const p of props.players) {
-      out[p.id] = { photo: p.photo ?? null, name: p.name }
+      out[p.id] = { photo: p.photo ?? null, name: getPlayerDisplayName(p) }
     }
     return out
   })

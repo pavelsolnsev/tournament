@@ -78,18 +78,15 @@
                 <legend class="sr-only">Игроки из очереди и базы</legend>
                 <div class="grid min-w-0 gap-1.5">
                   <label
-                    v-for="{ player, username, queued } in matches"
+                    v-for="{ player, label, queued } in matches"
                     :key="player.id"
                     class="flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-lg border bg-white px-2 py-2 transition-colors focus-within:ring-2 focus-within:ring-inset focus-within:ring-brand-500 dark:bg-slate-800/70"
                     :class="playerId === player.id
                       ? 'border-brand-500 dark:border-brand-400'
                       : 'border-slate-200 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'"
                   >
-                    <AtomsPlayerAvatar :photo="player.photo" :fallback-name="player.name" size="sm" aria-hidden="true" />
-                    <span class="min-w-0 flex-1">
-                      <span class="block truncate text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100" :title="player.name">{{ player.name }}</span>
-                      <span v-if="username" class="mt-1 block truncate text-xs leading-tight text-slate-600 dark:text-slate-400" :title="`@${username}`">@{{ username }}</span>
-                    </span>
+                    <AtomsPlayerAvatar :photo="player.photo" :fallback-name="label" size="sm" aria-hidden="true" />
+                    <span class="min-w-0 flex-1 truncate text-sm font-semibold leading-tight text-slate-900 dark:text-slate-100" :title="label">{{ label }}</span>
                     <span v-if="queued" class="shrink-0 rounded-md bg-amber-100 px-1.5 py-1 text-[11px] font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200">В очереди</span>
                     <input v-model="playerId" :name="searchId" :value="player.id" type="radio" class="size-4 shrink-0 accent-brand-600 dark:accent-brand-400">
                   </label>
@@ -100,7 +97,7 @@
               </p>
               <div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
                 <p v-if="selectedPlayer" class="min-w-0 flex-1 basis-full break-words text-xs text-slate-600 dark:text-slate-400 sm:basis-28">
-                  Выбран игрок <span class="font-semibold text-slate-900 dark:text-slate-100">{{ selectedPlayer.name }}</span>
+                  Выбран игрок <span class="font-semibold text-slate-900 dark:text-slate-100">{{ displayPlayerLabelWithoutRating(selectedPlayer) }}</span>
                 </p>
                 <AtomsPrimaryButton native-type="submit" size="md" class="w-full sm:ml-auto sm:w-auto" :disabled="busy || !selectedPlayer">
                   {{ busy ? 'Добавляем…' : 'Подтвердить' }}
@@ -116,6 +113,7 @@
 </template>
 
 <script setup lang="ts">
+import { displayPlayerLabelWithoutRating, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 import type { Player } from '~/types/tournament'
 import type { ReserveAction, ReservePlayerRow } from '~/utils/tournamentReserves'
 
@@ -138,15 +136,11 @@ watch(dialog, element => element?.showModal(), { flush: 'post' })
 const candidates = computed(() => [
   ...props.queuedPlayers.map(({ player }) => ({ player, queued: true })),
   ...props.availablePlayers.map(player => ({ player, queued: false })),
-].map(item => ({ ...item, username: item.player.username?.trim().replace(/^@+/, '') ?? '' })))
+])
 const selectedPlayer = computed(() => candidates.value.find(({ player }) => player.id === playerId.value)?.player)
-const matches = computed(() => {
-  const term = search.value.trim().toLowerCase()
-  const nickname = term.replace(/^@+/, '')
-  return candidates.value.filter(({ player, username }) =>
-    player.name.toLowerCase().includes(term) || (!!username && username.toLowerCase().includes(nickname)),
-  )
-})
+const matches = computed(() => candidates.value
+  .filter(({ player }) => matchesPlayerSearch(player, search.value))
+  .map(item => ({ ...item, label: displayPlayerLabelWithoutRating(item.player) })))
 
 watch(() => props.open, (open) => {
   if (open) return

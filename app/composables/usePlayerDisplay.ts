@@ -1,8 +1,6 @@
-// Этот файл: единый формат подписи игрока и ограничение длины, чтобы на узком экране не ломать вёрстку.
 import type { Player } from '~/types/tournament'
 
-/** Максимум символов в подписи; дальше ставим «…», чтобы длинные ники не раздували строки. */
-export const PLAYER_LABEL_MAX_CHARS = 28
+type PlayerIdentity = Pick<Player, 'name' | 'username'>
 
 /** Округляем до одного знака после запятой — так рейтинг читается на табло и в списках. */
 export function formatPlayerRatingDisplay(ratingValue: number): string {
@@ -22,15 +20,6 @@ export function ratingTierEmoji(ratingRounded: number): string {
 export function formatPlayerRatingLabel(rating: number | null | undefined): string | null {
   if (rating == null || !Number.isFinite(Number(rating))) return null
   return `${ratingTierEmoji(Math.round(rating))} ${formatPlayerRatingDisplay(rating)}`
-}
-
-// Обрезаем строку по длине: на мобильных и в таблицах так безопаснее, чем ждать только CSS.
-export function clipLongPlayerLabel(text: string): string {
-  const t = text.trim()
-  if (!t) return '—'
-  if (t.length <= PLAYER_LABEL_MAX_CHARS) return t
-  const cut = Math.max(1, PLAYER_LABEL_MAX_CHARS - 1)
-  return `${t.slice(0, cut)}…`
 }
 
 /** Все эмодзи уровня из ratingTierEmoji — нужны, чтобы срезать старые подписи с рейтингом в конце строки. */
@@ -58,30 +47,26 @@ export function stripRatingFromDisplayLabel(label: string): string {
   return t
 }
 
-export function getPlayerDisplayName(p: Pick<Player, 'name' | 'username'>): string {
-  const cleaned = p.username?.replace(/^@+/, '').trim()
-  return !cleaned || cleaned.toLowerCase() === 'unknown' ? (p.name || '').trim() : cleaned
+export function getPlayerDisplayName(player: PlayerIdentity): string {
+  const nick = player.username?.trim().replace(/^@+/, '').trim()
+  return nick && nick.toLowerCase() !== 'unknown' ? nick : player.name?.trim() || ''
+}
+
+export function matchesPlayerSearch(player: PlayerIdentity, search: string): boolean {
+  const term = search.trim().toLowerCase()
+  const nick = term.replace(/^@+/, '').trim()
+  return !term || Boolean(player.name?.toLowerCase().includes(term)) ||
+    Boolean(nick && getPlayerDisplayName(player).toLowerCase().includes(nick))
 }
 
 /** Подпись игрока без рейтинга — для деталей сыгранного матча и похожих мест. */
-export function displayPlayerLabelWithoutRating(p: Player): string {
-  return clipLongPlayerLabel(getPlayerDisplayName(p))
+export function displayPlayerLabelWithoutRating(player: PlayerIdentity): string {
+  return getPlayerDisplayName(player) || '—'
 }
 
 /** Части подписи для вёрстки: имя можно сжимать (truncate), рейтинг — всегда целиком справа. */
 export function playerLabelRatingParts(p: Player): { name: string; rating: string | null } {
-  const raw = getPlayerDisplayName(p)
-  const rating = formatPlayerRatingLabel(Number(p.rating))
-  if (!rating) {
-    return { name: clipLongPlayerLabel(raw), rating: null }
-  }
-  const ratingSuffix = ` ${rating}`
-  const maxNameChars = Math.max(1, PLAYER_LABEL_MAX_CHARS - ratingSuffix.length)
-  const clippedName =
-    raw.length <= maxNameChars
-      ? raw
-      : `${raw.slice(0, Math.max(1, maxNameChars - 1))}…`
-  return { name: clippedName, rating }
+  return { name: displayPlayerLabelWithoutRating(p), rating: formatPlayerRatingLabel(Number(p.rating)) }
 }
 
 export function usePlayerDisplay() {

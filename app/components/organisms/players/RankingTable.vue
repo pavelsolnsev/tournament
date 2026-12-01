@@ -76,7 +76,7 @@
               >
                 <AtomsPlayerAvatar
                   :photo="row.player.photo"
-                  :fallback-name="row.player.name"
+                  :fallback-name="row.label"
                   size="sm"
                   aria-hidden="true"
                   class="!h-4 !w-4 shrink-0 md:!h-7 md:!w-7"
@@ -120,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatPlayerRatingDisplay, getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating, formatPlayerRatingDisplay, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 import type { RankingSeasonData } from '~/types/rankingSeason'
 import type { Player } from '~/types/tournament'
 import { rankingSeasonQuery } from '~/utils/rankingSeasons'
@@ -190,7 +190,7 @@ function ratingCellText(rating: Player['rating']): string {
 const rankedRows = computed(() =>
   props.players
     .filter(player => numericValue(player.rating) !== 0 || stats.some(({ key }) => numericValue(player[key]) !== 0))
-    .map(player => ({ player, label: getPlayerDisplayName(player) || '—' }))
+    .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) }))
     .sort((a, b) =>
       numericValue(b.player.rating) - numericValue(a.player.rating) ||
       collator.compare(a.label, b.label) ||
@@ -200,11 +200,10 @@ const rankedRows = computed(() =>
 )
 
 const visibleRows = computed(() => {
-  const search = query.value.trim().toLowerCase()
   const key = sortKey.value
   const direction = ascending.value ? 1 : -1
   return rankedRows.value
-    .filter(({ player, label }) => [label, player.name, player.username].some(value => value?.toLowerCase().includes(search)))
+    .filter(({ player }) => matchesPlayerSearch(player, query.value))
     .sort((a, b) => {
       if (key === 'rank') return (a.rank - b.rank) * direction
       const result = key === 'name'

@@ -70,7 +70,7 @@
                 class="shrink-0"
                 size="xs"
                 :photo="row.photo"
-                :fallback-name="row.avatarFallbackName"
+                :fallback-name="row.name"
               />
               <span
                 class="min-w-0 truncate text-[11px] font-medium leading-none text-slate-800 dark:text-slate-100"
@@ -138,7 +138,7 @@
                 class="shrink-0"
                 size="xs"
                 :photo="row.photo"
-                :fallback-name="row.avatarFallbackName"
+                :fallback-name="row.name"
               />
             </div>
           </div>

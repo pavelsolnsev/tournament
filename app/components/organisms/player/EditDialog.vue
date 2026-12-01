@@ -11,7 +11,7 @@
         <header class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 dark:border-slate-700 sm:px-6">
           <div class="min-w-0">
             <h2 id="edit-player-title" class="text-lg font-bold leading-tight">Редактировать игрока</h2>
-            <p class="mt-1 truncate text-sm leading-tight text-slate-600 dark:text-slate-300" :title="player.name">{{ player.name }} · ID {{ player.id }}</p>
+            <p class="mt-1 truncate text-sm leading-tight text-slate-600 dark:text-slate-300" :title="playerLabel">{{ playerLabel }} · ID {{ player.id }}</p>
           </div>
           <button type="button" class="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl hover:bg-slate-100 focus:outline-none dark:hover:bg-slate-800" aria-label="Закрыть редактор" :disabled="saving" @click="close">×</button>
         </header>
@@ -36,7 +36,7 @@
                     v-model="draft.photo"
                     v-model:upload="photoUpload"
                     v-model:pending="photoPending"
-                    :player-name="draft.name || player.name"
+                    :player-name="displayPlayerLabelWithoutRating({ name: draft.name ?? player.name, username: draft.username ?? player.username })"
                     class="col-span-full"
                   />
                   <div v-else-if="field.kind === 'trend'" class="flex min-w-0 flex-col gap-1 text-sm">
@@ -91,10 +91,12 @@
 </template>
 
 <script setup lang="ts">
+import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
 import type { Player } from '~/types/tournament'
 import { playerEditGroups, type PlayerEditValues } from '~/utils/playerEditFields'
 
 const props = defineProps<{ player: Player }>()
+const playerLabel = computed(() => displayPlayerLabelWithoutRating(props.player))
 const emit = defineEmits<{ close: []; saved: [] }>()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const form = useTemplateRef<HTMLFormElement>('form')

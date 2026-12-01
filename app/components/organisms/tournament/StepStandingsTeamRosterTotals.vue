@@ -45,7 +45,7 @@
               <AtomsPlayerAvatar
                 class="shrink-0"
                 :photo="p.photo"
-                :fallback-name="p.name"
+                :fallback-name="labelParts(p).name"
                 size="md"
               />
               <!-- До старта игр — имя + базовый рейтинг; после — только имя, прогресс в бейдже дельты. -->
@@ -118,8 +118,8 @@
                   class="ml-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-400
                          transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-500 dark:hover:bg-red-950/40 dark:hover:text-red-400
                          focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50"
-                  :title="'Убрать из состава: ' + p.name"
-                  :aria-label="'Убрать из состава: ' + p.name"
+                  :title="`Убрать из состава: ${labelParts(p).name}`"
+                  :aria-label="`Убрать из состава: ${labelParts(p).name}`"
                   @click="confirmingId = p.id"
                 >
                   <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

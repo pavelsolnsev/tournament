@@ -42,11 +42,10 @@
             <AtomsPlayerAvatar
               class="shrink-0"
               :photo="playerAvatarsById?.[p.playerId]?.photo ?? null"
-              :fallback-name="playerAvatarsById?.[p.playerId]?.name ?? stripRatingFromDisplayLabel(p.name)"
+              :fallback-name="matchPlayerName(p)"
               size="sm"
             />
-            <!-- Имя без рейтинга: в старых матчах в name мог остаться суффикс с эмодзи и числом. -->
-            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-tight text-slate-800 dark:text-slate-100">{{ stripRatingFromDisplayLabel(p.name) }}</span>
+            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-tight text-slate-800 dark:text-slate-100" :title="matchPlayerName(p)">{{ matchPlayerName(p) }}</span>
             <!-- Цветные бейджи событий — те же что и в ростере текущего матча -->
             <div class="flex shrink-0 items-center gap-1">
               <template v-for="badge in STAT_BADGES" :key="badge.key">
@@ -85,11 +84,10 @@
             <AtomsPlayerAvatar
               class="shrink-0"
               :photo="playerAvatarsById?.[p.playerId]?.photo ?? null"
-              :fallback-name="playerAvatarsById?.[p.playerId]?.name ?? stripRatingFromDisplayLabel(p.name)"
+              :fallback-name="matchPlayerName(p)"
               size="sm"
             />
-            <!-- Имя без рейтинга — см. домашний список выше. -->
-            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-tight text-slate-800 dark:text-slate-100">{{ stripRatingFromDisplayLabel(p.name) }}</span>
+            <span class="min-w-0 flex-1 truncate text-sm font-medium leading-tight text-slate-800 dark:text-slate-100" :title="matchPlayerName(p)">{{ matchPlayerName(p) }}</span>
             <!-- Цветные бейджи событий -->
             <div class="flex shrink-0 items-center gap-1">
               <template v-for="badge in STAT_BADGES" :key="badge.key">
@@ -111,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import type { PlayedMatch } from '~/composables/tournament-standings/types'
+import type { MarkedPlayer, PlayedMatch } from '~/composables/tournament-standings/types'
 import { stripRatingFromDisplayLabel } from '~/composables/usePlayerDisplay'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
@@ -119,7 +117,6 @@ const props = withDefaults(
   defineProps<{
     match: PlayedMatch
     teamMarker: (teamName: string) => string
-    /** Из StepStandings: фото и настоящее имя по id — для аватаров в деталях. */
     playerAvatarsById?: Record<number, { photo: string | null; name: string }>
     /**
      * Встроенный вид (итоги турнира): без повторного заголовка команды и без лишнего тёмного слоя —
@@ -135,6 +132,10 @@ const props = withDefaults(
     playerAvatarsById: () => ({}),
   },
 )
+
+function matchPlayerName(player: MarkedPlayer) {
+  return props.playerAvatarsById[player.playerId]?.name || stripRatingFromDisplayLabel(player.name)
+}
 
 // Конфигурация бейджей — полностью совпадает с StepStandingsTeamRosterColumn,
 // чтобы стиль событий был одинаковым везде на сайте.

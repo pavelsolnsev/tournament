@@ -17,7 +17,7 @@
         v-if="mvp.player"
         type="button"
         aria-haspopup="dialog"
-        :aria-label="`Открыть карточку игрока ${mvp.player.name}`"
+        :aria-label="`Открыть карточку игрока ${winnerLabel}`"
         class="absolute inset-0 cursor-pointer rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
         @click="openedPlayer = mvp.player"
       />
@@ -28,7 +28,7 @@
         <AtomsPlayerAvatar
           :key="mvp.player?.id ?? 'placeholder'"
           :photo="mvp.player?.photo"
-          :fallback-name="mvp.player?.name ?? ''"
+          :fallback-name="winnerLabel"
           :aria-hidden="!mvp.player ? true : undefined"
           size="md"
         />
@@ -37,7 +37,7 @@
             class="break-words text-lg font-bold leading-tight sm:text-xl"
             :class="mvp.player ? 'text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-300'"
           >
-            {{ mvp.player?.name ?? 'Игрок месяца' }}
+            {{ winnerLabel || 'Игрок месяца' }}
           </p>
           <NuxtLink
             v-for="team in playerTeams"
@@ -86,13 +86,20 @@
 </template>
 
 <script setup lang="ts">
+import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
 import type { MonthlyMvp } from '~/types/monthlyMvp'
 import type { Player } from '~/types/tournament'
 
-defineProps<{ players: Player[] }>()
+const props = defineProps<{ players: Player[] }>()
 const emit = defineEmits<{ refreshPlayers: [] }>()
 const openedPlayer = ref<MonthlyMvp['player']>(null)
 const { data: mvp, refresh } = useFetch<MonthlyMvp>('/api/tournament/monthly-mvp')
+const winnerLabel = computed(() => {
+  const winner = mvp.value?.player
+  if (!winner) return ''
+  const player = props.players.find(player => player.id === winner.id)
+  return (player && getPlayerDisplayName(player)) || winner.name
+})
 const getPlayerTeams = usePlayerTeams()
 const playerTeams = computed(() => mvp.value?.player ? getPlayerTeams(mvp.value.player.id) : [])
 const monthFormatter = new Intl.DateTimeFormat('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' })

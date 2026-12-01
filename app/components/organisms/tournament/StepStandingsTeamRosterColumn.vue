@@ -38,7 +38,7 @@
           <AtomsPlayerAvatar
             class="shrink-0"
             :photo="p.photo"
-            :fallback-name="p.name"
+            :fallback-name="labelParts(p).name"
             size="md"
           />
           <!-- Имя сжимается; суффикс рейтинга — только если showPlayerRating (в управлении матчем выкл.). -->

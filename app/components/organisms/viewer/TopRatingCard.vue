@@ -10,7 +10,7 @@
     <li v-for="(p, i) in top" :key="p.id" class="min-w-0">
       <button type="button" class="ranking-list-row" aria-haspopup="dialog" @click="openedPlayerId = p.id">
         <span class="ranking-list-position">{{ i + 1 }}</span>
-        <AtomsPlayerAvatar :photo="p.photo" :fallback-name="p.name" size="xs" aria-hidden="true" />
+        <AtomsPlayerAvatar :photo="p.photo" :fallback-name="displayPlayerLabelWithoutRating(p)" size="xs" aria-hidden="true" />
         <span class="min-w-0 flex-1 truncate font-semibold text-slate-800 dark:text-slate-100">{{ displayPlayerLabelWithoutRating(p) }}</span>
         <span class="flex shrink-0 items-center gap-1 font-bold tabular-nums text-slate-800 dark:text-slate-100">
           <AtomsRatingTrend :trend="p.ratingTrend" />
