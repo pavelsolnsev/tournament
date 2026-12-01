@@ -192,6 +192,7 @@
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import type { ArchiveListRow } from '~/composables/tournamentsArchiveTypes'
 import { useTournamentsArchiveList } from '~/composables/useTournamentsArchiveList'
+import { SITE_ORIGIN } from '~/utils/siteOrigin'
 
 definePageMeta({ layout: 'landing' })
 
@@ -201,21 +202,21 @@ useSeoMeta({
   description: 'Архив всех турниров РФОИ в Раменском — результаты, чемпионы, MVP и статистика прошедших турниров по любительскому футболу в Раменском (Московская область).',
   ogTitle: 'Архив турниров РФОИ — Раменское Футбол Открытые Игры',
   ogDescription: 'Результаты, чемпионы и MVP всех турниров РФОИ по любительскому футболу в Раменском.',
-  ogUrl: 'https://tournament.pavelsolntsev.ru/tournaments',
+  ogUrl: `${SITE_ORIGIN}/tournaments`,
   robots: 'index, follow',
 })
 
 // Breadcrumbs для поисковиков — улучшает сниппет и навигационный путь в выдаче.
-const { origin } = useRequestURL()
 useHead({
+  link: [{ rel: 'canonical', href: `${SITE_ORIGIN}/tournaments` }],
   script: [{
     type: 'application/ld+json',
     innerHTML: JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${origin}/` },
-        { '@type': 'ListItem', position: 2, name: 'Архив турниров', item: `${origin}/tournaments` },
+        { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_ORIGIN}/` },
+        { '@type': 'ListItem', position: 2, name: 'Архив турниров', item: `${SITE_ORIGIN}/tournaments` },
       ],
     }),
   }],

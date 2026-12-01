@@ -22,7 +22,7 @@
 const usefulLinks = [
   { href: 'https://football.pavelsolntsev.ru/', icon: '🌐', label: 'Игроки' },
   { href: 'https://football.pavelsolntsev.ru/tournament/', icon: '🏆', label: 'Команды' },
-  { href: 'https://tournament.pavelsolntsev.ru/', icon: '📺', label: 'Итоги игр и live-режим' },
+  { href: 'https://rfoi.ru/', icon: '📺', label: 'Итоги игр и live-режим' },
   { href: 'https://football.pavelsolntsev.ru/info', icon: 'ℹ️', label: 'Информация' },
   { href: 'https://vk.com/rmsfootball', icon: '📣', label: 'Группа ВКонтакте' },
 ] as const

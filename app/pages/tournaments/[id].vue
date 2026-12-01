@@ -121,6 +121,7 @@ import { normalizeTeamColorsMap, normalizeTeamName, resolveTeamColorIndexFor } f
 import { teamDisplayName } from '~/utils/teamDisplayName'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { archiveMatchVersion, type UpdateArchiveMatch } from '~/utils/archiveMatchStats'
+import { SITE_ORIGIN } from '~/utils/siteOrigin'
 
 definePageMeta({ layout: 'landing' })
 
@@ -131,8 +132,7 @@ const id = route.params.id as string
 const { data: tournament, error } = await useFetch<TournamentArchiveApiResponse>(`/api/tournaments/${id}`)
 
 // Абсолютный URL страницы — для canonical и текстового превью в соцсетях.
-const requestURL = useRequestURL()
-const pageCanonical = computed(() => `${requestURL.origin}/tournaments/${id}`)
+const pageCanonical = computed(() => `${SITE_ORIGIN}/tournaments/${id}`)
 
 // Нормализуем цвета команд — как в TournamentViewer.
 const teamColors = computed(() =>
@@ -218,8 +218,8 @@ const breadcrumbSchema = computed(() =>
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Главная', item: `${requestURL.origin}/` },
-      { '@type': 'ListItem', position: 2, name: 'Архив турниров', item: `${requestURL.origin}/tournaments` },
+      { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: 'Архив турниров', item: `${SITE_ORIGIN}/tournaments` },
       { '@type': 'ListItem', position: 3, name: tournament.value?.tournamentName || 'Турнир', item: pageCanonical.value },
     ],
   }),
@@ -249,7 +249,7 @@ const sportsEventSchema = computed(() => {
     organizer: {
       '@type': 'SportsOrganization',
       name: 'РФОИ — Раменское Футбол Открытые Игры',
-      url: requestURL.origin,
+      url: SITE_ORIGIN,
     },
   })
 })

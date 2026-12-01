@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tournament.pavelsolntsev.ru/sitemap.xml
+Sitemap: https://rfoi.ru/sitemap.xml

@@ -1,7 +1,8 @@
+import { SITE_ORIGIN } from '~/utils/siteOrigin'
+
 /** Мета главной: SEO + canonical; общая картинка превью задана в nuxt.config. */
 export function useIndexPageSeo() {
-  const requestURL = useRequestURL()
-  const canonicalHref = requestURL.href.split('#')[0]
+  const canonicalHref = `${SITE_ORIGIN}/`
 
   useSeoMeta({
     title: 'РФОИ',
