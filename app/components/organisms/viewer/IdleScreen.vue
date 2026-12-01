@@ -1,18 +1,30 @@
 <!-- Экран гостя до начала турнира: заглушка с кнопкой «Прошлые турниры» и топ-10 рейтинга под ней. -->
 <template>
-  <div class="relative isolate flex w-full flex-1 flex-col">
-    <video
-      v-if="showBgVideo"
-      class="pointer-events-none absolute inset-0 -z-10 h-full w-full object-cover object-center opacity-25 dark:opacity-15 sm:hidden"
-      autoplay
-      muted
-      loop
-      playsinline
-      preload="none"
-      poster="/bg-video-poster.jpg"
-    >
-      <source src="/bg-video.mp4" type="video/mp4" />
-    </video>
+  <div class="viewer-idle-screen relative isolate flex w-full flex-1 flex-col">
+    <div aria-hidden="true" class="viewer-mobile-field pointer-events-none absolute inset-x-0 bottom-0 -z-10 overflow-hidden sm:hidden print:hidden">
+      <AtomsRankingStatIcon
+        icon="pitch"
+        class="absolute -left-36 top-10 h-80 w-80 -rotate-12 text-emerald-900/20 dark:text-emerald-100/15 [&_path]:[vector-effect:non-scaling-stroke]"
+      />
+      <AtomsRankingStatIcon
+        icon="pitch"
+        class="absolute -right-36 top-1/2 h-80 w-80 rotate-12 text-brand-700/20 dark:text-brand-200/20 [&_path]:[vector-effect:non-scaling-stroke]"
+      />
+    </div>
+    <div aria-hidden="true" class="viewer-mobile-scene pointer-events-none absolute inset-x-0 top-0 -z-10 max-h-full overflow-hidden opacity-30 dark:opacity-20 sm:hidden print:hidden">
+      <video
+        v-if="showBgVideo"
+        ref="bgVideo"
+        class="absolute inset-0 h-full w-full object-cover object-center"
+        src="/bg-video.mp4"
+        autoplay
+        muted
+        loop
+        playsinline
+        preload="none"
+        poster="/bg-video-poster.jpg"
+      />
+    </div>
     <div aria-hidden="true" class="viewer-pitch-backdrop pointer-events-none absolute inset-0 -z-10 hidden overflow-hidden sm:block print:hidden">
       <AtomsRankingStatIcon
         icon="pitch"
@@ -71,33 +83,80 @@ const { data: teams } = useTeamDirectory()
 
 const showTournamentNotice = false
 const showBgVideo = ref(false)
-let cancelVideoStart: (() => void) | undefined
+const bgVideo = useTemplateRef<HTMLVideoElement>('bgVideo')
+let mobileQuery: MediaQueryList | undefined
 
 function syncBgVideo() {
-  showBgVideo.value = !window.matchMedia('(min-width: 640px)').matches
+  showBgVideo.value = mobileQuery?.matches ?? false
 }
 
+watch(bgVideo, (video, _previous, onCleanup) => {
+  if (!video) return
+  video.defaultMuted = true
+  video.muted = true
+  if (typeof IntersectionObserver === 'undefined') {
+    void video.play().catch(() => {})
+    return
+  }
+  const observer = new IntersectionObserver(([entry]) => {
+    if (entry?.isIntersecting) {
+      if (video.paused) void video.play().catch(() => {})
+    } else {
+      video.pause()
+    }
+  }, { threshold: 0.01 })
+  observer.observe(video)
+  onCleanup(() => observer.disconnect())
+})
+
 onMounted(() => {
-  const start = () => {
-    syncBgVideo()
-    window.addEventListener('resize', syncBgVideo)
-  }
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(start, { timeout: 3000 })
-    cancelVideoStart = () => window.cancelIdleCallback(id)
-  } else {
-    const id = window.setTimeout(start, 1500)
-    cancelVideoStart = () => window.clearTimeout(id)
-  }
+  mobileQuery = window.matchMedia('(max-width: 639px)')
+  syncBgVideo()
+  mobileQuery.addEventListener('change', syncBgVideo)
 })
 
 onBeforeUnmount(() => {
-  cancelVideoStart?.()
-  window.removeEventListener('resize', syncBgVideo)
+  mobileQuery?.removeEventListener('change', syncBgVideo)
 })
 </script>
 
 <style scoped>
+.viewer-idle-screen {
+  --viewer-intro-height: max(0px, calc(100vh - var(--site-navigation-height, 0px)));
+}
+
+@supports (height: 100svh) {
+  .viewer-idle-screen {
+    --viewer-intro-height: max(0px, calc(100svh - var(--site-navigation-height, 0px)));
+  }
+}
+
+.viewer-mobile-scene {
+  height: var(--viewer-intro-height);
+  background: url('/bg-video-poster.jpg') center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(#000 52%, rgb(0 0 0 / 65%) 70%, transparent 100%);
+  mask-image: linear-gradient(#000 52%, rgb(0 0 0 / 65%) 70%, transparent 100%);
+}
+
+.viewer-mobile-field {
+  --field-emerald: rgb(16 120 98 / 13%);
+  --field-blue: rgb(55 117 206 / 10%);
+  --field-stripe: rgb(25 99 100 / 5%);
+  top: calc(var(--viewer-intro-height) * .64);
+  background-image:
+    radial-gradient(ellipse 96% 28rem at 0% 12rem, var(--field-emerald), transparent),
+    radial-gradient(ellipse 86% 30rem at 100% 70%, var(--field-blue), transparent),
+    repeating-linear-gradient(155deg, transparent 0 3rem, var(--field-stripe) 3rem 6rem);
+  -webkit-mask-image: linear-gradient(transparent, #000 9rem, #000 calc(100% - 5rem), transparent);
+  mask-image: linear-gradient(transparent, #000 9rem, #000 calc(100% - 5rem), transparent);
+}
+
+:global(.dark .viewer-mobile-field) {
+  --field-emerald: rgb(45 212 191 / 12%);
+  --field-blue: rgb(96 165 250 / 12%);
+  --field-stripe: rgb(130 210 236 / 5%);
+}
+
 .viewer-pitch-backdrop {
   --pitch-emerald: rgba(16, 185, 129, 0.16);
   --pitch-blue: rgba(69, 131, 225, 0.16);

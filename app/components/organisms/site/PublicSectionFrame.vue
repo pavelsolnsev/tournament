@@ -34,7 +34,7 @@
         </div>
       </div>
     </div>
-    <div data-page-host class="relative flex-1" :class="wideHome && 'flex flex-col'">
+    <div ref="pageHost" data-page-host class="relative flex-1" :class="wideHome && 'flex flex-col'">
       <slot />
     </div>
     <MoleculesDirectoryCardVeil />
@@ -86,13 +86,16 @@ const showSiteSections = computed(() =>
   (adminRole.value === 'full' && route.path === '/' && showAdminSiteSections.value),
 )
 const siteNavigation = useTemplateRef<HTMLElement>('siteNavigation')
+const pageHost = useTemplateRef<HTMLElement>('pageHost')
 let scrollRoot: HTMLElement | null = null
 let observer: ResizeObserver | null = null
 
 function syncScrollPadding() {
   if (scrollRoot && siteNavigation.value) {
+    const navigationHeight = `${siteNavigation.value.offsetHeight}px`
     const isSticky = getComputedStyle(siteNavigation.value).position === 'sticky'
-    scrollRoot.style.scrollPaddingTop = isSticky ? `${siteNavigation.value.offsetHeight}px` : '0px'
+    scrollRoot.style.scrollPaddingTop = isSticky ? navigationHeight : '0px'
+    pageHost.value?.style.setProperty('--site-navigation-height', navigationHeight)
   }
 }
 
