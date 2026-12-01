@@ -58,7 +58,7 @@
             :disabled="outgoing[player.id] !== undefined"
             title="Капитан"
             @click="player.captain = !player.captain"
-          ><AtomsTeamPlayerRoleIcon captain aria-hidden="true" /></button>
+          ><AtomsTeamPlayerRoleIcon kind="captain" aria-hidden="true" /></button>
           <button
             type="button"
             :class="[iconButtonClass, player.mainPlayer ? 'bg-brand-500/15 text-brand-800 dark:text-brand-200' : inactiveRoleClass]"
@@ -68,6 +68,15 @@
             title="Основной игрок"
             @click="player.mainPlayer = !player.mainPlayer"
           ><AtomsTeamPlayerRoleIcon aria-hidden="true" /></button>
+          <button
+            type="button"
+            :class="[iconButtonClass, isInjured(player) ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : inactiveRoleClass]"
+            :aria-label="`Лазарет — ${label}`"
+            :aria-pressed="isInjured(player)"
+            :disabled="outgoing[player.id] !== undefined"
+            :title="isInjured(player) ? 'Снять отметку о травме' : 'Отметить травму'"
+            @click="toggleInjury(player)"
+          ><AtomsTeamPlayerRoleIcon kind="injury" aria-hidden="true" /></button>
           <button
             type="button"
             :class="[iconButtonClass, 'text-slate-600 dark:text-slate-300']"
@@ -123,9 +132,9 @@
 
 <script setup lang="ts">
 import { displayPlayerLabelWithoutRating, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
-import type { TeamRosterPlayer, TeamRosters } from '~/types/teamRoster'
+import type { PlayerInjuryEdit, TeamRosterPlayer, TeamRosters } from '~/types/teamRoster'
 import type { Player, Team } from '~/types/tournament'
-import { compareTeamRosterRoles } from '~/utils/teamRosterOrder'
+import { compareTeamRosterPlayers } from '~/utils/teamRosterOrder'
 
 const props = defineProps<{
   teamId: number
@@ -137,6 +146,7 @@ const props = defineProps<{
 const members = defineModel<TeamRosterPlayer[]>('members', { required: true })
 const transfers = defineModel<Map<number, number[]>>('transfers', { required: true })
 const outgoing = defineModel<Record<number, number | undefined>>('outgoing', { required: true })
+const injuries = defineModel<Map<number, PlayerInjuryEdit>>('injuries', { required: true })
 
 const { data: players, status, refresh } = useLazyFetch<Player[]>('/api/players')
 const search = ref('')
@@ -151,7 +161,7 @@ const originalIds = computed(() => new Set(props.original.map(player => player.i
 const destinationTeams = computed(() => props.teams.filter(team => team.id !== props.teamId))
 const visibleMembers = computed(() => members.value
   .filter(player => matchesPlayerSearch(player, memberSearch.value))
-  .sort(compareTeamRosterRoles)
+  .sort(compareTeamRosterPlayers)
   .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) })))
 
 const candidates = computed(() => {
@@ -178,6 +188,19 @@ function destinationOptions(playerId: number) {
   ]
 }
 
+function isInjured(player: TeamRosterPlayer): boolean {
+  return injuries.value.get(player.id)?.value ?? player.injured ?? false
+}
+
+function toggleInjury(player: TeamRosterPlayer) {
+  if (injuries.value.has(player.id)) {
+    injuries.value.delete(player.id)
+  } else {
+    const original = player.injured ?? false
+    injuries.value.set(player.id, { original, value: !original })
+  }
+}
+
 function addPlayer() {
   const player = selectedPlayer.value
   if (!player) return
@@ -188,6 +211,7 @@ function addPlayer() {
   members.value = [...members.value, original ? { ...original } : {
     id: player.id, name: player.name, username: player.username, photo: player.photo ?? null,
     rating: player.rating == null ? null : Number(player.rating),
+    injured: player.injured,
     tournaments: 0, captain: false, mainPlayer: false,
   }]
   selectedId.value = null
@@ -198,6 +222,7 @@ function addPlayer() {
 function removePlayer(id: number) {
   members.value = members.value.filter(member => member.id !== id)
   transfers.value.delete(id)
+  injuries.value.delete(id)
   expandedId.value = null
 }
 </script>

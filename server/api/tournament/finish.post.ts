@@ -3,7 +3,7 @@ import { setVkListCloseRequested } from '../../utils/vkListCloseRequest'
 import { savePlayersToDb } from './save-players'
 import { saveTeamsToDb } from './save-teams'
 import { saveTournamentArchive } from '../../utils/saveTournamentArchive'
-import { invalidateTeamMainPlayers } from '../../utils/teamMainPlayers'
+import { invalidateTeamPlayerMatches } from '../../utils/teamPlayerMatches'
 import type { PlayerTournamentData } from './save-players'
 import type { TeamTournamentData } from './save-teams'
 import type { SavedStandingsSnapshot } from '../../../app/composables/useTournamentWizard'
@@ -61,7 +61,7 @@ export default defineEventHandler(async (event) => {
       }, conn)
       return { ok: true, savedPlayers: body.players.length, savedTeams, archiveId }
     })
-    invalidateTeamMainPlayers()
+    invalidateTeamPlayerMatches()
 
     // Просим бота закрыть список в ВК (как e!), если был открыт.
     await setVkListCloseRequested().catch((e) => console.error('[tournament/finish] vk list close flag:', e))

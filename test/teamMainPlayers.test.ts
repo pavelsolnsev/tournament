@@ -1,6 +1,6 @@
 import type { H3Event } from 'h3'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { collectMainPlayers, invalidateTeamMainPlayers, isAutomaticMainPlayer, readTeamMainPlayers } from '../server/utils/teamMainPlayers'
+import { countTeamPlayerMatches, getTeamPlayerMatchCount, invalidateTeamPlayerMatches, isAutomaticMainPlayer, readTeamPlayerMatches } from '../server/utils/teamPlayerMatches'
 
 const queryWithRetry = vi.hoisted(() => vi.fn())
 vi.mock('../server/utils/db', () => ({ queryWithRetry }))
@@ -14,7 +14,7 @@ const playedMatch = {
 }
 
 afterEach(() => {
-  invalidateTeamMainPlayers()
+  invalidateTeamPlayerMatches()
   vi.resetAllMocks()
   vi.unstubAllGlobals()
 })
@@ -23,10 +23,15 @@ describe('основные игроки команды по сыгранным �
   it('выдаёт значок с 11-го матча и учитывает игрока один раз за матч', () => {
     const firstTen = Array.from({ length: 10 }, () => playedMatch)
     const awayMatch = { homeTeam: 'Соперники', awayTeam: '  рфои  ', awayStats: { 7: emptyStats } }
+    const firstTenCounts = countTeamPlayerMatches([firstTen])
+    const allCounts = countTeamPlayerMatches([firstTen, [awayMatch]])
 
-    expect(isAutomaticMainPlayer(collectMainPlayers([firstTen]), 'РФОИ', 7)).toBe(false)
-    expect(isAutomaticMainPlayer(collectMainPlayers([firstTen, [awayMatch]]), 'РФОИ', 7)).toBe(true)
-    expect(isAutomaticMainPlayer(collectMainPlayers([firstTen, [awayMatch]]), 'Соперники', 7)).toBe(false)
+    expect(getTeamPlayerMatchCount(firstTenCounts, 'РФОИ', 7)).toBe(10)
+    expect(getTeamPlayerMatchCount(allCounts, 'РФОИ', 7)).toBe(11)
+    expect(getTeamPlayerMatchCount(allCounts, 'Соперники', 7)).toBe(0)
+    expect(isAutomaticMainPlayer(10)).toBe(false)
+    expect(isAutomaticMainPlayer(11)).toBe(true)
+    expect(isAutomaticMainPlayer(20)).toBe(true)
   })
 
   it('поддерживает старый архив и не засчитывает матчи без отметок участия', () => {
@@ -34,10 +39,10 @@ describe('основные игроки команды по сыгранным �
     const technical = { homeTeam: legacy.homeTeam, awayTeam: legacy.awayTeam, homeStats: {}, awayStats: {} }
     const otherTeam = { ...playedMatch, homeTeam: 'Другая команда' }
     const matches = Array.from({ length: 10 }, () => legacy)
-    const history = collectMainPlayers([null, matches, [technical, otherTeam]])
+    const history = countTeamPlayerMatches([null, matches, [technical, otherTeam]])
 
-    expect(isAutomaticMainPlayer(history, 'РФОИ', 7)).toBe(false)
-    expect(isAutomaticMainPlayer(collectMainPlayers([matches, [legacy]]), 'РФОИ', 7)).toBe(true)
+    expect(getTeamPlayerMatchCount(history, 'РФОИ', 7)).toBe(10)
+    expect(getTeamPlayerMatchCount(history, 'Другая команда', 7)).toBe(1)
   })
 
   it('переиспользует рассчитанные составы до изменения архива', async () => {
@@ -45,24 +50,31 @@ describe('основные игроки команды по сыгранным �
     queryWithRetry.mockResolvedValueOnce([{ playedMatches: JSON.stringify(firstTen) }])
       .mockResolvedValueOnce([{ playedMatches: [...firstTen, playedMatch] }])
 
-    const pending = readTeamMainPlayers()
-    expect(readTeamMainPlayers()).toBe(pending)
-    expect(isAutomaticMainPlayer(await pending, 'РФОИ', 7)).toBe(false)
-    invalidateTeamMainPlayers()
-    expect(isAutomaticMainPlayer(await readTeamMainPlayers(), 'РФОИ', 7)).toBe(true)
+    const pending = readTeamPlayerMatches()
+    expect(readTeamPlayerMatches()).toBe(pending)
+    expect(getTeamPlayerMatchCount(await pending, 'РФОИ', 7)).toBe(10)
+    invalidateTeamPlayerMatches()
+    expect(getTeamPlayerMatchCount(await readTeamPlayerMatches(), 'РФОИ', 7)).toBe(11)
     expect(queryWithRetry).toHaveBeenCalledTimes(2)
   })
 
-  it('добавляет автоматический значок в состав отдельно от ручной отметки', async () => {
+  it('отдаёт число сыгранных матчей и автоматическую отметку для состава команды', async () => {
     const member = { teamId: 1, teamName: 'РФОИ', tournaments: 1, captain: 0, name: 'Игрок', username: null, photo: null, rating: 100 }
-    queryWithRetry.mockResolvedValueOnce([{ ...member, id: 7, mainPlayer: 0 }, { ...member, id: 8, mainPlayer: 1 }])
-      .mockResolvedValueOnce([{ playedMatches: Array.from({ length: 11 }, () => playedMatch) }])
+    const manual = { ...member, id: 8, mainPlayer: 1, injured: 0 }
+    const playedMatches = [...Array.from({ length: 11 }, () => playedMatch), { ...playedMatch, homeStats: { 8: emptyStats }, homePlayers: [] }]
+    queryWithRetry.mockResolvedValueOnce([{ Field: 'is_injured' }])
+      .mockResolvedValueOnce([{ ...member, id: 7, mainPlayer: 0, injured: 1 }, manual])
+      .mockResolvedValueOnce([{ playedMatches }])
     vi.stubGlobal('defineEventHandler', (handler: unknown) => handler)
     const { default: readRosters } = await import('../server/api/teams/rosters.get')
 
     expect((await readRosters({} as H3Event))[1]).toMatchObject([
-      { id: 7, mainPlayer: false, automaticMainPlayer: true },
-      { id: 8, mainPlayer: true, automaticMainPlayer: false },
+      { id: 7, teamMatches: 11, mainPlayer: false, automaticMainPlayer: true, injured: true },
+      { id: 8, teamMatches: 1, mainPlayer: true, automaticMainPlayer: false, injured: false },
     ])
+
+    invalidateTeamPlayerMatches()
+    queryWithRetry.mockResolvedValueOnce([manual]).mockResolvedValueOnce([{ playedMatches }])
+    expect((await readRosters({} as H3Event))[1]).toMatchObject([{ id: 8, teamMatches: 1 }])
   })
 })

@@ -37,7 +37,7 @@
           :team="editableTeam"
           :teams="teams"
           :rosters="rosters"
-          @saved="emit('saved', $event)"
+          @saved="onSaved"
           @deleted="emit('deleted')"
           @cancel="close"
         />
@@ -133,6 +133,11 @@ function close() {
   if (busy.value) return
   dialog.value?.close?.()
   emit('close')
+}
+
+async function onSaved(id: number) {
+  await current?.refresh({ dedupe: 'cancel' })
+  emit('saved', id)
 }
 
 function onBackdrop() {

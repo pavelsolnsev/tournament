@@ -1,18 +1,19 @@
 <template>
-  <section class="border-b border-slate-200 dark:border-slate-800 print:hidden">
-    <div class="mx-auto flex min-h-12 w-full min-w-0 max-w-4xl flex-wrap items-center gap-2 px-4 py-2 sm:px-6">
-      <div
-        v-if="matchStatus || tournamentName"
-        class="flex min-w-0 flex-1 items-center gap-2"
+  <section v-if="title || $slots.actions || hasLiveMatch" class="border-b border-slate-200 dark:border-slate-800 print:hidden">
+    <div v-if="title || $slots.actions" class="mx-auto flex min-h-12 w-full min-w-0 max-w-4xl items-center justify-end gap-3 px-4 py-2 sm:gap-4 sm:px-6">
+      <h1
+        v-if="title"
+        class="min-w-0 flex-1 break-words text-base font-bold leading-tight text-slate-800 dark:text-slate-50 sm:text-lg"
+        :class="$slots.actions && 'line-clamp-2'"
+        :title="$slots.actions ? title : undefined"
       >
-        <h1 class="min-w-0 break-words text-base font-bold leading-tight text-slate-800 dark:text-slate-50 sm:text-lg">
-          {{ tournamentName || 'Турнир РФОИ' }}
-        </h1>
-      </div>
+        {{ title }}
+      </h1>
+      <slot name="actions" />
     </div>
 
     <div
-      v-if="matchStatus === 'live' && liveHomeTeam && liveAwayTeam"
+      v-if="hasLiveMatch"
       class="border-t border-red-500/20 bg-red-500/5"
     >
       <div
@@ -153,7 +154,7 @@ import type { LiveViewerPlayerRow } from '~/composables/useTournamentViewerLiveP
 import type { MatchStatus } from '~/types/tournament'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
-defineProps<{
+const props = defineProps<{
   tournamentName: string
   matchStatus?: MatchStatus
   liveHomeTeam: string
@@ -170,4 +171,6 @@ defineProps<{
   visibleBadgeCount: (playerId: number, totalBadges: number) => number
 }>()
 
+const title = computed(() => props.tournamentName.trim())
+const hasLiveMatch = computed(() => props.matchStatus === 'live' && Boolean(props.liveHomeTeam && props.liveAwayTeam))
 </script>

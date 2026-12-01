@@ -263,9 +263,23 @@
       @refresh-players="refreshViewerPlayers"
     >
       <template v-if="isAdmin && showViewerPreview" #actions>
-        <AtomsPrimaryButton variant="muted" size="md" class="self-start print:hidden" @click="setHomeMode(false)">
+        <button
+          type="button"
+          class="group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-brand-200 bg-white/95 px-2.5 text-xs font-semibold text-brand-800 shadow-sm transition-colors hover:border-brand-300 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-brand-800 dark:bg-slate-900/95 dark:text-brand-200 dark:hover:bg-brand-950 sm:px-3 sm:text-sm"
+          @click="setHomeMode(false)"
+        >
+          <span class="grid size-6 shrink-0 place-items-center rounded-md bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h5m5 0h6M4 17h9m5 0h2" />
+              <circle cx="11.5" cy="7" r="2.5" />
+              <circle cx="15.5" cy="17" r="2.5" />
+            </svg>
+          </span>
           Управление
-        </AtomsPrimaryButton>
+          <svg class="hidden size-4 text-brand-600 transition-colors group-hover:text-brand-800 dark:text-brand-400 dark:group-hover:text-brand-200 sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 12h12m-5-5 5 5-5 5" />
+          </svg>
+        </button>
       </template>
     </OrganismsViewerTournamentViewer>
 

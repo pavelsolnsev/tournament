@@ -42,7 +42,9 @@
         </NuxtLink>
       </div>
 
-      <slot name="actions" />
+      <div v-if="$slots.actions" class="flex justify-end print:hidden">
+        <slot name="actions" />
+      </div>
 
       <div class="flex flex-col gap-6 empty:hidden sm:gap-8 lg:flex-row lg:items-start lg:gap-6">
         <div class="flex min-w-0 flex-col gap-6 empty:hidden sm:gap-8 lg:flex-[3] lg:gap-6">

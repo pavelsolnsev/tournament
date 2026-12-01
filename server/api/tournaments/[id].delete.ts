@@ -1,5 +1,5 @@
 import { queryWithRetry } from '../../utils/db'
-import { invalidateTeamMainPlayers } from '../../utils/teamMainPlayers'
+import { invalidateTeamPlayerMatches } from '../../utils/teamPlayerMatches'
 
 // Удаляет запись турнира из архива по его UUID.
 // Доступно только администратору — проверяем cookie admin_session.
@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, statusMessage: 'Tournament not found' })
     }
 
-    invalidateTeamMainPlayers()
+    invalidateTeamPlayerMatches()
     return { ok: true }
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'statusCode' in err) throw err

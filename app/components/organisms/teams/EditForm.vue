@@ -52,6 +52,7 @@
         v-model:members="members"
         v-model:transfers="transfers"
         v-model:outgoing="outgoing"
+        v-model:injuries="injuries"
         :team-id="team.id"
         :teams="teams"
         :rosters="rosters"
@@ -70,7 +71,7 @@
 
 <script setup lang="ts">
 import type { TeamStanding } from '~/types/tournament'
-import { teamMemberValues, type TeamEdit, type TeamRosterPlayer, type TeamRosters } from '~/types/teamRoster'
+import { teamMemberValues, type PlayerInjuryEdit, type TeamEdit, type TeamRosterPlayer, type TeamRosters } from '~/types/teamRoster'
 import { isTemporaryTeamName } from '~/utils/teamDisplayName'
 import { normalizeTeamName } from '~/utils/teamNames'
 import { teamEditableStats } from '~/utils/teamStatFields'
@@ -92,6 +93,7 @@ const originalRoster = props.team ? props.rosters[props.team.id] ?? [] : []
 const members = ref<TeamRosterPlayer[]>(originalRoster.map(member => ({ ...member })))
 const transfers = ref(new Map<number, number[]>())
 const outgoing = ref<Record<number, number | undefined>>({})
+const injuries = ref(new Map<number, PlayerInjuryEdit>())
 const original = originalRoster.map(teamMemberValues).sort((a, b) => a.id - b.id)
 const editedMembers = computed(() => members.value
   .filter(member => outgoing.value[member.id] === undefined)
@@ -99,7 +101,7 @@ const editedMembers = computed(() => members.value
   .sort((a, b) => a.id - b.id))
 const outgoingMoves = computed(() => Object.fromEntries(Object.entries(outgoing.value)
   .filter((entry): entry is [string, number] => entry[1] !== undefined)))
-const rosterChanged = computed(() => JSON.stringify(original) !== JSON.stringify(editedMembers.value))
+const rosterChanged = computed(() => injuries.value.size > 0 || JSON.stringify(original) !== JSON.stringify(editedMembers.value))
 const hasChanges = computed(() => props.team
   ? name.value !== props.team.name || rosterChanged.value || avatarChanged.value || teamEditableStats.some(({ key }) => stats.value?.[key] !== props.team?.[key])
   : normalizeTeamName(name.value).length >= 2)
@@ -137,7 +139,13 @@ async function save() {
         body.original[key] = props.team[key]
       }
       if (rosterChanged.value) {
-        body.roster = { original, members: editedMembers.value, transfers: Object.fromEntries(transfers.value), outgoing: outgoingMoves.value }
+        body.roster = {
+          original,
+          members: editedMembers.value,
+          transfers: Object.fromEntries(transfers.value),
+          outgoing: outgoingMoves.value,
+          injuries: Object.fromEntries(injuries.value),
+        }
       }
       if (avatarChanged.value) {
         body.avatar = { original: originalAvatar, value: avatar.value, upload: avatarUpload.value ?? undefined }

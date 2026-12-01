@@ -8,6 +8,7 @@ export interface Player {
   id: number
   name: string
   username: string | null
+  injured?: boolean
   /** Имя файла в public/player-photos/ (например ivan.jpg); null — показываем инициалы. */
   photo?: string | null
   rating?: number | null

@@ -9,6 +9,20 @@
     <div
       class="divide-y divide-slate-200/90 overflow-hidden rounded-xl border border-slate-200/90 bg-white/80 dark:divide-slate-700/60 dark:border-slate-700/50 dark:bg-slate-900/40"
     >
+      <div class="grid gap-2 p-2" :class="canFinishTournament && 'sm:grid-cols-2'">
+        <button type="button" :class="navigationClass" @click="setHomeMode(true)">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7" />
+          </svg>
+          На главную
+        </button>
+        <NuxtLink v-if="canFinishTournament" to="/tournaments" :class="navigationClass">
+          <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M3 7h18M3 12h18M3 17h18" />
+          </svg>
+          Архив турниров
+        </NuxtLink>
+      </div>
       <!-- Матч: только пока выбрана пара — после «Показать итоги» команды сбрасываются, кнопки скрыты (не нажать повторно). -->
       <div
         v-if="(canFinishMatchShowResults || canFinishMatchSilent) && canFinishMatch"
@@ -187,27 +201,14 @@
           </svg>
           Перейти к итогам
         </button>
-        <NuxtLink
-          to="/tournaments"
-          class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-white/90 px-3 text-sm font-semibold text-slate-700 transition-colors
-                 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-800/80 dark:text-slate-200 dark:hover:bg-slate-800
-                 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-        >
-          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7h18M3 12h18M3 17h18" />
-          </svg>
-          Архив турниров
-        </NuxtLink>
       </div>
 
       <!-- Заглушка: ни один блок недоступен в текущей роли/состоянии. -->
       <div
         v-if="!((canFinishMatchShowResults || canFinishMatchSilent) && canFinishMatch) && !canFinishTournament"
-        class="flex flex-col items-center justify-center gap-1.5 px-4 py-6 text-center"
+        class="px-4 py-3 text-center"
       >
-        <span class="text-xl" aria-hidden="true">⏳</span>
-        <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Нет доступных действий</p>
-        <p class="text-xs text-slate-400 dark:text-slate-500">Выберите пару команд для начала матча</p>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Выберите пару команд для начала матча</p>
       </div>
 
       <!-- Таймер — кнопка показывается только когда таймер скрыт. -->
@@ -292,9 +293,12 @@
 
 <script setup lang="ts">
 import type { StepStandingsMatchManagementProps } from '~/composables/useStepStandingsMatchManagement'
+import { useTournamentViewerPreview } from '~/composables/useTournamentViewerPreview'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const { isCollapsed: isTimerCollapsed, showTimer } = useMatchTimerVisibility()
+const { setHomeMode } = useTournamentViewerPreview()
+const navigationClass = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300/80 bg-white px-3 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700'
 
 type Pending = 'next' | 'finish' | 'finishSilent' | 'technical' | null
 

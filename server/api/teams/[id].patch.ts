@@ -8,12 +8,15 @@ import { lockRosterPlayers, readTeamRosterEdit, updateTeamRoster } from '../../u
 import { checkTeamAvatar, prepareTeamAvatar, saveTeamAvatar, uploadedTeamAvatarDirectory } from '../../utils/teamAvatar'
 import { readPlayerEditBody, storeAvatarPhoto } from '../../utils/uploadedPlayerPhoto'
 import { ensureTablesExist } from '../../utils/initDb'
+import { ensurePlayerInjuryColumn, savePlayerInjuries } from '../../utils/playerInjury'
 
 export default defineEventHandler(async event => {
   const id = teamEditorId(event)
   const body = await readPlayerEditBody(event)
   if (!teamRecord(body)) throw createError({ statusCode: 400 })
   const roster = body.roster === undefined ? null : readTeamRosterEdit(body.roster, id)
+  const injuries = roster?.injuries ?? {}
+  if (Object.keys(injuries).length) await ensurePlayerInjuryColumn()
   const avatar = body.avatar === undefined ? null : await prepareTeamAvatar(event, body.avatar)
   if (avatar) await ensureTablesExist()
   const destinationIds = new Set(Object.values(roster?.outgoing ?? {}))
@@ -43,6 +46,7 @@ export default defineEventHandler(async event => {
       await conn.execute(`UPDATE teams SET ${assignments} WHERE id = ?`, [...edits.map(edit => edit.value), id])
     }
     if (roster) await updateTeamRoster(conn, { id, name: typeof name === 'string' ? name : team.name }, roster, players, destinations)
+    await savePlayerInjuries(conn, injuries)
     if (typeof name === 'string') {
       await conn.execute('UPDATE team_players SET team_name = ? WHERE team_id = ?', [name, id])
     }

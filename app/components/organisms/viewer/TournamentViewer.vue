@@ -1,9 +1,6 @@
 <template>
   <div class="flex min-w-0 flex-1 flex-col">
     <main class="flex w-full min-w-0 flex-1 flex-col print:pt-6">
-      <div v-if="hasViewerData && $slots.actions" class="mx-auto w-full max-w-4xl px-4 pt-4 sm:px-6 print:hidden">
-        <slot name="actions" />
-      </div>
       <OrganismsViewerTournamentViewerHeader
         v-if="hasViewerData"
         :tournament-name="tournamentName"
@@ -20,7 +17,11 @@
         :max-visible-badges="maxVisibleBadges"
         :toggle-player-expand="togglePlayerExpand"
         :visible-badge-count="visibleBadgeCount"
-      />
+      >
+        <template v-if="$slots.actions" #actions>
+          <slot name="actions" />
+        </template>
+      </OrganismsViewerTournamentViewerHeader>
 
       <OrganismsViewerIdleScreen
         v-if="!hasViewerData"

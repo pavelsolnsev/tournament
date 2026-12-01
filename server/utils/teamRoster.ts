@@ -1,7 +1,7 @@
 import type { RowDataPacket } from 'mysql2'
 import type { PoolConnection } from 'mysql2/promise'
 import { createError } from 'h3'
-import { teamMemberValues, type TeamMemberValues, type TeamRosterEdit, type TeamRosterPlayer } from '../../app/types/teamRoster'
+import { teamMemberValues, type PlayerInjuryEdit, type TeamMemberValues, type TeamRosterEdit, type TeamRosterPlayer } from '../../app/types/teamRoster'
 import type { Team } from '../../app/types/tournament'
 import { displayPlayerLabelWithoutRating } from '../../app/composables/usePlayerDisplay'
 import { isTeamCount, teamRecord } from './teamDirectory'
@@ -17,6 +17,7 @@ interface MemberRow extends RowDataPacket, Omit<TeamMemberValues, 'captain' | 'm
 export interface PublicRosterRow extends MemberRow, Pick<TeamRosterPlayer, 'name' | 'username' | 'photo'> {
   teamId: number
   rating: number | string | null
+  injured: number | null
 }
 
 export function rosterMember(row: Pick<MemberRow, 'id' | 'tournaments' | 'captain' | 'mainPlayer'>): TeamMemberValues {
@@ -61,7 +62,23 @@ export function readTeamRosterEdit(value: unknown, teamId: number): TeamRosterEd
     if (!removedIds.has(id) || !validId(destination) || destination === teamId) throw createError({ statusCode: 400 })
     outgoing[id] = destination
   }
-  return { original, members, transfers, outgoing }
+  const injuries = readRosterInjuries(value.injuries, new Set([...members.map(member => member.id), ...Object.keys(outgoing).map(Number)]))
+  return { original, members, transfers, outgoing, injuries }
+}
+
+function readRosterInjuries(value: unknown, playerIds: Set<number>): Record<number, PlayerInjuryEdit> {
+  if (value === undefined) return {}
+  if (!teamRecord(value)) throw createError({ statusCode: 400 })
+  const injuries: Record<number, PlayerInjuryEdit> = {}
+  for (const [rawId, change] of Object.entries(value)) {
+    const id = Number(rawId)
+    if (!playerIds.has(id) || !teamRecord(change) || typeof change.original !== 'boolean' ||
+        typeof change.value !== 'boolean' || change.original === change.value) {
+      throw createError({ statusCode: 400 })
+    }
+    injuries[id] = { original: change.original, value: change.value }
+  }
+  return injuries
 }
 
 function newRosterMembers(original: TeamMemberValues[], members: TeamMemberValues[]) {
@@ -70,10 +87,11 @@ function newRosterMembers(original: TeamMemberValues[], members: TeamMemberValue
 }
 
 export async function lockRosterPlayers(conn: PoolConnection, edit: TeamRosterEdit) {
-  const ids = [
+  const membershipIds = new Set([
     ...newRosterMembers(edit.original, edit.members).map(member => member.id),
     ...Object.keys(edit.outgoing).map(Number),
-  ]
+  ])
+  const ids = [...new Set([...membershipIds, ...Object.keys(edit.injuries ?? {}).map(Number)])]
   if (!ids.length) return []
   const [players] = await conn.query<Array<RowDataPacket & { id: number; name: string; username: string | null }>>(
     'SELECT id, name, username FROM players WHERE id IN (?) ORDER BY id FOR UPDATE', [ids],
@@ -81,7 +99,7 @@ export async function lockRosterPlayers(conn: PoolConnection, edit: TeamRosterEd
   if (players.length !== ids.length) {
     throw createError({ statusCode: 409, data: { message: 'Кого-то из игроков уже нет в базе. Откройте карточку заново.' } })
   }
-  return players
+  return players.filter(player => membershipIds.has(player.id))
 }
 
 export async function updateTeamRoster(

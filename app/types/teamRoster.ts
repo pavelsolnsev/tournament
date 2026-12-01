@@ -9,6 +9,8 @@ export interface TeamMemberValues {
 
 export interface TeamRosterPlayer extends TeamMemberValues {
   automaticMainPlayer?: boolean
+  teamMatches?: number
+  injured?: boolean
   name: string
   username: string | null
   photo: string | null
@@ -19,11 +21,17 @@ export type TeamRosterListMember = Omit<TeamRosterPlayer, 'id' | 'tournaments'> 
 
 export type TeamRosters = Record<number, TeamRosterPlayer[]>
 
+export interface PlayerInjuryEdit {
+  original: boolean
+  value: boolean
+}
+
 export interface TeamRosterEdit {
   original: TeamMemberValues[]
   members: TeamMemberValues[]
   transfers: Record<number, number[]>
   outgoing: Record<number, number>
+  injuries?: Record<number, PlayerInjuryEdit>
 }
 
 export interface TeamEdit {

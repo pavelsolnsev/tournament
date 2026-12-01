@@ -7,17 +7,16 @@ const MAIN_PLAYER_MATCHES = 11
 const CACHE_MS = 60_000
 
 type ArchivedMatch = Partial<Pick<PlayedMatch, 'homeTeam' | 'awayTeam' | 'homeStats' | 'awayStats' | 'homePlayers' | 'awayPlayers'>>
-type MainPlayersByTeam = Map<string, Set<number>>
+type MatchCountsByTeam = Map<string, Map<number, number>>
 
-let cache: { expiresAt: number; players: Promise<MainPlayersByTeam> } | undefined
+let cache: { expiresAt: number; counts: Promise<MatchCountsByTeam> } | undefined
 
 function teamKey(name: string | undefined) {
   return typeof name === 'string' ? normalizeTeamName(name).toLowerCase() : ''
 }
 
-export function collectMainPlayers(archives: Iterable<ArchivedMatch[] | null>): MainPlayersByTeam {
-  const countsByTeam = new Map<string, Map<number, number>>()
-  const mainPlayers = new Map<string, Set<number>>()
+export function countTeamPlayerMatches(archives: Iterable<ArchivedMatch[] | null>): MatchCountsByTeam {
+  const countsByTeam: MatchCountsByTeam = new Map()
 
   function countSide(key: string, stats: ArchivedMatch['homeStats'], marked: ArchivedMatch['homePlayers']) {
     const ids = new Set(stats && typeof stats === 'object' && !Array.isArray(stats) ? Object.keys(stats).map(Number) : [])
@@ -30,13 +29,7 @@ export function collectMainPlayers(archives: Iterable<ArchivedMatch[] | null>): 
     countsByTeam.set(key, counts)
     for (const id of ids) {
       if (!Number.isSafeInteger(id) || id <= 0) continue
-      const count = (counts.get(id) ?? 0) + 1
-      counts.set(id, count)
-      if (count === MAIN_PLAYER_MATCHES) {
-        const teamPlayers = mainPlayers.get(key) ?? new Set<number>()
-        teamPlayers.add(id)
-        mainPlayers.set(key, teamPlayers)
-      }
+      counts.set(id, (counts.get(id) ?? 0) + 1)
     }
   }
 
@@ -51,30 +44,34 @@ export function collectMainPlayers(archives: Iterable<ArchivedMatch[] | null>): 
     }
   }
 
-  return mainPlayers
+  return countsByTeam
 }
 
-export function isAutomaticMainPlayer(players: MainPlayersByTeam | null, teamName: string, playerId: number) {
-  return players?.get(teamKey(teamName))?.has(playerId) ?? false
+export function getTeamPlayerMatchCount(counts: MatchCountsByTeam | null, teamName: string, playerId: number) {
+  return counts?.get(teamKey(teamName))?.get(playerId) ?? 0
 }
 
-export function invalidateTeamMainPlayers() {
+export function isAutomaticMainPlayer(matchCount: number) {
+  return matchCount >= MAIN_PLAYER_MATCHES
+}
+
+export function invalidateTeamPlayerMatches() {
   cache = undefined
 }
 
-export function readTeamMainPlayers(): Promise<MainPlayersByTeam> {
-  if (cache && cache.expiresAt > Date.now()) return cache.players
+export function readTeamPlayerMatches(): Promise<MatchCountsByTeam> {
+  if (cache && cache.expiresAt > Date.now()) return cache.counts
 
-  const players = queryWithRetry<{ playedMatches: string | Buffer | object | null }[]>(
+  const counts = queryWithRetry<{ playedMatches: string | Buffer | object | null }[]>(
     `SELECT CASE WHEN JSON_VALID(snapshot) THEN JSON_EXTRACT(snapshot, '$.playedMatchesList') END AS playedMatches
      FROM tournament_archives`,
   )
-    .then(rows => collectMainPlayers(rows.map(row => parseArchiveJson<ArchivedMatch[]>(row.playedMatches))))
+    .then(rows => countTeamPlayerMatches(rows.map(row => parseArchiveJson<ArchivedMatch[]>(row.playedMatches))))
     .catch(error => {
-      if (cache?.players === players) invalidateTeamMainPlayers()
+      if (cache?.counts === counts) invalidateTeamPlayerMatches()
       throw error
     })
 
-  cache = { expiresAt: Date.now() + CACHE_MS, players }
-  return players
+  cache = { expiresAt: Date.now() + CACHE_MS, counts }
+  return counts
 }

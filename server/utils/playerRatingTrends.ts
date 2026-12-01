@@ -5,7 +5,7 @@ import { getPool, queryWithRetry } from './db'
 const pendingRating = 'rating IS NOT NULL AND NOT (ROUND(rating, 1) <=> ROUND(rating_prev, 1))'
 
 const playerListSql = `SELECT id, name, username, photo, goals, assists, saves, gamesPlayed,
-  wins, draws, losses, rating, mvp, yellow_cards, IF(rating IS NULL, 0, rating_trend) AS ratingTrend,
+  wins, draws, losses, rating, mvp, yellow_cards, is_injured AS injured, IF(rating IS NULL, 0, rating_trend) AS ratingTrend,
   (${pendingRating}) AS pendingRating FROM players ORDER BY name`
 
 async function ensureRatingColumns(conn: PoolConnection) {
