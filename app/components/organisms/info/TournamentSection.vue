@@ -8,7 +8,7 @@
       <h3 class="font-bold text-slate-950 dark:text-white">Онлайн и итоги</h3>
       <p>Ход текущего турнира можно смотреть на главной. Результаты завершённых турниров доступны в архиве.</p>
       <div class="flex flex-wrap gap-2">
-        <NuxtLink to="/" class="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600">Открыть главную</NuxtLink>
+        <MoleculesTournamentRootLink viewer class="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-600" />
         <NuxtLink to="/tournaments" class="inline-flex min-h-11 items-center rounded-xl border-2 border-emerald-600 px-4 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950">Архив турниров</NuxtLink>
       </div>
     </div>

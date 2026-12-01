@@ -1,7 +1,7 @@
 <template>
     <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6" aria-labelledby="info-title">
+      <MoleculesSiteBreadcrumbs :current-label="activeTopic.id === defaultTopic.id ? undefined : activeTopic.label" class="mb-5" />
       <h1 id="info-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Информация</h1>
-      <p class="mb-4 text-sm text-slate-600 dark:text-slate-300">РФОИ — Раменское Футбол | Открытые Игры</p>
 
       <nav aria-label="Темы справки" class="mb-4">
         <ul class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950 sm:grid-cols-4">

@@ -7,14 +7,9 @@
           :class="wideHome && wideHomeClass"
         >
           <div class="flex min-w-0 items-center gap-2 max-[359px]:gap-1 sm:gap-3">
-            <NuxtLink
-              to="/"
-              aria-label="РФОИ — главная"
-              class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-              @click.capture="setHomeMode(isAdmin, $event)"
-            >
+            <MoleculesTournamentRootLink class="shrink-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
               <img src="/logorfoi.png" alt="" width="36" height="36" decoding="async" class="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9" />
-            </NuxtLink>
+            </MoleculesTournamentRootLink>
             <AtomsMatchStatusBadge :status="matchStatus" role="status" class="max-[359px]:px-1.5 max-[359px]:[&>svg]:hidden" />
             <span v-if="isAdmin" class="min-w-0 truncate text-xs font-semibold text-emerald-700 dark:text-emerald-400 sm:text-sm">
               {{ adminRole === 'limited' ? 'Режим судьи' : 'Админ' }}
@@ -76,7 +71,7 @@ import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
 const { isAdmin, adminRole } = useAdminAuth()
 const route = useRoute()
 const showAdminSiteSections = useAdminSiteSections()
-const { showViewerPreview, setHomeMode } = useTournamentViewerPreview()
+const { showViewerPreview } = useTournamentViewerPreview()
 const wideHome = computed(() => route.path === '/' && (!isAdmin.value || showViewerPreview.value))
 const wideHomeClass = 'lg:max-w-none lg:px-8 2xl:px-12'
 const tournament = inject(tournamentStateKey)!

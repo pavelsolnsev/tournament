@@ -2,7 +2,7 @@
   <nav v-if="section" aria-label="Хлебные крошки">
     <ol class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <li class="shrink-0">
-        <NuxtLink to="/" :class="linkClass">Главная</NuxtLink>
+        <MoleculesTournamentRootLink :class="linkClass" />
       </li>
       <li v-if="currentLabel" class="flex min-w-0 items-center gap-2">
         <span aria-hidden="true" class="text-slate-400">/</span>

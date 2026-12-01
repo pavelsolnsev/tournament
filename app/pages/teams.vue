@@ -1,12 +1,7 @@
 <template>
   <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6" aria-labelledby="teams-title">
     <MoleculesSiteBreadcrumbs class="mb-5" />
-    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 id="teams-title" class="text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Таблица команд</h1>
-      <AtomsPrimaryButton v-if="canManage && status === 'success'" size="md" aria-haspopup="dialog" @click="creating = true">
-        Добавить команду
-      </AtomsPrimaryButton>
-    </div>
+    <h1 id="teams-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Таблица команд</h1>
     <MoleculesRankingSeasonTabs :season="season" class="mb-4" />
 
     <div v-if="status === 'pending' || status === 'idle'" role="status" class="rounded-2xl border border-slate-200 bg-white p-6 text-sm dark:border-slate-700 dark:bg-slate-800">
@@ -21,16 +16,16 @@
       Список команд пока пуст.
     </AtomsEmptyStateBox>
     <OrganismsTeamsDetailsDialog
-      v-if="activeTeam || (canManage && creating)"
-      :key="`${season ?? 'current'}:${activeTeam?.id ?? 'create'}`"
+      v-if="activeTeam"
+      :key="`${season ?? 'current'}:${activeTeam.id}`"
       :team="activeTeam"
       :teams="current.data.value"
       :archive="season ? archive ?? undefined : undefined"
       :can-manage="canManage"
-      :shared-veil="!creating"
+      shared-veil
       @close="closeDialog"
-      @saved="reloadDirectory(creating ? $event : undefined)"
-      @deleted="reloadDirectory()"
+      @saved="reloadDirectory"
+      @deleted="reloadDirectory"
     />
   </main>
 </template>
@@ -52,7 +47,6 @@ const current = useTeamDirectory()
 const teams = computed(() => season.value ? archive.value?.teams ?? [] : current.data.value)
 const status = computed(() => season.value ? archiveStatus.value : current.status.value)
 const activeTeamId = ref<number | null>(null)
-const creating = ref(false)
 const activeTeam = computed(() => teams.value.find(team => team.id === activeTeamId.value) ?? null)
 
 function openTeam(id: number) {
@@ -61,7 +55,6 @@ function openTeam(id: number) {
 
 function closeDialog() {
   activeTeamId.value = null
-  creating.value = false
   if (route.query.team != null) navigateTo({ path: '/teams', query: rankingSeasonQuery(season.value) }, { replace: true })
 }
 
@@ -72,26 +65,18 @@ function refresh() {
 watch([() => route.query.team, status, teams], () => {
   const id = routeQueryId(route.query.team)
   if (!id) {
-    if (!creating.value) activeTeamId.value = null
+    activeTeamId.value = null
     return
   }
   if (status.value === 'success' && !teams.value.some(team => team.id === id)) {
     closeDialog()
     return
   }
-  creating.value = false
   activeTeamId.value = id
 }, { immediate: true })
 
-async function reloadDirectory(id?: number) {
+async function reloadDirectory() {
   await current.refresh()
-  creating.value = false
-  if (id) {
-    activeTeamId.value = id
-    await navigateTo({ path: '/teams', query: { team: String(id) } }, { replace: true })
-    return
-  }
-  activeTeamId.value = null
-  await navigateTo({ path: '/teams' }, { replace: true })
+  closeDialog()
 }
 </script>
