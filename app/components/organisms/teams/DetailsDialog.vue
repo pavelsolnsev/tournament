@@ -100,14 +100,19 @@ const roster = computed<TeamRosterListMember[]>(() => {
   const archive = props.archive
   if (!archive) return rosters.value[id] ?? []
   const members = archive.teams.find(team => team.id === id)?.roster ?? []
-  return members.map(member => ({
-    id: member.playerId,
-    name: member.name,
-    photo: member.photo,
-    captain: member.captain,
-    mainPlayer: false,
-    rating: archive.players.find(player => player.id === member.playerId)?.rating ?? null,
-  }))
+  const playersById = new Map(archive.players.map(player => [player.id, player]))
+  return members.map(member => {
+    const player = member.playerId == null ? undefined : playersById.get(member.playerId)
+    return {
+      id: member.playerId,
+      name: player?.name ?? member.name,
+      username: player?.username ?? null,
+      photo: member.photo,
+      captain: member.captain,
+      mainPlayer: false,
+      rating: player?.rating ?? null,
+    }
+  })
 })
 
 function close() {

@@ -9,6 +9,7 @@ export interface TeamMemberValues {
 
 export interface TeamRosterPlayer extends TeamMemberValues {
   name: string
+  username: string | null
   photo: string | null
   rating: number | null
 }

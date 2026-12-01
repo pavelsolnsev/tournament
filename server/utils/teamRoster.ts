@@ -13,7 +13,7 @@ interface MemberRow extends RowDataPacket, Omit<TeamMemberValues, 'captain' | 'm
   mainPlayer: number | null
 }
 
-export interface PublicRosterRow extends MemberRow, Pick<TeamRosterPlayer, 'name' | 'photo'> {
+export interface PublicRosterRow extends MemberRow, Pick<TeamRosterPlayer, 'name' | 'username' | 'photo'> {
   teamId: number
   rating: number | string | null
 }

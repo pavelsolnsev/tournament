@@ -58,7 +58,7 @@ export function stripRatingFromDisplayLabel(label: string): string {
   return t
 }
 
-export function getPlayerDisplayName(p: Player): string {
+export function getPlayerDisplayName(p: Pick<Player, 'name' | 'username'>): string {
   const cleaned = p.username?.replace(/^@+/, '').trim()
   return !cleaned || cleaned.toLowerCase() === 'unknown' ? (p.name || '').trim() : cleaned
 }

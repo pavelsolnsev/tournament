@@ -192,7 +192,7 @@ function addPlayer() {
     transfers.value.set(player.id, sourceTeams.value.map(team => team.id))
   }
   members.value = [...members.value, original ? { ...original } : {
-    id: player.id, name: player.name, photo: player.photo ?? null,
+    id: player.id, name: player.name, username: player.username, photo: player.photo ?? null,
     rating: player.rating == null ? null : Number(player.rating),
     tournaments: 0, captain: false, mainPlayer: false,
   }]

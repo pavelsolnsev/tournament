@@ -27,7 +27,7 @@
     </div>
 
     <div v-if="visibleRows.length" class="overflow-x-auto overscroll-x-contain touch-manipulation">
-      <table class="w-full min-w-[22rem] table-fixed text-[11px] md:text-sm">
+      <table class="w-full table-fixed text-[11px] md:min-w-[22rem] md:text-sm">
         <caption class="sr-only">Рейтинг и статистика игроков РФОИ</caption>
         <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
           <tr>
@@ -36,7 +36,7 @@
               :key="column.key"
               scope="col"
               :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-              :class="columnClass(column.key)"
+              :class="[columnClass(column.key), extraStats.has(column.key) && extraStatVisibility]"
             >
               <button
                 type="button"
@@ -47,7 +47,7 @@
                 :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
-                <span class="md:hidden">{{ column.compactLabel }}</span>
+                <span class="min-[431px]:!text-inherit md:hidden" :class="compactStatAccents[column.key]">{{ column.compactLabel }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
                 <span v-if="sortKey === column.key" class="hidden text-[9px] md:inline md:text-xs" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
@@ -88,9 +88,11 @@
               v-for="stat in stats"
               :key="stat.key"
               class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
-              :class="rankingTableStatClass(stat.key)"
+              :class="[rankingTableStatClass(stat.key), extraStats.has(stat.key) && extraStatVisibility]"
             >
-              {{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}
+              <span
+                :class="(!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
+              >{{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}</span>
             </td>
             <td class="pr-1.5 text-right text-[10px] tabular-nums md:pr-2 md:text-sm" :class="rankingTableStatClass('rating')">
               <span class="inline-grid grid-cols-[auto_0.85em] items-center gap-1 whitespace-nowrap">
@@ -122,7 +124,7 @@ import { formatPlayerRatingDisplay, getPlayerDisplayName } from '~/composables/u
 import type { RankingSeasonData } from '~/types/rankingSeason'
 import type { Player } from '~/types/tournament'
 import { rankingSeasonQuery } from '~/utils/rankingSeasons'
-import { rankingTableStatClass } from '~/utils/rankingStats'
+import { rankingStatAppearance, rankingTableStatClass } from '~/utils/rankingStats'
 
 const stats = [
   { key: 'gamesPlayed', label: 'Игры', compactLabel: 'И', title: 'Игры' },
@@ -143,6 +145,13 @@ const columns = [
 ] as const
 
 type SortKey = (typeof columns)[number]['key']
+const extraStats = new Set<SortKey>(['gamesPlayed', 'wins', 'draws', 'losses'])
+const extraStatVisibility = 'hidden min-[431px]:table-cell'
+const compactStatAccents: Partial<Record<SortKey, string>> = {
+  goals: rankingStatAppearance('goals').iconColor,
+  assists: rankingStatAppearance('assists').iconColor,
+  saves: rankingStatAppearance('saves').iconColor,
+}
 
 const props = withDefaults(defineProps<{ players: Player[], archive?: RankingSeasonData }>(), { archive: undefined })
 const emit = defineEmits<{ refreshPlayers: [] }>()

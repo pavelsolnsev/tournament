@@ -14,7 +14,10 @@
       </dt>
       <dd class="order-1 flex w-full min-w-0 flex-col items-center">
         <AtomsRankingStatIcon :icon="item.appearance.icon" class="h-5 w-5" :class="item.appearance.iconColor" />
-        <span class="mt-2 max-w-full break-words text-2xl font-medium leading-none tracking-tight tabular-nums min-[400px]:text-3xl min-[400px]:leading-none" :class="item.appearance.valueColor">{{ item.value ?? '—' }}</span>
+        <span
+          class="mt-2 max-w-full break-words text-2xl font-medium leading-none tracking-tight tabular-nums min-[400px]:text-3xl min-[400px]:leading-none"
+          :class="item.key === 'assists' && item.value != null ? item.appearance.iconColor : item.appearance.valueColor"
+        >{{ item.value ?? '—' }}</span>
       </dd>
     </div>
   </dl>
