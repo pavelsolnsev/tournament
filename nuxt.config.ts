@@ -1,5 +1,8 @@
 import { SITE_ORIGIN } from './app/utils/siteOrigin'
 
+const socialPreviewUrl = `${SITE_ORIGIN}/seo-preview.png?v=2`
+const socialPreviewAlt = 'РФОИ — футбол в Раменском. Турниры, рейтинги и онлайн-табло.'
+
 export default defineNuxtConfig({
   // Локалка: дефолтный peer_id беседы ВК в админке; на проде — базовый runtimeConfig ниже.
   $development: {
@@ -73,13 +76,15 @@ export default defineNuxtConfig({
         { property: 'og:locale', content: 'ru_RU' },
         { property: 'og:site_name', content: 'РФОИ — Раменское Футбол Открытые Игры' },
         // Большая картинка нужна, чтобы превью ссылки в соцсетях выглядело чётко и одинаково.
-        { property: 'og:image', content: `${SITE_ORIGIN}/seo-preview.png` },
-        { property: 'og:image:secure_url', content: `${SITE_ORIGIN}/seo-preview.png` },
+        { property: 'og:image', content: socialPreviewUrl },
+        { property: 'og:image:secure_url', content: socialPreviewUrl },
         { property: 'og:image:type', content: 'image/png' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
+        { property: 'og:image:alt', content: socialPreviewAlt },
         { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:image', content: `${SITE_ORIGIN}/seo-preview.png` },
+        { name: 'twitter:image', content: socialPreviewUrl },
+        { name: 'twitter:image:alt', content: socialPreviewAlt },
         // Задаём поддержку обеих цветовых схем — браузер выберет нужный theme-color.
         { name: 'theme-color', content: '#09152b', media: '(prefers-color-scheme: dark)' },
         { name: 'theme-color', content: '#f8fafc', media: '(prefers-color-scheme: light)' },
