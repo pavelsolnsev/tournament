@@ -37,7 +37,7 @@
       <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 text-sm" :class="wideHome && 'lg:max-w-none lg:px-2 2xl:px-6'">
         <p class="text-slate-600 dark:text-slate-300">РФОИ — Раменское Футбол | Открытые Игры</p>
         <nav aria-label="Ссылки в подвале" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <NuxtLink to="/info" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Где поиграть в футбол в Раменском</NuxtLink>
+          <NuxtLink to="/info" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Запись на игру</NuxtLink>
           <NuxtLink
             to="/tournaments"
             class="font-semibold text-brand-700 transition-colors hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300 dark:hover:text-brand-200"

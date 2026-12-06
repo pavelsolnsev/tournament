@@ -37,19 +37,6 @@
     </div>
 
     <div class="flex w-full flex-1 flex-col gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-8 lg:gap-6 lg:px-8 2xl:px-12">
-      <section class="flex flex-col items-start gap-4 rounded-2xl border border-slate-200 bg-white/95 p-4 dark:border-slate-700 dark:bg-slate-900/95 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-        <div class="space-y-2">
-          <h1 class="text-2xl font-bold leading-tight text-slate-950 dark:text-white">Любительский футбол в Раменском</h1>
-          <p class="text-base leading-normal text-slate-700 dark:text-slate-300">РФОИ проводит открытые игры и турниры. Выбери площадку и присоединяйся к ближайшей игре через чат ВКонтакте.</p>
-        </div>
-        <NuxtLink
-          to="/info"
-          class="inline-flex items-center gap-2.5 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-900/20 transition-colors duration-200 hover:bg-emerald-800 active:bg-emerald-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 motion-reduce:transition-none lg:shrink-0"
-        >
-          Где поиграть и как записаться
-        </NuxtLink>
-      </section>
-
       <div v-if="$slots.actions" class="flex justify-end print:hidden">
         <slot name="actions" />
       </div>
