@@ -97,5 +97,5 @@ const singlePartner = partners.length === 1
 const title = 'Партнёры и сотрудничество — РФОИ Раменское'
 const description = 'Реклама, спонсорство и партнёрство с футбольными турнирами РФОИ в Раменском. Свяжитесь с организаторами во ВКонтакте.'
 
-useSeoMeta({ title, ogTitle: title, description, ogDescription: description })
+usePublicPageSeo(title, description, '/partners')
 </script>

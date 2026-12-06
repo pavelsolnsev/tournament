@@ -1,4 +1,5 @@
 import { SITE_ORIGIN } from './app/utils/siteOrigin'
+import { HOME_DESCRIPTION, HOME_TITLE } from './app/utils/footballCommunity'
 
 const socialPreviewUrl = `${SITE_ORIGIN}/seo-preview.png?v=2`
 const socialPreviewAlt = 'РФОИ — футбол в Раменском. Турниры, рейтинги и онлайн-табло.'
@@ -35,7 +36,7 @@ export default defineNuxtConfig({
       // Язык документа для поисковиков и скринридеров (контент интерфейса на русском).
       htmlAttrs: { lang: 'ru' },
       // Короткий заголовок по умолчанию; главная страница задаёт полный через useSeoMeta.
-      title: 'РФОИ — Раменское Футбол | Открытые Игры',
+      title: HOME_TITLE,
       // Базовый класс на body убран — тема управляется через класс на <html>.
       bodyAttrs: {},
       // Подключаем фавиконки и PWA-иконки глобально для всех страниц сайта.
@@ -63,15 +64,12 @@ export default defineNuxtConfig({
       ],
       // Добавляем мета для iOS, чтобы ярлык на домашнем экране использовал иконку и веб-режим.
       meta: [
-        // SEO: описание и ключевые слова для поисковиков.
-        { name: 'description', content: 'Онлайн-турниры РФОИ в Раменском — live результаты матчей, таблица standings, архив прошлых турниров. Следи за ходом игры в реальном времени. Раменское, Московская область.' },
-        { name: 'keywords', content: 'футбол Раменское, турнир по футболу Раменское, РФОИ, любительский футбол Раменское, футбольный турнир Московская область, Раменское Футбол Открытые Игры' },
+        { name: 'description', content: HOME_DESCRIPTION },
         { name: 'robots', content: 'index, follow' },
         { name: 'author', content: 'РФОИ — Раменское Футбол Открытые Игры' },
         // OG-теги для социальных сетей и мессенджеров.
-        { property: 'og:title', content: 'РФОИ — Раменское Футбол | Открытые Игры' },
-        { property: 'og:description', content: 'Онлайн-турниры РФОИ — live результаты матчей, таблица standings и архив турниров любительского футбола в Раменском.' },
-        { property: 'og:url', content: `${SITE_ORIGIN}/` },
+        { property: 'og:title', content: HOME_TITLE },
+        { property: 'og:description', content: HOME_DESCRIPTION },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'ru_RU' },
         { property: 'og:site_name', content: 'РФОИ — Раменское Футбол Открытые Игры' },
@@ -117,7 +115,7 @@ export default defineNuxtConfig({
             '@type': 'SportsOrganization',
             name: 'РФОИ — Раменское Футбол Открытые Игры',
             alternateName: 'РФОИ',
-            description: 'Онлайн-турниры РФОИ — live результаты матчей, таблица standings и архив турниров любительского футбола в Раменском.',
+            description: 'РФОИ организует открытые игры и турниры по любительскому футболу в Раменском Московской области.',
             url: SITE_ORIGIN,
             sport: 'Футбол',
             address: {

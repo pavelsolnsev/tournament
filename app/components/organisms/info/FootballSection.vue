@@ -1,8 +1,8 @@
 <template>
   <div class="space-y-4">
     <div class="space-y-2">
-      <h2 class="text-xl font-bold leading-tight text-slate-950 dark:text-white sm:text-2xl">Любой желающий может сыграть</h2>
-      <p>Организуем матчи в Раменском — записывайся и играй.</p>
+      <h2 class="text-xl font-bold leading-tight text-slate-950 dark:text-white sm:text-2xl">Открытые игры РФОИ</h2>
+      <p>На поле «Профилакторий» может сыграть любой желающий. На «Красном Знамени» проходят рейтинговые игры и турниры. Площадку и время ближайшей встречи организатор указывает в анонсе.</p>
     </div>
 
     <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/70">
@@ -12,6 +12,7 @@
         <a href="https://vk.com/rmsfootball" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-600">Подписаться — РФОИ</a>
         <a href="https://vk.me/join/D/st103iIqXvHn2Y2tU1H1mHa2tomwwydbw=" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-emerald-600 px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950">Вступить в чат</a>
       </div>
+      <p>Есть вопрос перед первой игрой? <a :href="VK_ORGANIZER_URL" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline dark:text-emerald-300">Напиши организатору в ВКонтакте</a>.</p>
     </div>
 
     <div class="space-y-2">
@@ -73,6 +74,8 @@
 </template>
 
 <script setup lang="ts">
+import { VK_ORGANIZER_URL } from '~/utils/footballCommunity'
+
 const phoneCopied = ref(false)
 
 async function copyPhone() {

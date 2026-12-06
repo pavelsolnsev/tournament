@@ -37,11 +37,11 @@ definePageMeta({ layout: 'landing' })
 
 const pageTitle = 'Таблица команд РФОИ'
 const description = 'Трофеи, турниры, очки и статистика команд футбольных турниров РФОИ в Раменском.'
-useSeoMeta({ title: pageTitle, ogTitle: pageTitle, description, ogDescription: description })
 
 const route = useRoute()
 const { adminRole } = useAdminAuth()
 const { season, archive, archiveStatus, refreshArchive } = useRankingSeason()
+usePublicPageSeo(pageTitle, description, () => season.value ? `/teams?season=${season.value}` : '/teams')
 const canManage = computed(() => !season.value && adminRole.value === 'full')
 const current = useTeamDirectory()
 const teams = computed(() => season.value ? archive.value?.teams ?? [] : current.data.value)

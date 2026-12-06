@@ -31,9 +31,9 @@ definePageMeta({ layout: 'landing' })
 
 const pageTitle = 'Таблица игроков РФОИ'
 const description = 'Рейтинг, матчи, голы, передачи и другая статистика игроков футбольных турниров РФОИ в Раменском.'
-useSeoMeta({ title: pageTitle, ogTitle: pageTitle, description, ogDescription: description })
-
 const { season, archive, archiveStatus, refreshArchive } = useRankingSeason()
+usePublicPageSeo(pageTitle, description, () => season.value ? `/players?season=${season.value}` : '/players')
+
 const current = useLazyFetch<Player[]>('/api/players', { immediate: !season.value })
 const players = computed(() => (season.value ? archive.value?.players : current.data.value) ?? [])
 const status = computed(() => season.value ? archiveStatus.value : current.status.value)

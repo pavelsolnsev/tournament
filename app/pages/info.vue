@@ -1,7 +1,7 @@
 <template>
     <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6" aria-labelledby="info-title">
       <MoleculesSiteBreadcrumbs :current-label="activeTopic.id === defaultTopic.id ? undefined : activeTopic.label" class="mb-5" />
-      <h1 id="info-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Информация</h1>
+      <h1 id="info-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">{{ activeTopic.heading }}</h1>
 
       <nav aria-label="Темы справки" class="mb-4">
         <ul class="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950 sm:grid-cols-4">
@@ -33,17 +33,17 @@
 definePageMeta({ layout: 'landing' })
 
 const topics = [
-  { id: 'football', label: 'Футбол для всех' },
-  { id: 'tournament', label: 'Турнир' },
-  { id: 'rating', label: 'Рейтинг' },
-  { id: 'mvp', label: 'MVP' },
+  { id: 'football', label: 'Футбол для всех', heading: 'Где поиграть в футбол в Раменском', description: 'Площадки «Профилакторий» и «Красное Знамя» в Раменском. Адреса, форматы матчей, стоимость участия и запись на ближайшую игру через чат РФОИ во ВКонтакте.' },
+  { id: 'tournament', label: 'Турнир', heading: 'Как заявить команду на турнир в Раменском', description: 'Как капитану записать команду на футбольный турнир РФОИ, где искать анонсы и как проходят матчи.' },
+  { id: 'rating', label: 'Рейтинг', heading: 'Как считается рейтинг игроков РФОИ', description: 'Правила расчёта личного рейтинга футболистов РФОИ. Узнай, как результат матча, бонусы и штрафы влияют на место в таблице.' },
+  { id: 'mvp', label: 'MVP', heading: 'Как выбирают лучших игроков РФОИ', description: 'Критерии выбора MVP турнира и лучших игроков команд по итогам футбольных матчей в Раменском.' },
 ] as const
 
 const defaultTopic = topics[0]
 const route = useRoute()
 const activeTopic = computed(() => topics.find(topic => topic.id === route.query.tab) ?? defaultTopic)
 
-const title = 'Информация — РФОИ Раменское'
-const description = 'Как записаться на игру, где проходят матчи, как считается рейтинг и MVP в РФОИ — Раменское Футбол | Открытые Игры.'
-useSeoMeta({ title, ogTitle: title, description, ogDescription: description })
+const title = computed(() => activeTopic.value.id === 'football' ? `${activeTopic.value.heading} — запись на игры РФОИ` : activeTopic.value.heading)
+const description = computed(() => activeTopic.value.description)
+usePublicPageSeo(title, description, () => activeTopic.value.id === defaultTopic.id ? '/info' : `/info?tab=${activeTopic.value.id}`)
 </script>

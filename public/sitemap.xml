@@ -6,6 +6,12 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://rfoi.ru/info</loc>
+  </url>
+  <url>
+    <loc>https://rfoi.ru/players</loc>
+  </url>
+  <url>
     <loc>https://rfoi.ru/tournaments</loc>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
