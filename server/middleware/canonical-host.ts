@@ -1,10 +1,19 @@
-// Nitro server middleware: keep a single canonical host in dev.
-// Reason: cookies are host-bound. Switching between 127.0.0.1 and localhost
-// makes `admin_session` appear "lost" after refresh, so SSR falls back to viewer mode.
-export default defineEventHandler((event) => {
-  if (process.env.NODE_ENV === 'production') return
+import { SITE_ORIGIN } from '../../app/utils/siteOrigin'
 
+const legacyTournamentHost = 'tournament.pavelsolntsev.ru'
+const publicPagePath = /^\/(?:info|players|teams|partners|tournaments(?:\/[^/]+)?)?\/?$/i
+
+export default defineEventHandler((event) => {
   const host = event.node.req.headers.host ?? ''
+
+  if (process.env.NODE_ENV === 'production') {
+    const hostname = host.toLowerCase().split(':')[0]
+    if (hostname !== legacyTournamentHost || (event.method !== 'GET' && event.method !== 'HEAD')) return
+
+    const { pathname, search } = getRequestURL(event)
+    if (publicPagePath.test(pathname)) return sendRedirect(event, `${SITE_ORIGIN}${pathname}${search}`, 301)
+    return
+  }
 
   // Redirect 127.0.0.1 → localhost (keep port).
   if (host.startsWith('127.0.0.1')) {
