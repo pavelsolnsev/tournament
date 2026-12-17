@@ -6,9 +6,8 @@ import type { SavedTournamentContext } from '~/composables/useTournamentWizard'
 // Debounce-задержка: не сохраняем после каждой клавиши — ждём паузы в 800мс.
 const SAVE_DEBOUNCE_MS = 800
 
-// Поллинг запускается только после того как турнир запущен (state не null и не finished).
-// До нажатия кнопки «Переход к турниру» поллинга нет — зритель сам обновил страницу и увидел данные.
 const STATE_REFETCH_ACTIVE_MS = 15_000
+const VIEWER_IDLE_REFETCH_MS = 60_000
 
 // Судья и админ ведут один матч с разных устройств — им нужен более частый обмен,
 // а между матчами хватает медленного фона, чтобы поймать «матч завершён» с другого устройства.
@@ -59,7 +58,7 @@ export function useTournamentState(): TournamentStateSyncApi {
     // Чистим старый таймер — не запускаем двойной поллинг.
     stopPoll()
     pollTimer = setInterval(() => {
-      void refresh()
+      void refresh({ dedupe: 'defer' })
     }, interval)
   }
 
@@ -100,6 +99,10 @@ export function useTournamentState(): TournamentStateSyncApi {
       startPoll(isAdmin() ? ADMIN_LIVE_REFETCH_MS : STATE_REFETCH_ACTIVE_MS)
       return
     }
+    if (!isAdmin() && route.path === '/') {
+      startPoll(tournamentIsActive() ? STATE_REFETCH_ACTIVE_MS : VIEWER_IDLE_REFETCH_MS)
+      return
+    }
     // Матч не идёт: у админа и судьи держим редкий фон, но только пока турнир в работе.
     if (isAdmin() && tournamentIsActive()) {
       startPoll(ADMIN_IDLE_REFETCH_MS)
@@ -122,10 +125,13 @@ export function useTournamentState(): TournamentStateSyncApi {
     onMounted(() => {
       // immediate: true — запускаем поллинг сразу при монтировании с нужным интервалом.
       watch(
-        () => [serverState.value?.matchStatus ?? null, tournamentIsActive()] as const,
+        [() => route.path, () => serverState.value?.matchStatus, tournamentIsActive],
         () => syncPoll(),
         { immediate: true },
       )
+      watch(() => route.path, path => {
+        if (path === '/' && isTabVisible() && !isAdmin()) void refresh({ dedupe: 'defer' })
+      })
       // Ушли со вкладки — гасим таймер, вернулись — поднимаем обратно.
       document.addEventListener('visibilitychange', onVisibilityChange)
     })

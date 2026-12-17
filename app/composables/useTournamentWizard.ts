@@ -6,7 +6,7 @@ import type { TournamentStateSyncApi } from '~/composables/useTournamentState'
 import { useSyncAssignmentFromVkTeamLabels } from '~/composables/useSyncAssignmentFromVkTeamLabels'
 import { useSyncVkFromTournamentAssignment } from '~/composables/useSyncVkFromTournamentAssignment'
 import { useTournamentServerRosterPullWatch, withRosterSentMark } from '~/composables/useTournamentServerRosterPullWatch'
-import { dedupeTeamNamesPreservingOrder, normalizeTeamColorsMap, normalizeTeamName } from '~/utils/teamNames'
+import { dedupeTeamNamesPreservingOrder, normalizeTeamColorsMap, normalizeTeamName, resolveExistingTeamNameForLabel } from '~/utils/teamNames'
 import { isTemporaryTeamName } from '~/utils/teamDisplayName'
 import type { SavedStandingsSnapshot, SavedTournamentContext } from '~/composables/tournament-wizard/savedContextTypes'
 import { applyEmptyTournamentContextLocal, applyLoadedContext } from '~/composables/tournament-wizard/applyServerContext'
@@ -267,6 +267,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     stateRestored, isLoading, serverState, selectedIds,
     vkTeamLabelByPlayerId,
     vkTeamSlots,
+    vkTeamLimits,
     vkListTournament,
     assignmentByPlayerId: assignment.assignment,
     confirmedTeamNames: assignment.confirmedTeamNames,
@@ -403,6 +404,12 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     await saveTournamentStateNow(savedContext.value)
   }
 
+  async function renameVkTeamSlot(from: string, to: string) {
+    const directoryName = resolveExistingTeamNameForLabel(to, existingTeamNames.value) ?? undefined
+    await saveTournamentStateNow({ ...savedContext.value, __renameVkTeamSlot: { from, to, directoryName } })
+    reapplyFromServer()
+  }
+
   return {
     step,
     tournamentName,
@@ -432,6 +439,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     vkTrTournament,
     setPlayerVkTeam,
     addVkTeamSlot,
+    renameVkTeamSlot,
     removeVkTeamSlot,
     setVkTeamLimit,
     setVkListLimit,

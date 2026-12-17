@@ -4,7 +4,7 @@ import { requireVkBotToken } from '../../utils/vkBotAuth'
 import { readVkListClosePending } from '../../utils/vkListCloseRequest'
 import { readVkStartListPending } from '../../utils/vkStartListRequest'
 import { parseVkTeamLabelMap, parseVkTeamSlots, parseVkTeamLimits, parseVkListLimit } from '../../utils/tournamentPaidPlayers'
-import { readTournamentReserves, type TournamentReserve } from '../../../app/utils/tournamentReserves'
+import { readTournamentReserves, vkReserveRows } from '../../../app/utils/tournamentReserves'
 
 const LINK_KEY = 'tournament_vk_link'
 const TOURNAMENT_KEY = 'tournament'
@@ -31,7 +31,7 @@ interface LinkJson {
 }
 
 interface ParsedTournament {
-  reserves: Pick<TournamentReserve, 'seats' | 'team'>[]
+  reserves: ReturnType<typeof vkReserveRows>
   reserveOrderRev: number
   selectedIds: number[]
   paidPlayerIds: number[]
@@ -75,7 +75,7 @@ function parseTournamentValue(value: string | undefined): ParsedTournament {
     const matchStatus: MatchStatus =
       ms === 'live' || ms === 'finished' || ms === 'upcoming' ? ms : 'upcoming'
     const vkMuted = st.vkMuted === true
-    const reserves = readTournamentReserves(st.vkReserves).map(({ seats, team }) => ({ seats, team }))
+    const reserves = vkReserveRows(readTournamentReserves(st.vkReserves))
     return {
       selectedIds,
       paidPlayerIds,

@@ -67,19 +67,19 @@
           </p>
         </div>
         <p v-if="vkTeamSlots.length" class="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-          Лимит игроков в команде — стрелками − / +. Сверх лимита игроки идут в очередь этой команды.
+          Нажмите на название, чтобы изменить его. Кнопки − и + задают лимит игроков. Остальные попадают в очередь команды.
         </p>
         <ul
           v-if="vkTeamSlots.length"
           class="flex flex-col gap-1.5"
         >
-          <li
+          <VkTeamSlotRow
             v-for="name in vkTeamSlots"
             :key="name"
-            class="flex min-w-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 dark:border-slate-600 dark:bg-slate-900/70"
+            :name="name"
+            :names="vkTeamSlots"
+            :rename="renameVkTeamSlot"
           >
-            <span class="min-w-0 flex-1 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{{ name }}</span>
-
             <!-- Кастомный степпер лимита: минус / значение / плюс -->
             <div
               class="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 dark:border-slate-600 dark:bg-slate-800/80"
@@ -124,7 +124,7 @@
             >
               <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
-          </li>
+          </VkTeamSlotRow>
         </ul>
         <div class="flex min-w-0 items-center gap-1.5">
           <input
@@ -261,6 +261,7 @@ import type { Player } from '~/types/tournament'
 import { filterReservePlayerRows, reservePlayerRows, reserveTeamKey, resolveReservesMessage, type TournamentReserve } from '~/utils/tournamentReserves'
 import { matchesPlayerSearch, usePlayerDisplay } from '~/composables/usePlayerDisplay'
 import TournamentQueuePanel from './TournamentQueuePanel.vue'
+import VkTeamSlotRow from '~/components/molecules/VkTeamSlotRow.vue'
 
 const sortByTeam = ref(false)
 const sortPaidFirst = ref(false)
@@ -287,6 +288,7 @@ const props = defineProps<{
   vkTeamLabelByPlayerId: Record<number, string>
   /** Имена команд с кнопок бота (s tr …). */
   vkTeamSlots: string[]
+  renameVkTeamSlot: (from: string, to: string) => Promise<void>
   /** Лимиты команд (ключ — нормализованное имя в нижнем регистре). */
   vkTeamLimits: Record<string, number>
   /** Общий лимит списка (без команд); undefined = без лимита. */

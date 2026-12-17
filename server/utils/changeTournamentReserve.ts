@@ -31,18 +31,22 @@ export function changeTournamentReserve(state: Record<string, unknown>, body: Re
     if (seats > capacity - used - reserveSeats(reserves, team)) {
       throw reserveError('В списке нет столько свободных мест. Проверьте лимит и очередь.', 409)
     }
-    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 120) : ''
+    const note = typeof body.note === 'string' ? body.note.replace(/\s+/g, ' ').trim().slice(0, 120) : ''
     return {
       ...state, selectedIds: orderedIds, vkListLimit: team ? state.vkListLimit : listLimit,
-      vkReserves: [...reserves, { id: newId, seats, team, note }],
+      vkReserves: [...reserves, { id: newId, seats, team, note, showNameInVk: body.showNameInVk === true }],
     }
   }
 
-  if (body.action !== 'release' && body.action !== 'claim') throw reserveError('Выберите действие с резервом.')
+  if (body.action !== 'release' && body.action !== 'claim' && body.action !== 'publishName') throw reserveError('Выберите действие с резервом.')
   const reserve = reserves.find(item => item.id === body.id)
   if (!reserve) throw reserveError('Этот резерв уже снят или заполнен. Обновите список.', 409)
   if (body.expectedSeats !== undefined && body.expectedSeats !== reserve.seats) {
     throw reserveError('Количество мест в резерве изменилось. Обновите список.', 409)
+  }
+  if (body.action === 'publishName') {
+    if (!reserve.note.trim() || reserve.note.trim() !== body.name) throw reserveError('Имя изменилось. Обновите список.', 409)
+    return { ...state, vkReserves: reserves.map(item => item.id === reserve.id ? { ...item, showNameInVk: true } : item) }
   }
   const remaining = reserves.flatMap(item => item.id !== reserve.id ? [item] : item.seats > 1 ? [{ ...item, seats: item.seats - 1 }] : [])
   if (body.action === 'release') return { ...state, vkReserves: remaining }

@@ -1,5 +1,6 @@
 import { queryWithRetry } from '../../utils/db'
 import { invalidateTeamPlayerMatches } from '../../utils/teamPlayerMatches'
+import { invalidateTournamentRecords } from '../../utils/readTournamentRecords'
 
 // Удаляет запись турнира из архива по его UUID.
 // Доступно только администратору — проверяем cookie admin_session.
@@ -30,6 +31,7 @@ export default defineEventHandler(async (event) => {
     }
 
     invalidateTeamPlayerMatches()
+    invalidateTournamentRecords()
     return { ok: true }
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'statusCode' in err) throw err

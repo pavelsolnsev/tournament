@@ -8,6 +8,7 @@ import {
   teamColorsFromSavedContext,
   vkListTournamentFromSavedContext,
   vkTeamLabelMapFromSavedContext,
+  vkTeamLimitsFromSavedContext,
   vkTeamSlotsFromSavedContext,
 } from '~/composables/tournament-wizard/applyServerContext'
 
@@ -19,6 +20,7 @@ export function useTournamentServerRosterPullWatch(opts: {
   selectedIds: Ref<Set<number>>
   vkTeamLabelByPlayerId: Ref<Record<number, string>>
   vkTeamSlots: Ref<string[]>
+  vkTeamLimits: Ref<Record<string, number>>
   vkListTournament: Ref<boolean>
   assignmentByPlayerId: Ref<Record<number, string>>
   confirmedTeamNames: Ref<Set<string>>
@@ -109,6 +111,9 @@ export function useTournamentServerRosterPullWatch(opts: {
         opts.selectedIds.value = new Set((ctx.selectedIds ?? []).filter((id) => Number.isFinite(id)))
         opts.vkListTournament.value = serverVkList
         opts.vkTeamLabelByPlayerId.value = serverLabels
+        if (serverSlots.join('\x1e') !== opts.vkTeamSlots.value.join('\x1e')) {
+          opts.vkTeamLimits.value = vkTeamLimitsFromSavedContext(ctx)
+        }
         opts.vkTeamSlots.value = serverSlots
         opts.assignmentByPlayerId.value = serverAssignment
         opts.confirmedTeamNames.value = new Set(serverConfirmed)

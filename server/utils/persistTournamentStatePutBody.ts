@@ -18,6 +18,7 @@ import { pruneAssignmentToSelected } from './tournamentPlayerRemoval'
 import { writeTournamentStateCas } from './tournamentStateCas'
 import { readTournamentReserves } from '../../app/utils/tournamentReserves'
 import { reserveFitsTeamSlots, throwUnresolvedReserves } from './tournamentReservePolicy'
+import { renameVkTeamSlot } from './renameVkTeamSlot'
 
 function tournamentMetaPresent(s: Record<string, unknown>): boolean {
   return (
@@ -176,9 +177,13 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
   mergeStandingsHistoryIntoNextState(prevJson, state)
   mergeLiveCurrentMatchStatsIntoNextState(prevJson, state)
 
-  const slots = parseVkTeamSlots(state.vkTeamSlots)
-  if (reserves.some(reserve => !reserveFitsTeamSlots(reserve, slots))) throwUnresolvedReserves()
   state.vkReserves = reserves
+  if (state.__renameVkTeamSlot !== undefined) {
+    renameVkTeamSlot(state, state.__renameVkTeamSlot)
+    delete state.__renameVkTeamSlot
+  }
+  const slots = parseVkTeamSlots(state.vkTeamSlots)
+  if (readTournamentReserves(state.vkReserves).some(reserve => !reserveFitsTeamSlots(reserve, slots))) throwUnresolvedReserves()
   state.vkReserveOrderRev = fullResetAuthorized ? undefined : prevJson.vkReserveOrderRev
   state.vkListDefaultLimit = fullResetAuthorized ? undefined : parseVkListLimit(prevJson.vkListDefaultLimit)
   return state

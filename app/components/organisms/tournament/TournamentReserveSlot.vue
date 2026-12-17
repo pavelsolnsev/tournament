@@ -53,6 +53,16 @@
             </button>
           </header>
           <div class="min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 pb-4">
+            <div v-if="reserve.privateName" class="space-y-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-400/10 dark:text-amber-100">
+              <p>Имя видит только администратор. В ВК оно появится у каждого места этого резерва ({{ reserve.seats }}).</p>
+              <AtomsPrimaryButton
+                size="md"
+                :disabled="busy"
+                @click="perform({ action: 'publishName', id: reserve.reserveId, expectedSeats: reserve.seats, name: reserve.label })"
+              >
+                Показать имя в ВК
+              </AtomsPrimaryButton>
+            </div>
             <form class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/70" @submit.prevent="claim">
               <div class="space-y-2">
                 <label :for="searchId" class="block text-sm font-semibold text-slate-900 dark:text-slate-100">Поиск игрока</label>

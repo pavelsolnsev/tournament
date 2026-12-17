@@ -11,6 +11,7 @@ function setup(initialIds: number[], rosterRev: number) {
     selectedIds: ref(new Set(initialIds)),
     vkTeamLabelByPlayerId: ref<Record<number, string>>({}),
     vkTeamSlots: ref<string[]>([]),
+    vkTeamLimits: ref<Record<string, number>>({}),
     vkListTournament: ref(false),
     assignmentByPlayerId: ref<Record<number, string>>({}),
     confirmedTeamNames: ref(new Set<string>()),
@@ -28,6 +29,20 @@ function setup(initialIds: number[], rosterRev: number) {
 }
 
 describe('useTournamentServerRosterPullWatch: вкладка не залипает после сохранения', () => {
+  it('во второй вкладке лимит переезжает вместе с названием команды', async () => {
+    const { server, local } = setup([1], 1)
+    for (const name of ['Красные', 'Восток']) {
+      server.value = {
+        selectedIds: [1], vkListTournament: true, vkTeamSlots: [name],
+        vkTeamLimits: { [name.toLowerCase()]: 5 }, vkTeamLabelByPlayerId: { 1: name },
+      } as unknown as SavedTournamentContext
+      await nextTick()
+      expect(local.vkTeamSlots.value).toEqual([name])
+      expect(local.vkTeamLimits.value).toEqual({ [name.toLowerCase()]: 5 })
+      expect(local.vkTeamLabelByPlayerId.value[1]).toBe(name)
+    }
+  })
+
   it('после принятого сохранения забирает состав сервера с игроком, записавшимся из ВК', async () => {
     const { server, local, markRosterSent } = setup([1, 2], 5)
 

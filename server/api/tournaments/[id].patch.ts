@@ -1,4 +1,5 @@
 import { queryWithRetry } from '../../utils/db'
+import { invalidateTournamentRecords } from '../../utils/readTournamentRecords'
 
 // Обновление даты турнира в архиве — только для администратора (cookie).
 export default defineEventHandler(async (event) => {
@@ -36,6 +37,7 @@ export default defineEventHandler(async (event) => {
     if (affected === 0) {
       throw createError({ statusCode: 404, statusMessage: 'Tournament not found' })
     }
+    invalidateTournamentRecords()
     return { ok: true, tournament_date: raw }
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'statusCode' in err) throw err

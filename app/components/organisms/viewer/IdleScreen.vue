@@ -51,6 +51,7 @@
           <OrganismsViewerTopTeamsCard :teams="teams" />
         </div>
       </div>
+      <OrganismsViewerTournamentRecords :players="players" />
     </div>
   </div>
 </template>

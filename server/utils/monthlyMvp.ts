@@ -2,7 +2,7 @@ import type { MonthlyMvp, MonthlyMvpPlayer } from '../../app/types/monthlyMvp'
 import type { Player } from '../../app/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '../../app/composables/tournament-standings/types'
 import { displayPlayerLabelWithoutRating } from '../../app/composables/usePlayerDisplay'
-import { mergeFinishedMatchIntoAggregate } from '../../app/composables/tournament-standings/aggregateTournamentPlayerStats'
+import { actionCount, readTournamentStats } from './archivePlayerStats'
 import { mvpActionPoints } from '../../app/composables/tournament-standings/mvp'
 import { round1 } from '../../app/composables/tournament-standings/ratingCalc'
 
@@ -34,20 +34,6 @@ type MonthlyTournament = {
 }
 
 type MonthlyMvpCandidate = MonthlyMvpPlayer & { rating: number | null }
-
-function readTournamentStats(snapshot: MonthlyMvpSnapshot | null): Record<number, PlayerMatchStats> {
-  const aggregate = snapshot?.aggregatePlayerStats
-  if (aggregate && Object.keys(aggregate).length) return aggregate
-  const matches = snapshot?.playedMatchesList
-  if (!Array.isArray(matches)) return {}
-  return matches.reduce<Record<number, PlayerMatchStats>>((stats, match) =>
-    mergeFinishedMatchIntoAggregate(stats, match.homeStats ?? {}, match.awayStats ?? {}), {})
-}
-
-function actionCount(value: unknown): number {
-  const number = Number(value)
-  return Number.isFinite(number) && number > 0 ? number : 0
-}
 
 function ratingAfterTournament(player: Player, snapshot: MonthlyMvpSnapshot | null): number | null {
   const rating = Number(player.rating)

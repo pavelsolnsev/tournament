@@ -1,10 +1,35 @@
 import { describe, expect, it } from 'vitest'
 import { computeQueuedPlayerIds } from '../app/utils/tournamentQueue'
+import { filterReservePlayerRows, reservePlayerRows, vkReserveRows } from '../app/utils/tournamentReserves'
 import { changeTournamentReserve } from '../server/utils/changeTournamentReserve'
 
 const upcoming = { step: 0, matchStatus: 'upcoming', vkListLimit: 4, selectedIds: [1, 2] }
 
 describe('tournament reserves', () => {
+  it('отображает имя каждого места и передаёт его в ВК без служебных полей', () => {
+    const reserved = changeTournamentReserve(upcoming, {
+      action: 'add', seats: 2, team: '', note: '  Руслан  ', showNameInVk: true,
+    }, 'named')
+    const rows = reservePlayerRows([...reserved.vkReserves, { id: 'empty', seats: 1, team: '', note: '  ' }])
+    expect(rows.map(row => row.label)).toEqual(['Руслан', 'Руслан', 'Резервный игрок 3'])
+    expect(filterReservePlayerRows(rows, 'русл').map(row => row.key)).toEqual(['named:0', 'named:1'])
+    expect(vkReserveRows(reserved.vkReserves)).toEqual([{ team: '', seats: 2, name: 'Руслан' }])
+    const released = changeTournamentReserve(reserved, { action: 'release', id: 'named' }, '')
+    expect(vkReserveRows(released.vkReserves)).toEqual([{ team: '', seats: 1, name: 'Руслан' }])
+  })
+
+  it('старую заметку показывает в админке и передаёт боту только после подтверждения', () => {
+    const vkReserves = [{ id: 'old', team: 'mixTeam', seats: 5, note: 'Руслан' }]
+    const state = { ...upcoming, vkReserves }
+    expect(reservePlayerRows(vkReserves)[0]).toMatchObject({ label: 'Руслан', team: 'mixTeam', privateName: true })
+    expect(vkReserveRows(vkReserves)).toEqual([{ team: 'mixTeam', seats: 5, name: '' }])
+    const action = { action: 'publishName', id: 'old', expectedSeats: 5, name: 'Руслан' }
+    expect(() => changeTournamentReserve(state, { ...action, name: 'Другой' }, '')).toThrow()
+    const published = changeTournamentReserve(state, action, '')
+    expect(vkReserveRows(published.vkReserves)).toEqual([{ team: 'mixTeam', seats: 5, name: 'Руслан' }])
+    expect(reservePlayerRows(published.vkReserves).every(row => !row.privateName)).toBe(true)
+  })
+
   it('holds seats and assigns a reserved player ahead of the existing queue', () => {
     const reserved = changeTournamentReserve(upcoming, { action: 'add', seats: 2, team: '', note: 'Гости' }, 'reserve')
     const state = { ...reserved, selectedIds: [1, 2, 3, 4] }

@@ -84,4 +84,5 @@ export type SavedTournamentContext = {
    * На сервере удаляется и в БД не попадает.
    */
   __vkTeamSlotsAuthoritative?: true
+  __renameVkTeamSlot?: { from: string; to: string; directoryName?: string }
 }

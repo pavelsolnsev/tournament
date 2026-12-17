@@ -1,4 +1,5 @@
 import { queryWithRetry } from '../../../utils/db'
+import { invalidateTournamentRecords } from '../../../utils/readTournamentRecords'
 import { parseArchiveRoster, removePlayerFromArchiveRoster } from '../../../utils/removePlayerFromArchiveRoster'
 
 // API: POST /api/tournaments/:id/remove-player — убирает игрока из состава архивного турнира.
@@ -44,6 +45,7 @@ export default defineEventHandler(async (event) => {
       [JSON.stringify(next.players), JSON.stringify(next.assignmentByPlayerId), id],
     )
 
+    invalidateTournamentRecords()
     return { ok: true, ...next }
   } catch (err: unknown) {
     if (err && typeof err === 'object' && 'statusCode' in err) throw err

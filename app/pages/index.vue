@@ -170,6 +170,7 @@
                   :vk-list-limit="wizard.vkListLimit.value"
                   :reserves="wizard.vkReserves.value"
                   :update-reserve="updateReserve"
+                  :rename-vk-team-slot="renameVkTeamSlot"
                   :queued-players="wizard.queuedPlayers.value"
                   @set-player-vk-team="(id, t) => wizard.setPlayerVkTeam(id, t)"
                   @add-vk-team-slot="(n) => wizard.addVkTeamSlot(n)"
@@ -341,6 +342,11 @@ const showAdminSiteSections = useAdminSiteSections()
 watchEffect(() => {
   showAdminSiteSections.value = adminClientShellReady.value && wizard.stateRestored.value && isSetupStep.value
 })
+
+async function renameVkTeamSlot(from: string, to: string) {
+  await wizard.renameVkTeamSlot(from, to)
+  broadcastAdminTournamentStateChanged()
+}
 
 let reserveUpdateBusy = false
 async function updateReserve(action: ReserveAction) {
@@ -589,8 +595,6 @@ function refreshViewerPlayers() {
   void refreshPlayers({ dedupe: 'defer' })
 }
 
-// Переход на шаг «Турнирная таблица» с немедленным обновлением state у зрителя.
-// Вызывается при клике на кнопку «Переход к турниру» — так зритель сразу видит актуальные команды и составы.
 async function goToStandings() {
   wizard.step.value = 2
   // Принудительно инвалидируем кэш state — следующий опрос зрителя вернёт свежие данные.

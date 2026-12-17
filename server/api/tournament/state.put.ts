@@ -20,6 +20,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const state = body.state as Record<string, unknown>
+  if (state?.__renameVkTeamSlot !== undefined && session !== 'full') {
+    throw createError({ statusCode: 403 })
+  }
   await persistTournamentStatePutBody(state)
 
   return { ok: true }

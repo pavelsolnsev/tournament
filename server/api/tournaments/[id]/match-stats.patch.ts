@@ -3,6 +3,7 @@ import type { TournamentArchiveSnapshot } from '../../../../app/types/tournament
 import { getPool } from '../../../utils/db'
 import { parseArchiveRoster } from '../../../utils/removePlayerFromArchiveRoster'
 import { invalidateTeamPlayerMatches } from '../../../utils/teamPlayerMatches'
+import { invalidateTournamentRecords } from '../../../utils/readTournamentRecords'
 import { updateArchivedMatchStats } from '../../../utils/updateArchivedMatchStats'
 
 export default defineEventHandler(async event => {
@@ -25,6 +26,7 @@ export default defineEventHandler(async event => {
     await conn.execute('UPDATE tournament_archives SET snapshot = ? WHERE id = ?', [JSON.stringify(next), id])
     await conn.commit()
     invalidateTeamPlayerMatches()
+    invalidateTournamentRecords()
     return { snapshot: next }
   } catch (error) {
     await conn.rollback()

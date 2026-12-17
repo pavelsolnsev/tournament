@@ -2,7 +2,7 @@
   <div class="flex min-w-0 flex-1 flex-col">
     <main class="flex w-full min-w-0 flex-1 flex-col print:pt-6">
       <OrganismsViewerTournamentViewerHeader
-        v-if="hasViewerData"
+        v-if="showTournament"
         :tournament-name="tournamentName"
         :match-status="matchStatus"
         :live-home-team="liveHomeTeam"
@@ -24,7 +24,7 @@
       </OrganismsViewerTournamentViewerHeader>
 
       <OrganismsViewerIdleScreen
-        v-if="!hasViewerData"
+        v-if="!showTournament"
         :players="props.players"
         @refresh-players="emit('refreshPlayers')"
       >
@@ -35,7 +35,7 @@
 
       <div v-else class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col overflow-hidden px-4 py-5 print:max-w-none print:px-4 sm:px-6 sm:py-8">
         <div
-          v-if="matchStatus === 'finished' && tournamentSummary"
+          v-if="tournamentSummary"
           class="flex flex-col gap-3"
         >
           <div
@@ -75,7 +75,7 @@
         </div>
 
         <OrganismsTournamentStepStandings
-          v-else
+          v-else-if="matchStatus === 'live'"
           :key="snapshotKey"
           :tournament-name="tournamentName"
           :tournament-date="tournamentDate"
@@ -154,7 +154,7 @@ const matchStatus = computed<MatchStatus>(
 
 const tournamentSummary = computed(() => {
   const snap = initialSnapshot.value;
-  if (!snap || snap.playedMatchesList.length === 0) return null;
+  if (matchStatus.value !== "finished" || !snap?.playedMatchesList?.length) return null;
   return useTournamentSummary({
     players: props.players,
     assignmentByPlayerId: assignmentByPlayerId.value,
@@ -218,10 +218,11 @@ const snapshotKey = computed(() => {
   return `${teamKey}:${matchCount}`;
 });
 
-const hasViewerData = computed(
-  () => teams.value.length > 0 || initialSnapshot.value !== null,
+const showTournament = computed(
+  () => tournamentSummary.value !== null ||
+    (matchStatus.value === "live" && (teams.value.length > 0 || initialSnapshot.value !== null)),
 );
-watch(hasViewerData, (hasTournament) => {
+watch(showTournament, (hasTournament) => {
   if (!hasTournament) emit("refreshPlayers");
 });
 

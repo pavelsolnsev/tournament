@@ -52,6 +52,7 @@
         :vk-tr-tournament="vkTrTournament"
         :vk-team-label-by-player-id="vkTeamLabelByPlayerId"
         :vk-team-slots="vkTeamSlots"
+        :rename-vk-team-slot="renameVkTeamSlot"
         :vk-team-limits="vkTeamLimits"
         :vk-list-limit="vkListLimit"
         :reserves="reserves"
@@ -104,6 +105,7 @@ const props = defineProps<{
   /** Подписи команд из чата ВК (кнопки), по id игрока. */
   vkTeamLabelByPlayerId: Record<number, string>
   vkTeamSlots: string[]
+  renameVkTeamSlot: (from: string, to: string) => Promise<void>
   /** Лимиты команд (ключ — нормализованное имя в нижнем регистре). */
   vkTeamLimits: Record<string, number>
   /** Общий лимит списка (без команд); undefined = без лимита. */

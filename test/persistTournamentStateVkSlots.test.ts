@@ -82,6 +82,80 @@ describe('persistTournamentStatePutBody — настройки списка ВК
     mockDb(prevStateFreshVkTrList())
   })
 
+  it('переименовывает команду вместе с составом, очередью, лимитом и резервом', async () => {
+    const reserve = { id: 'r', seats: 1, team: 'Красные', note: 'Гости' }
+    mockDb({
+      ...prevStateFreshVkTrList(), rosterRev: 3, selectedIds: [3, 2, 1], paidPlayerIds: [3],
+      vkTeamLabelByPlayerId: { 3: 'Красные', 2: 'Синие', 1: 'красные' },
+      assignmentByPlayerId: { 3: 'Красные', 2: 'Синие' },
+      confirmedTeamNames: ['Красные', 'Синие'], teamColors: { Красные: 0, Синие: 1 },
+      vkTeamLimits: { красные: 2, синие: 5 }, vkReserves: [reserve],
+    })
+    await persistTournamentStatePutBody(putBodyFromWizard({
+      rosterRev: 2, selectedIds: [3, 2], __renameVkTeamSlot: { from: 'Красные', to: '  ФК   Восток ' },
+    }))
+    expect(savedJson).toMatchObject({
+      rosterRev: 4, selectedIds: [3, 2, 1], paidPlayerIds: [3],
+      vkTeamSlots: ['ФК Восток', 'Синие'],
+      vkTeamLabelByPlayerId: { 3: 'ФК Восток', 2: 'Синие', 1: 'ФК Восток' },
+      assignmentByPlayerId: { 3: 'ФК Восток', 2: 'Синие' },
+      confirmedTeamNames: ['ФК Восток', 'Синие'],
+      vkReserves: [{ ...reserve, team: 'ФК Восток' }],
+    })
+    expect(savedJson?.teamColors).toEqual({ 'ФК Восток': 0, Синие: 1 })
+    expect(savedJson?.vkTeamLimits).toEqual({ 'фк восток': 2, синие: 5 })
+    expect(savedJson?.__renameVkTeamSlot).toBeUndefined()
+  })
+
+  it('разрешает смену регистра у пустой команды', async () => {
+    await persistTournamentStatePutBody(putBodyFromWizard({
+      __renameVkTeamSlot: { from: 'Синие', to: 'СИНИЕ' },
+    }))
+    expect(savedJson?.vkTeamSlots).toEqual(['Красные', 'СИНИЕ'])
+  })
+
+  it('при конкурентной записи из ВК повторяет переименование с учётом нового игрока', async () => {
+    const initial = prevStateFreshVkTrList()
+    const afterJoin = { ...initial, selectedIds: [9], vkTeamLabelByPlayerId: { 9: 'Красные' }, rosterRev: 1 }
+    queryMock.mockResolvedValueOnce([{ value: JSON.stringify(initial) }])
+      .mockResolvedValueOnce({ affectedRows: 0 })
+      .mockResolvedValueOnce([{ value: JSON.stringify(afterJoin) }])
+    await persistTournamentStatePutBody(putBodyFromWizard({
+      __renameVkTeamSlot: { from: 'Красные', to: 'Восток' },
+    }))
+    expect(savedJson?.vkTeamLabelByPlayerId).toEqual({ 9: 'Восток' })
+    expect(savedJson?.selectedIds).toEqual([9])
+    expect(savedJson?.rosterRev).toBe(2)
+  })
+
+  it.each([
+    ['Красные', '   ', 400], ['Красные', 'я'.repeat(41), 400],
+    ['Красные', ' сИние ', 409], ['Удалённая', 'Новая', 409],
+  ])('отклоняет переименование «%s» в «%s»', async (from, to, statusCode) => {
+    const body = putBodyFromWizard({ __renameVkTeamSlot: { from, to } })
+    await expect(persistTournamentStatePutBody(body)).rejects.toMatchObject({ statusCode })
+    expect(savedJson).toBeNull()
+  })
+
+  it('сохраняет результаты текущего турнира под именем из справочника', async () => {
+    await persistTournamentStatePutBody(putBodyFromWizard({
+      __renameVkTeamSlot: { from: 'Красные', to: 'рфои', directoryName: 'РФОИ' },
+      standingsSnapshot: {
+        standingsRows: [{ teamName: 'Красные', wins: 1 }],
+        playedMatchesList: [{ homeTeam: 'Красные', awayTeam: 'Синие', homeGoals: 2 }],
+        currentAwayTeam: 'Красные', teamGamesCount: { Красные: 1 },
+        matchHistory: { Красные: { Синие: 1 }, Синие: { Красные: 1 } },
+      },
+    }))
+    expect(savedJson?.vkTeamSlots).toEqual(['рфои', 'Синие'])
+    expect(savedJson?.standingsSnapshot).toMatchObject({
+      standingsRows: [{ teamName: 'РФОИ', wins: 1 }],
+      playedMatchesList: [{ homeTeam: 'РФОИ', awayTeam: 'Синие', homeGoals: 2 }],
+      currentAwayTeam: 'РФОИ', teamGamesCount: { РФОИ: 1 },
+      matchHistory: { РФОИ: { Синие: 1 }, Синие: { РФОИ: 1 } }, historyRev: 2,
+    })
+  })
+
   it('смена лимита команды при пустом составе не сбрасывает турнирный список ВК', async () => {
     await persistTournamentStatePutBody(putBodyFromWizard({ vkTeamLimits: { красные: 6 } }))
 

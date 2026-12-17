@@ -16,7 +16,7 @@
       </svg>
     </summary>
     <form class="space-y-4 border-t border-slate-200 p-3 dark:border-slate-700 sm:p-4" @submit.prevent="addReserve">
-      <div class="reserve-fields grid min-w-0 gap-3" :class="{ 'reserve-fields--with-team': teamSlots.length }">
+      <div class="reserve-fields grid min-w-0 items-start gap-3" :class="{ 'reserve-fields--with-team': teamSlots.length }">
         <div class="grid min-w-0 gap-1">
           <label :for="seatsId" :class="labelClass">Количество мест</label>
           <div class="flex w-fit items-center rounded-xl border border-slate-300 bg-white focus-within:border-brand-500 dark:border-slate-600 dark:bg-slate-800/80 dark:focus-within:border-brand-400">
@@ -48,8 +48,9 @@
           />
         </div>
         <label class="reserve-note grid min-w-0 gap-1" :class="labelClass">
-          <span>Заметка для админа</span>
-          <input v-model.trim="note" type="text" maxlength="120" placeholder="Например, для Саши" :class="fieldClass" :disabled="busy">
+          <span>Имя в списке ВК</span>
+          <input v-model.trim="note" type="text" maxlength="120" placeholder="Например, Руслан" :class="fieldClass" :disabled="busy">
+          <span v-if="Number(seats) > 1 && note" class="font-normal">Имя появится у каждого места в этом резерве.</span>
         </label>
       </div>
       <p v-if="error" role="alert" class="rounded-lg bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300">{{ error }}</p>
@@ -95,7 +96,7 @@ async function addReserve() {
   busy.value = true
   error.value = ''
   try {
-    await props.updateReserve({ action: 'add', seats: Number(seats.value), team: props.teamSlots.length ? team.value : '', note: note.value })
+    await props.updateReserve({ action: 'add', seats: Number(seats.value), team: props.teamSlots.length ? team.value : '', note: note.value, showNameInVk: true })
     seats.value = 1
     note.value = ''
   } catch (err) {
