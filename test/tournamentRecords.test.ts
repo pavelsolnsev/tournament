@@ -11,7 +11,7 @@ function stats(goals: number, assists: number, saves: number) {
 }
 
 function row(teamName: string, wins: number, goalsFor: number, goalsAgainst: number) {
-  return { teamName, wins, goalsFor, goalsAgainst, goalDiff: 0, draws: 1, losses: 2, played: wins + 3, place: 1, points: 3 * wins + 1 }
+  return { teamName, wins, goalsFor, goalsAgainst, goalDiff: goalsFor - goalsAgainst, draws: 1, losses: 2, played: wins + 3, place: 1, points: 3 * wins + 1 }
 }
 
 function tournament(id: string, snapshot: RecordTournament['snapshot']): RecordTournament {
@@ -28,6 +28,50 @@ describe('Рекорды за один турнир', () => {
     expect(records.assists).toMatchObject([{ playerId: 1, assists: 9, tournamentId: 'B' }])
     expect(records.saves).toMatchObject([{ playerId: 2, saves: 12, tournamentId: 'B' }])
     expect(records.goalContributions).toMatchObject([{ playerId: 2, name: 'Петя', goalContributions: 12, tournamentId: 'A' }])
+  })
+
+  it('из трёх игроков с восемью передачами выбирает лучшего по итоговому рейтингу даже при худшем месте команды', () => {
+    const event = tournament('A', {
+      aggregatePlayerStats: { 1: stats(4, 8, 1), 2: stats(4, 8, 1), 3: stats(4, 8, 1) },
+      playerRatingDeltas: { 1: 6, 2: 0, 3: 0 },
+      tournamentRatingDeltas: { 1: -1, 2: 2.1, 3: 1 },
+      standingsRows: [row('Север', 5, 15, 4), { ...row('Юг', 3, 12, 8), place: 2 }],
+    })
+    event.players = [
+      { ...players[0]!, rating: 142 },
+      { ...players[1]!, rating: 140 },
+      { id: 3, name: 'Олег', username: null, rating: 141 },
+    ]
+    event.assignmentByPlayerId = { 1: 'Север', 2: 'Юг', 3: 'Север' }
+    const records = computeTournamentRecords([event])
+    expect(records.assists).toMatchObject([{ playerId: 2, assists: 8 }])
+    expect(records.goals).toMatchObject([{ playerId: 2 }])
+    expect(records.saves).toMatchObject([{ playerId: 2 }])
+    expect(records.goalContributions).toMatchObject([{ playerId: 2 }])
+  })
+
+  it('при равенстве рейтингов сравнивает место, очки, разницу и забитые команды до личных действий', () => {
+    const makeEvent = (id: string, team: ReturnType<typeof row>, goals = 0) => ({
+      ...tournament(id, { standingsRows: [team], aggregatePlayerStats: { 1: stats(goals, 8, 0) } }),
+      assignmentByPlayerId: { 1: ' ЮГ ' },
+    })
+    const events = [
+      makeEvent('second', { ...row('Юг', 8, 21, 2), place: 2 }, 5),
+      makeEvent('points', row('Юг', 5, 20, 3), 4),
+      makeEvent('diff', row('Юг', 6, 19, 9), 3),
+      makeEvent('scored', row('Юг', 6, 15, 4), 2),
+      makeEvent('winner', row('Юг', 6, 16, 5), 1),
+      makeEvent('actions', row('Юг', 6, 16, 5)),
+    ]
+    for (const order of [events, [...events].reverse()]) {
+      expect(computeTournamentRecords(order).assists).toMatchObject([{ tournamentId: 'winner' }])
+    }
+  })
+
+  it('при полном равенстве оставляет разных игроков и показывает повторный рекорд одного игрока один раз', () => {
+    const snapshot = { aggregatePlayerStats: { 1: stats(1, 8, 3), 2: stats(1, 8, 3) } }
+    const records = computeTournamentRecords([tournament('new', snapshot), tournament('old', snapshot)])
+    expect(records.assists).toMatchObject([{ playerId: 1, tournamentId: 'new' }, { playerId: 2, tournamentId: 'new' }])
   })
 
   it('сначала сравнивает победы, затем забитые минус пропущенные, оставляя все полные совпадения', () => {
@@ -84,6 +128,18 @@ describe('Чтение рекордов из архива', () => {
     expect(queryWithRetry).toHaveBeenCalledTimes(1)
     invalidateTournamentRecords()
     expect((await readTournamentRecords()).goals).toEqual([])
+  })
+
+  it('учитывает составы и оба формата изменения рейтинга из архива', async () => {
+    vi.mocked(queryWithRetry).mockResolvedValueOnce([{
+      id: 'A', tournament_date: '2026-01-01',
+      players: [{ ...players[0]!, rating: 120 }, { ...players[1]!, rating: 119 }],
+      teams: JSON.stringify({ 1: 'Юг', 2: 'Север' }),
+      stats: { 1: stats(0, 8, 0), 2: stats(0, 8, 0) },
+      tournament_deltas: JSON.stringify({ 1: 1 }), match_deltas: { 1: 3, 2: 2 },
+      standings: [row('Север', 4, 8, 5), { ...row('Юг', 3, 8, 5), place: 2 }],
+    }])
+    expect((await readTournamentRecords()).assists).toMatchObject([{ playerId: 2 }])
   })
 
   it('не кэширует ошибку соединения', async () => {

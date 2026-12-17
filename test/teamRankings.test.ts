@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamStanding } from '../app/types/tournament'
-import { findTeamTrophyLeader, rankTeamsByPoints } from '../app/utils/teamRankings'
+import { findTeamTrophyLeader, rankTeamsByTrophies } from '../app/utils/teamRankings'
 
 const teams: TeamStanding[] = [
   { id: 1, name: 'Восток', trophies: 3, points: 15, tournament_count: 6, wins: 6, draws: 2, losses: 4, goals_scored: 14, goals_conceded: 12, goal_difference: 2 },
@@ -9,9 +9,14 @@ const teams: TeamStanding[] = [
 ]
 
 describe('team rankings', () => {
-  it('сортирует по очкам и учитывает трофеи при равных очках', () => {
-    expect(rankTeamsByPoints(teams).map(team => team.id)).toEqual([3, 2, 1])
+  it('сортирует по трофеям и учитывает очки при равном числе трофеев', () => {
+    expect(rankTeamsByTrophies(teams).map(team => team.id)).toEqual([3, 1, 2])
     expect(teams.map(team => team.id)).toEqual([1, 2, 3])
+  })
+
+  it('располагает команды без трофеев по очкам, затем по разнице мячей', () => {
+    const withoutTrophies = teams.map(team => ({ ...team, trophies: 0 }))
+    expect(rankTeamsByTrophies(withoutTrophies).map(team => team.id)).toEqual([2, 3, 1])
   })
 
   it('считает лидера по трофеям и разрешает ничью по очкам', () => {

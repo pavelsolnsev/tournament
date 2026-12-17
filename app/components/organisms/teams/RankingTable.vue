@@ -109,7 +109,7 @@ import type { TeamRankingRow } from '~/types/rankingSeason'
 import type { RankingArchiveSeason } from '~/utils/rankingSeasons'
 import { teamStatFields as stats } from '~/utils/teamStatFields'
 import { rankingStatAppearance, rankingTableStatClass, wideRankingColumnClass } from '~/utils/rankingStats'
-import { compareTeamNames, rankTeamsByPoints } from '~/utils/teamRankings'
+import { compareTeamNames, rankTeamsByTrophies } from '~/utils/teamRankings'
 
 const columns = [
   { key: 'rank', label: '№', compact: '№', title: 'Место' },
@@ -140,7 +140,7 @@ const props = defineProps<{ teams: TeamRankingRow[], season: RankingArchiveSeaso
 const emit = defineEmits<{ openTeam: [id: number] }>()
 const isSeason2025 = computed(() => props.season === '2025')
 const query = ref('')
-const sortKey = ref<SortKey>('points')
+const sortKey = ref<SortKey>('trophies')
 const ascending = ref(false)
 const unavailableColumns = computed(() => new Set<SortKey>(stats
   .filter(({ key }) => props.teams.every(team => team[key] == null))
@@ -152,7 +152,7 @@ const sortOptions = computed(() => columns
   .map(column => ({ value: column.key, label: column.title })))
 
 const rankedRows = computed(() =>
-  rankTeamsByPoints(props.teams).map((team, index) => ({ team, rank: index + 1 })),
+  rankTeamsByTrophies(props.teams).map((team, index) => ({ team, rank: index + 1 })),
 )
 
 const visibleRows = computed(() => {

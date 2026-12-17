@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import archive from '../public/ranking-seasons/2025.json'
 import { findRankingArchiveSeason, rankingSeasonQuery } from '../app/utils/rankingSeasons'
-import { rankTeamsByPoints } from '../app/utils/teamRankings'
+import { rankTeamsByTrophies } from '../app/utils/teamRankings'
 
 describe('архив рейтингов', () => {
   it('принимает только известный архивный сезон и сохраняет его в ссылке', () => {
@@ -21,6 +21,6 @@ describe('архив рейтингов', () => {
     expect(members.every(member => member.playerId === null || playerIds.has(member.playerId))).toBe(true)
     expect(archive.players.every(player => !('assists' in player) && !('saves' in player) && !('mvp' in player))).toBe(true)
     expect(archive.teams.every(team => !('wins' in team) && !('goal_difference' in team))).toBe(true)
-    expect(rankTeamsByPoints(archive.teams)[0]).toMatchObject({ name: 'РФОИ', trophies: 5, points: 19 })
+    expect(rankTeamsByTrophies(archive.teams)[0]).toMatchObject({ name: 'РФОИ', trophies: 5, points: 19 })
   })
 })

@@ -2,9 +2,8 @@ import type { MonthlyMvp, MonthlyMvpPlayer } from '../../app/types/monthlyMvp'
 import type { Player } from '../../app/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '../../app/composables/tournament-standings/types'
 import { displayPlayerLabelWithoutRating } from '../../app/composables/usePlayerDisplay'
-import { actionCount, readTournamentStats } from './archivePlayerStats'
+import { actionCount, ratingAfterTournament, readTournamentStats } from './archivePlayerStats'
 import { mvpActionPoints } from '../../app/composables/tournament-standings/mvp'
-import { round1 } from '../../app/composables/tournament-standings/ratingCalc'
 
 const moscowMonthFormatter = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Europe/Moscow',
@@ -34,13 +33,6 @@ type MonthlyTournament = {
 }
 
 type MonthlyMvpCandidate = MonthlyMvpPlayer & { rating: number | null }
-
-function ratingAfterTournament(player: Player, snapshot: MonthlyMvpSnapshot | null): number | null {
-  const rating = Number(player.rating)
-  if (player.rating == null || !Number.isFinite(rating)) return null
-  const delta = Number(snapshot?.tournamentRatingDeltas?.[player.id] ?? snapshot?.playerRatingDeltas?.[player.id] ?? 0)
-  return round1(Math.min(200, Math.max(0, rating + (Number.isFinite(delta) ? delta : 0))))
-}
 
 function pickMonthlyMvp(players: Map<number, MonthlyMvpCandidate>): MonthlyMvpCandidate | undefined {
   return [...players.values()]

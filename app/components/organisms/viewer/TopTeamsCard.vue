@@ -27,9 +27,9 @@
 <script setup lang="ts">
 import type { TeamStanding } from '~/types/tournament'
 import { rankingTableStatClass } from '~/utils/rankingStats'
-import { rankTeamsByPoints } from '~/utils/teamRankings'
+import { rankTeamsByTrophies } from '~/utils/teamRankings'
 
 const props = defineProps<{ teams: TeamStanding[] }>()
 const countFormatter = new Intl.NumberFormat('ru-RU')
-const top = computed(() => rankTeamsByPoints(props.teams).slice(0, 5))
+const top = computed(() => rankTeamsByTrophies(props.teams).slice(0, 5))
 </script>

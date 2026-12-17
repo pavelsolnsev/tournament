@@ -18,6 +18,12 @@
       <p>За победу команда получает 3 очка, за ничью — 1, за поражение — 0. При равенстве очков учитываются результаты личных встреч, общая разница мячей и число забитых.</p>
     </div>
     <div class="space-y-2">
+      <h3 class="font-bold text-slate-950 dark:text-white">Рекорды за один турнир</h3>
+      <p>На главной сравниваем результаты всех завершённых турниров по голам, ассистам, сейвам и сумме «гол + пас». При одинаковом результате выше игрок с лучшим рейтингом на момент завершения своего турнира.</p>
+      <p>Если рейтинг совпадает, сравниваем место команды, затем её очки, разницу мячей и число забитых голов. Дальше учитываем баллы за действия по формуле MVP, затем отдельно голы, ассисты и сейвы. При полном равенстве игроки делят рекорд.</p>
+      <p>Командный рекорд определяем по числу побед за один турнир. При равенстве побеждает команда с лучшей разницей мячей.</p>
+    </div>
+    <div class="space-y-2">
       <h3 class="font-bold text-slate-950 dark:text-white">Условия участия</h3>
       <ol class="list-decimal space-y-2 pl-5">
         <li>Капитан пишет в <a href="https://vk.com/rmsfootball" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300">сообщество</a> или <a href="https://vk.me/join/D/st103iIqXvHn2Y2tU1H1mHa2tomwwydbw=" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline-offset-2 hover:underline dark:text-emerald-300">чат</a> после анонса и указывает название команды.</li>
