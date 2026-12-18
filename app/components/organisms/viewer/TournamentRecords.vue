@@ -7,7 +7,7 @@
       <article
         v-for="category in categories"
         :key="category.stat"
-        class="min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-700/70 dark:bg-slate-800/90 sm:p-4"
+        class="record-card"
       >
         <h3 class="flex items-center gap-2 text-sm font-bold leading-tight text-slate-900 dark:text-white">
           <span class="grid size-7 shrink-0 place-items-center rounded-lg bg-slate-100 dark:bg-slate-900" :class="category.appearance.iconColor">
@@ -20,7 +20,7 @@
           <li v-for="holder in category.holders" :key="`${holder.tournamentId}-${holder.playerId}`">
             <NuxtLink
               :to="`/tournaments/${holder.tournamentId}`"
-              class="group flex min-h-12 min-w-0 items-center gap-2 rounded-lg px-1 py-2 transition-colors duration-200 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-slate-700"
+              class="record-link group min-h-12 items-center gap-2"
             >
               <AtomsPlayerAvatar :photo="holder.photo" :fallback-name="holder.name" size="md" aria-hidden="true" />
               <span class="min-w-0 flex-1">
@@ -39,7 +39,7 @@
         </ul>
       </article>
     </div>
-    <article v-if="records?.teams.length" class="min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 dark:border-slate-700/70 dark:bg-slate-800/90 sm:p-4">
+    <article v-if="records?.teams.length" class="record-card">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h3 class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
           <span class="grid size-7 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">
@@ -53,7 +53,7 @@
         <li v-for="team in records.teams" :key="`${team.tournamentId}-${team.teamName}`">
           <NuxtLink
             :to="`/tournaments/${team.tournamentId}`"
-            class="group flex min-w-0 flex-col gap-3 rounded-lg px-1 py-2 transition-colors duration-200 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-brand-500 dark:hover:bg-slate-700 lg:flex-row lg:items-center"
+            class="record-link group flex-col gap-3 lg:flex-row lg:items-center"
           >
             <div class="flex min-w-0 flex-1 items-center gap-2">
               <AtomsTeamMarkerOrLogo :team-name="team.teamName" :marker="getMarkerByIndex(team.color)" size="lg" aria-hidden="true" />
@@ -120,3 +120,25 @@ function teamStats(team: TeamRecord) {
   ]
 }
 </script>
+
+<style scoped>
+.record-card {
+  @apply relative min-w-0 rounded-xl border border-slate-200 bg-white/90 p-3 transition-colors duration-200 hover:border-brand-400 hover:bg-brand-50/95 motion-reduce:transition-none dark:border-slate-700/70 dark:bg-slate-800/90 dark:hover:border-brand-400 dark:hover:bg-slate-700/95 sm:p-4;
+}
+
+.record-link {
+  @apply flex min-w-0 rounded-lg px-1 py-2 focus:outline-none;
+}
+
+li:first-child .record-link {
+  @apply before:absolute before:inset-0 before:rounded-xl focus-visible:before:ring-2 focus-visible:before:ring-brand-500;
+}
+
+li + li .record-link {
+  @apply relative focus-visible:ring-2 focus-visible:ring-brand-500;
+}
+
+li:not(:only-child) .record-link {
+  @apply transition-colors duration-200 hover:bg-brand-100/70 motion-reduce:transition-none dark:hover:bg-brand-400/15;
+}
+</style>
