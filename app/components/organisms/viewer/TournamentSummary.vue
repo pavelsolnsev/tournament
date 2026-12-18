@@ -108,7 +108,6 @@
         :team-marker-for-row="teamMarkerForRow"
         :aggregate-player-stats="props.aggregatePlayerStats"
         :player-rating-deltas="props.playerRatingDeltas"
-        :hide-base-player-rating="hideBasePlayerRating"
         :can-remove-player="canRemovePlayer"
         @remove-player="emit('remove-player', $event)"
       />
@@ -174,8 +173,6 @@ const hasRatingChanges = computed(
   () => props.summary.ratingChanges.up.length > 0 || props.summary.ratingChanges.down.length > 0,
 )
 const hasPlayedMatches = computed(() => playedMatchesForResults.value.length > 0)
-
-const hideBasePlayerRating = computed(() => playedMatchesForResults.value.length > 0)
 
 // Используем ту же функцию, что и awardHelpers — единый источник цветов для всех секций.
 // Ранее здесь был локальный вариант с idx (абсолютная позиция), который давал другие цвета

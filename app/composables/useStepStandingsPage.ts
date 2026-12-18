@@ -11,6 +11,8 @@ import {
   type StepStandingsRemoteEmit,
 } from '~/composables/useStepStandingsRemoteHandlers'
 import { matchStatusAfterAdopt } from '~/composables/tournament-standings/remoteSync'
+import { mergeFinishedMatchIntoAggregate } from '~/composables/tournament-standings/aggregateTournamentPlayerStats'
+import { onlyPlayersOfTeam } from '~/composables/tournament-standings/liveMatchStats'
 import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
 
 export type StepStandingsPageProps = {
@@ -63,6 +65,8 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     hasNextMatch,
     homeTeam,
     awayTeam,
+    homeStats,
+    awayStats,
     homeGoals,
     awayGoals,
     canFinishMatch,
@@ -130,9 +134,25 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     return out
   })
 
-  const hideBasePlayerRating = computed(
-    () => playedMatchesList.value.length > 0 || Boolean(homeTeam.value && awayTeam.value),
-  )
+  const rosterSnapshot = computed(() => props.readonly ? props.initialSnapshot : null)
+  const playingTeams = computed(() => {
+    const home = rosterSnapshot.value?.currentHomeTeam ?? homeTeam.value
+    const away = rosterSnapshot.value?.currentAwayTeam ?? awayTeam.value
+    return home && away ? [home, away] : []
+  })
+  const rosterStats = computed(() => {
+    const snapshot = rosterSnapshot.value
+    const totals = snapshot?.aggregatePlayerStats ?? aggregatePlayerStats.value
+    if (!playingTeams.value.length) return totals
+    if (!snapshot) return mergeFinishedMatchIntoAggregate(totals, homeStats.value, awayStats.value)
+    const teamOf = (id: number) => props.assignmentByPlayerId[id] ?? ''
+    return mergeFinishedMatchIntoAggregate(
+      totals,
+      onlyPlayersOfTeam(snapshot.currentHomeStats ?? {}, snapshot.currentHomeTeam, teamOf),
+      onlyPlayersOfTeam(snapshot.currentAwayStats ?? {}, snapshot.currentAwayTeam, teamOf),
+    )
+  })
+  const rosterRatingDeltas = computed(() => rosterSnapshot.value?.playerRatingDeltas ?? playerRatingDeltas.value)
 
   const standingsUid = useId?.() ?? Math.random().toString(36).slice(2)
   const standingsToggleId = `standings-block-toggle-${standingsUid}`
@@ -215,10 +235,10 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     resetMatchStats,
     displayPlayerLabel,
     displayPlayerLabelWithoutRating,
-    aggregatePlayerStats,
-    playerRatingDeltas,
+    rosterStats,
+    rosterRatingDeltas,
+    playingTeams,
     playerAvatarsById,
-    hideBasePlayerRating,
     standingsToggleId,
     standingsPanelId,
     rosterTotalsToggleId,

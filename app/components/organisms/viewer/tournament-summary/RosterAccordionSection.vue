@@ -60,17 +60,15 @@
           :id="rosterPanelId"
           role="region"
           :aria-labelledby="rosterToggleId"
-          class="w-full min-w-0 border-t border-slate-200 px-3 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
+          class="w-full min-w-0 border-t border-slate-200 px-1.5 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
         >
           <OrganismsTournamentStepStandingsTeamRosterTotals
             :teams="rosterTeams"
             :players-by-team="rosterPlayersByTeam"
             :team-marker="teamMarkerForRow"
-            :display-player-label="displayPlayerLabelWithoutRating"
-            :aggregate-player-stats="aggregatePlayerStats ?? {}"
-            :player-rating-deltas="playerRatingDeltas ?? {}"
-            :hide-base-player-rating="hideBasePlayerRating"
-            :show-heading="false"
+            :aggregate-player-stats="aggregatePlayerStats"
+            :player-rating-deltas="playerRatingDeltas"
+            show-stats
             :can-remove="canRemovePlayer"
             @remove-player="emit('remove-player', $event)"
           />
@@ -83,7 +81,6 @@
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
 import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
-import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
 import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
 
 defineProps<{
@@ -92,7 +89,6 @@ defineProps<{
   teamMarkerForRow: (teamName: string) => string
   aggregatePlayerStats?: Record<number, PlayerMatchStats>
   playerRatingDeltas?: Record<number, number>
-  hideBasePlayerRating: boolean
   /** true — показываем кнопку удаления игрока из состава (только архив, только полный админ). */
   canRemovePlayer?: boolean
 }>()

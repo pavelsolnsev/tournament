@@ -148,7 +148,7 @@
           :id="rosterTotalsPanelId"
           role="region"
           :aria-labelledby="rosterTotalsToggleId"
-          class="w-full min-w-0 border-t border-slate-200 px-3 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
+          class="w-full min-w-0 border-t border-slate-200 px-1.5 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
         >
           <AtomsEmptyStateBox v-if="teams.length === 0" align="center" size="sm" root-class="mx-4 mb-4">
             Пока нет команд — составы появятся после подтверждения команд.
@@ -158,12 +158,11 @@
             :teams="teams"
             :players-by-team="playersByTeam"
             :team-marker="teamMarker"
-            :display-player-label="displayPlayerLabel"
-            :aggregate-player-stats="aggregatePlayerStats"
-            :player-rating-deltas="playerRatingDeltas"
-            :hide-base-player-rating="hideBasePlayerRating"
+            :aggregate-player-stats="rosterStats"
+            :player-rating-deltas="rosterRatingDeltas"
+            :playing-teams="playingTeams"
+            :show-stats="playedMatchesList.length > 0 || playingTeams.length > 0"
             :can-remove="canRemovePlayer"
-            :show-heading="false"
             @remove-player="emit('remove-player', $event)"
           />
         </div>
@@ -367,10 +366,10 @@ const {
   resetMatchStats,
   displayPlayerLabel,
   displayPlayerLabelWithoutRating,
-  aggregatePlayerStats,
-  playerRatingDeltas,
+  rosterStats,
+  rosterRatingDeltas,
+  playingTeams,
   playerAvatarsById,
-  hideBasePlayerRating,
   standingsToggleId,
   standingsPanelId,
   rosterTotalsToggleId,

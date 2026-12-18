@@ -60,7 +60,7 @@
         :id="panelId"
         role="region"
         :aria-labelledby="toggleId"
-        class="w-full min-w-0 border-t border-slate-200 px-3 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
+        class="w-full min-w-0 border-t border-slate-200 px-1.5 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
       >
         <AtomsEmptyStateBox
           v-if="visibleTeams.length === 0"
@@ -71,66 +71,12 @@
           Пока нет подтверждённых команд и составов — подтвердите команды или распределите игроков ниже.
         </AtomsEmptyStateBox>
 
-        <section
+        <OrganismsTournamentStepStandingsTeamRosterTotals
           v-else
-          class="min-w-0 w-full space-y-3"
-        >
-          <div
-            v-for="teamName in visibleTeams"
-            :key="teamName"
-            class="w-full min-w-0 overflow-hidden rounded-none bg-slate-50/90 dark:bg-slate-900/30"
-          >
-            <div class="flex items-center gap-2 py-2.5">
-              <span class="shrink-0 text-base leading-none" aria-hidden="true">
-                <AtomsTeamMarkerOrLogo
-                  :team-name="teamName"
-                  :marker="teamMarker(teamName)"
-                  size="sm"
-                />
-              </span>
-              <span class="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {{ teamDisplayNameByMarker(teamName, teamMarker(teamName)) }}
-              </span>
-            </div>
-
-            <div class="pb-2">
-              <p
-                v-if="playersForTeam(teamName).length === 0"
-                class="px-1 py-1.5 text-xs text-slate-400 dark:text-slate-600"
-              >
-                В составе нет игроков.
-              </p>
-
-              <ul
-                v-else
-                class="space-y-1"
-                role="list"
-              >
-                <li
-                  v-for="p in playersForTeam(teamName)"
-                  :key="p.id"
-                  class="flex min-w-0 items-center gap-2 rounded-xl border border-transparent bg-slate-100/80 px-3 py-2.5 dark:bg-slate-800/40"
-                >
-                  <AtomsPlayerAvatar
-                    class="shrink-0"
-                    :photo="p.photo"
-                    :fallback-name="labelParts(p).name"
-                    size="md"
-                  />
-                  <span class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                    <span class="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-                      {{ labelParts(p).name }}
-                    </span>
-                    <AtomsPlayerRatingBadge :rating="labelParts(p).rating" />
-                  </span>
-                  <div class="flex shrink-0 items-center gap-1">
-                    <span class="text-xs text-slate-400 dark:text-slate-700">—</span>
-                  </div>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
+          :teams="visibleTeams"
+          :players-by-team="playersForTeam"
+          :team-marker="teamMarker"
+        />
       </div>
     </Transition>
   </div>
@@ -141,10 +87,9 @@ import type { Player } from '~/types/tournament'
 import type { ComputedRef, MaybeRef } from 'vue'
 import { computed, ref, unref, useId } from 'vue'
 import { useTeamColors } from '~/composables/useTeamColors'
-import { playerLabelRatingParts } from '~/composables/usePlayerDisplay'
+import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
 import { dedupeTeamNamesPreservingOrder, normalizeTeamName } from '~/utils/teamNames'
 import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
-import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
   players: Player[]
@@ -169,10 +114,6 @@ const confirmedSet = computed(() => unref(props.confirmedTeamNames) ?? new Set<s
 function teamMarker(teamName: string): string {
   const colorIndex = Number.isFinite(props.getTeamColor(teamName)) ? props.getTeamColor(teamName) : 0
   return getMarkerByIndex(colorIndex)
-}
-
-function labelParts(p: Player) {
-  return playerLabelRatingParts(p)
 }
 
 const teamsOrderedFromOptions = computed(() => {
@@ -227,7 +168,7 @@ function playersForTeam(teamName: string): Player[] {
       const ra = a.rating != null ? Number(a.rating) : -1
       const rb = b.rating != null ? Number(b.rating) : -1
       if (rb !== ra) return rb - ra
-      return labelParts(a).name.localeCompare(labelParts(b).name, 'ru')
+      return displayPlayerLabelWithoutRating(a).localeCompare(displayPlayerLabelWithoutRating(b), 'ru')
     })
 }
 </script>
