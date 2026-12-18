@@ -46,7 +46,7 @@ describe('Составы во время турнира', () => {
       },
       global: {
         components: { AtomsPlayerRatingBadge: PlayerRatingBadge },
-        stubs: { AtomsTeamMarkerOrLogo: true, AtomsPlayerAvatar: true, AtomsRankingStatIcon: true },
+        stubs: { AtomsPitchDecoration: true, AtomsTeamMarkerOrLogo: true, AtomsPlayerAvatar: true, AtomsRankingStatIcon: true },
       },
     })
     const rating = () => roster.get('.rating').text()

@@ -2,6 +2,15 @@
 // Он нужен, чтобы показывать командам одинаковые маркеры по индексу цвета.
 import { getTeamLogoSrc as getTeamLogoSrcFromMap } from '~/utils/teamLogos'
 
+const teamColors: Record<string, string> = {
+  '🔴': '244, 63, 94', '🔵': '59, 130, 246', '🟢': '16, 185, 129', '🟡': '245, 158, 11',
+  '⚪': '148, 163, 184', '⚫': '100, 116, 139', '🟠': '249, 115, 22',
+}
+
+export function teamMarkerRgb(marker: string) {
+  return teamColors[marker] ?? teamColors['🔵']!
+}
+
 export function useTeamColors() {
   // Порядок маркеров: индекс совпадает с номером команды минус 1.
   // Команда 1 → 🔴 (0), Команда 2 → 🔵 (1), Команда 3 → 🟢 (2), Команда 4 → 🟡 (3).

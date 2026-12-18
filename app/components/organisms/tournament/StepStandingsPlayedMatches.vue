@@ -1,6 +1,6 @@
 <!-- Список завершённых матчей с просмотром деталей и inline-редактированием. -->
 <template>
-  <div class="space-y-3 py-2 ">
+  <div class="space-y-3 [container-type:inline-size]">
 
     <!-- Заголовок секции -->
     <div v-if="showHeading" class="flex items-center justify-between gap-3">
@@ -15,104 +15,66 @@
       </span>
     </div>
 
-    <!-- Пустое состояние -->
     <div
-      v-if="playedMatchesList.length === 0"
-      class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-4 py-8 text-center"
+      v-if="!playedMatchesList.length"
+      class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center dark:border-slate-700"
     >
-      <svg class="h-8 w-8 text-slate-300 dark:text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-        <path d="M2 12h20" />
-      </svg>
-      <p class="text-xs text-slate-600 dark:text-slate-400">Пока матчей нет.</p>
-      <p class="text-[11px] text-slate-400 dark:text-slate-600">Завершите первый матч, чтобы он появился здесь.</p>
+      <AtomsRankingStatIcon icon="pitch" class="size-8 text-slate-500 dark:text-slate-400" />
+      <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Результаты появятся после первого матча.</p>
     </div>
 
-    <!-- Список матчей -->
-    <ul v-else class="max-h-96 space-y-1.5 overflow-y-auto" role="list">
+    <ul v-else class="space-y-3" role="list">
       <li
         v-for="m in playedMatchesList"
         :key="m.matchNumber"
-        class="min-w-0 overflow-hidden rounded-xl border transition-colors"
-        :class="(openMatch === m.matchNumber || editMatch === m.matchNumber)
-          ? 'border-slate-400/60 dark:border-slate-600/60 bg-slate-50 dark:bg-slate-900'
-          : 'border-slate-300 dark:border-slate-700/40 bg-slate-50 dark:bg-slate-900 md:hover:border-slate-400/60 dark:md:hover:border-slate-600/50'"
+        class="min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm transition-colors duration-200 dark:bg-slate-800/70"
+        :class="openMatch === m.matchNumber || editMatch === m.matchNumber
+          ? 'border-brand-400 dark:border-brand-500'
+          : 'border-slate-200 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-500'"
       >
-        <!-- Строка матча: счёт + команды -->
-        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-3">
-          <div class="flex min-w-0 items-center gap-2">
-            <AtomsTeamMarkerOrLogo :team-name="m.homeTeam" :marker="teamMarker(m.homeTeam)" size="md" />
-            <span class="min-w-0 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{{ teamDisplayNameByMarker(m.homeTeam, teamMarker(m.homeTeam)) }}</span>
-          </div>
-          <div class="flex shrink-0 flex-col items-center gap-0.5">
-            <span
-              class="rounded-md px-3 py-1 font-mono text-base font-bold tabular-nums ring-1"
-              :class="scorePillClass(m)"
-            >
-              {{ m.homeGoals }}&nbsp;:&nbsp;{{ m.awayGoals }}
-            </span>
-          </div>
-          <div class="flex min-w-0 items-center justify-end gap-2">
-            <span class="min-w-0 truncate text-right text-sm font-semibold text-slate-700 dark:text-slate-200">{{ teamDisplayNameByMarker(m.awayTeam, teamMarker(m.awayTeam)) }}</span>
-            <AtomsTeamMarkerOrLogo :team-name="m.awayTeam" :marker="teamMarker(m.awayTeam)" size="md" />
-          </div>
-        </div>
+        <MoleculesTournamentMatchScoreboard
+          :match="m"
+          :team-marker="teamMarker"
+          :score-class="scorePillClass(m)"
+          :expanded="openMatch === m.matchNumber"
+          :with-actions="canEdit"
+          @click="toggleDetails(m.matchNumber)"
+        />
 
-        <!-- Панель кнопок: детали / редактировать / удалить -->
-        <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 dark:border-slate-800/60 px-3 py-2">
+        <div v-if="canEdit" class="flex flex-wrap items-center gap-1 border-t border-slate-200 px-1 dark:border-slate-700 sm:px-2">
           <button
             type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors
-                   focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-            :class="openMatch === m.matchNumber
-              ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-              : 'text-slate-600 md:hover:bg-slate-100 dark:md:hover:bg-slate-800 md:hover:text-slate-800 dark:md:hover:text-slate-300'"
+            class="action mr-auto"
+            :aria-expanded="openMatch === m.matchNumber"
             @click="toggleDetails(m.matchNumber)"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd" />
+            <svg class="size-4 transition-transform duration-200" :class="{ 'rotate-180': openMatch === m.matchNumber }" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m5 8 5 5 5-5" />
             </svg>
             Детали
           </button>
           <button
-            v-if="!props.readonly || props.updateArchiveMatch"
             type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-colors
-                   focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40"
-            :class="editMatch === m.matchNumber
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300'
-              : 'text-slate-600 md:hover:bg-slate-100 md:hover:text-slate-800 dark:md:hover:bg-slate-800 dark:md:hover:text-slate-300'"
+            class="action"
+            :aria-expanded="editMatch === m.matchNumber"
             @click="toggleEdit(m)"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m15 5 4 4M4 20l4.5-1L21 6.5a2.83 2.83 0 0 0-4-4L4.5 15Z" />
             </svg>
-            {{ editMatch === m.matchNumber ? 'Редактируется' : props.updateArchiveMatch ? 'Редактировать статистику' : 'Редактировать' }}
+            {{ editMatch === m.matchNumber ? 'Редактируется' : 'Редактировать' }}
           </button>
-
-          <!-- Номер матча: закреплён справа -->
-          <span
-            class="ml-auto rounded-md bg-slate-200 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest
-                   tabular-nums text-slate-600 dark:bg-slate-800/70 dark:text-slate-400"
-          >
-            М{{ m.matchNumber }}
-          </span>
-
-          <!-- Иконка удаления: всегда на месте, открывает подтверждение ниже -->
           <button
             v-if="!props.readonly"
             type="button"
-            class="inline-flex h-9 w-9 items-center justify-center rounded-xl transition-colors
-                   focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
-            :class="confirmDeleteMatch === m.matchNumber
-              ? 'bg-red-500/15 text-red-500 dark:text-red-400'
-              : 'text-slate-400 md:hover:bg-slate-200 md:hover:text-red-600 dark:md:hover:bg-slate-800 dark:md:hover:text-red-400'"
+            class="action delete w-10"
             title="Удалить матч"
+            :aria-label="`Удалить матч ${m.matchNumber}`"
+            :aria-expanded="confirmDeleteMatch === m.matchNumber"
             @click="requestDelete(m.matchNumber)"
           >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M8.75 1A2.75 2.75 0 006 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 10.23 1.482l.149-.022.841 10.518A2.75 2.75 0 007.596 19h4.807a2.75 2.75 0 002.742-2.53l.841-10.52.149.023a.75.75 0 00.23-1.482A41.03 41.03 0 0014 4.193V3.75A2.75 2.75 0 0011.25 1h-2.5zM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4zM8.58 7.72a.75.75 0 00-1.5.06l.3 7.5a.75.75 0 101.5-.06l-.3-7.5zm4.34.06a.75.75 0 10-1.5-.06l-.3 7.5a.75.75 0 101.5.06l.3-7.5z" clip-rule="evenodd" />
+            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7" />
             </svg>
           </button>
         </div>
@@ -121,37 +83,26 @@
         <div
           v-if="!props.readonly && confirmDeleteMatch === m.matchNumber"
           :ref="(el) => { if (el) confirmRowEl = el as HTMLElement }"
-          class="flex items-center gap-2 border-t border-red-200/60 bg-red-50/60 px-3 py-2 dark:border-red-900/30 dark:bg-red-950/20"
+          class="confirm-delete grid grid-cols-2 items-center gap-2 border-t border-red-200 bg-red-50 px-3 py-2 dark:border-red-900/30 dark:bg-red-950/20"
         >
-          <span class="text-xs text-red-600 dark:text-red-400">Удалить этот матч?</span>
+          <span class="col-span-full text-center text-sm font-medium text-red-800 dark:text-red-200">Удалить матч {{ m.matchNumber }}?</span>
           <button
             type="button"
-            class="ml-auto inline-flex h-8 items-center gap-1 rounded-lg bg-red-500 px-3 text-xs font-semibold
-                   text-white transition-colors hover:bg-red-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/40"
+            class="h-10 rounded-lg bg-red-600 px-3 text-xs font-semibold text-white transition-colors duration-200 hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500"
             @click="confirmDelete(m.matchNumber)"
           >
             Удалить
           </button>
           <button
             type="button"
-            class="inline-flex h-8 items-center rounded-lg px-3 text-xs font-medium text-slate-600 transition-colors
-                   hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 focus:outline-none"
+            class="h-10 rounded-lg bg-white px-3 text-xs font-semibold text-slate-700 transition-colors duration-200 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-brand-500 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
             @click="cancelDelete"
           >
             Отмена
           </button>
         </div>
 
-        <!-- ───── Детали матча: клик по игроку раскрывает его метки ───── -->
-        <Transition
-          enter-active-class="transition-all duration-200 ease-out overflow-hidden"
-          enter-from-class="max-h-0 opacity-0"
-          enter-to-class="max-h-96 opacity-100"
-          leave-active-class="transition-all duration-150 ease-in overflow-hidden"
-          leave-from-class="max-h-96 opacity-100"
-          leave-to-class="max-h-0 opacity-0"
-          @after-enter="scrollExpandedPanelIntoView"
-        >
+        <Transition name="reveal" @after-enter="scrollExpandedPanelIntoView">
           <OrganismsTournamentPlayedMatchesPlayedMatchDetails
             v-if="openMatch === m.matchNumber && editMatch !== m.matchNumber"
             :match="m"
@@ -160,18 +111,9 @@
           />
         </Transition>
 
-        <!-- ───── Inline-редактор ───── -->
-        <Transition
-          enter-active-class="transition-all duration-200 ease-out overflow-hidden"
-          enter-from-class="max-h-0 opacity-0"
-          enter-to-class="max-h-[800px] opacity-100"
-          leave-active-class="transition-all duration-150 ease-in overflow-hidden"
-          leave-from-class="max-h-[800px] opacity-100"
-          leave-to-class="max-h-0 opacity-0"
-          @after-enter="scrollExpandedPanelIntoView"
-        >
+        <Transition name="reveal" @after-enter="scrollExpandedPanelIntoView">
           <OrganismsTournamentPlayedMatchesPlayedMatchEditor
-            v-if="(!props.readonly || props.updateArchiveMatch) && editMatch === m.matchNumber"
+            v-if="canEdit && editMatch === m.matchNumber"
             :match="m"
             :team-marker="teamMarker"
             :team-color-by-name="props.teamColorByName"
@@ -191,33 +133,15 @@
 
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
-import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
+import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { UpdateArchiveMatch } from '~/utils/archiveMatchStats'
-import { nextTick } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useTeamColors } from '~/composables/useTeamColors'
 import OrganismsTournamentPlayedMatchesPlayedMatchDetails from '~/components/organisms/tournament/played-matches/PlayedMatchDetails.vue'
 import OrganismsTournamentPlayedMatchesPlayedMatchEditor from '~/components/organisms/tournament/played-matches/PlayedMatchEditor.vue'
 import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
 import { resolveTeamColorIndex } from '~/utils/teamNames'
-import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
-
-type MarkedPlayer = {
-  playerId: number
-  name: string
-  eventsLabel: string
-}
-
-type PlayedMatch = {
-  matchNumber: number
-  homeTeam: string
-  awayTeam: string
-  homeGoals: number
-  awayGoals: number
-  homePlayers: MarkedPlayer[]
-  awayPlayers: MarkedPlayer[]
-  homeStats: Record<number, PlayerMatchStats>
-  awayStats: Record<number, PlayerMatchStats>
-}
+import MoleculesTournamentMatchScoreboard from '~/components/molecules/tournament/MatchScoreboard.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -246,10 +170,12 @@ const props = withDefaults(
   {
     teamColorByName: () => ({}),
     playerAvatarsById: () => ({}),
+    updateArchiveMatch: undefined,
   },
 )
 
 const { getMatchScorePillClass } = useTeamColors()
+const canEdit = computed(() => !props.readonly || Boolean(props.updateArchiveMatch))
 
 // По умолчанию заголовок показывается.
 const showHeading = computed(() => props.showHeading ?? true)
@@ -292,13 +218,15 @@ function cancelDelete() {
 
 // Переключение детальной панели матча.
 function toggleDetails(matchNumber: number) {
+  cancelDelete()
   if (editMatch.value === matchNumber) cancelEdit()
   openMatch.value = openMatch.value === matchNumber ? null : matchNumber
 }
 
 function toggleEdit(m: PlayedMatch) {
   // В режиме просмотра редактирование отключено.
-  if (props.readonly && !props.updateArchiveMatch) return
+  if (!canEdit.value) return
+  cancelDelete()
   if (editMatch.value === m.matchNumber) {
     cancelEdit()
     return
@@ -322,3 +250,35 @@ function scorePillClass(m: PlayedMatch): string {
   )
 }
 </script>
+
+<style scoped>
+.action {
+  @apply inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-slate-600 transition-colors duration-200 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-300 dark:hover:bg-slate-700;
+}
+
+.action[aria-expanded="true"] {
+  @apply text-brand-700 dark:text-brand-300;
+}
+
+.action.delete[aria-expanded="true"], .action.delete:hover {
+  @apply bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-300;
+}
+
+@container (min-width: 23rem) {
+  .confirm-delete {
+    @apply flex;
+  }
+
+  .confirm-delete span {
+    @apply mr-auto;
+  }
+}
+
+.reveal-enter-active {
+  transition: opacity 150ms ease-out;
+}
+
+.reveal-enter-from {
+  opacity: 0;
+}
+</style>

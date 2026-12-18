@@ -60,7 +60,7 @@
           :id="resultsPanelId"
           role="region"
           :aria-labelledby="resultsToggleId"
-          class="w-full min-w-0 border-t border-slate-200 px-3 pb-3 pt-1 dark:border-slate-700/60 sm:px-4"
+          class="w-full min-w-0 border-t border-slate-200 px-1.5 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
         >
           <OrganismsTournamentStepStandingsPlayedMatches
             :played-matches-list="playedMatchesList"

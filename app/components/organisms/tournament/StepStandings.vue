@@ -231,7 +231,7 @@
             :id="playedMatchesPanelId"
             role="region"
             :aria-labelledby="playedMatchesToggleId"
-            class="w-full min-w-0 border-t border-slate-200 px-3 pb-3 pt-1 dark:border-slate-700/60 sm:px-4"
+            class="w-full min-w-0 border-t border-slate-200 px-1.5 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
           >
             <!-- В деталях и редакторе матча рейтинг не нужен — передаём версию без него. -->
             <OrganismsTournamentStepStandingsPlayedMatches

@@ -16,11 +16,7 @@
         :style="{ '--team-rgb': team.color }"
       >
         <header class="squad-header relative isolate flex min-h-14 items-center gap-2 overflow-hidden border-b border-slate-200 px-3 py-2.5 dark:border-slate-700">
-          <svg aria-hidden="true" class="pitch absolute -right-6 top-1/2 -z-10 h-32 w-56 -translate-y-1/2 -rotate-12" viewBox="0 0 224 128" fill="none" stroke="currentColor" stroke-width="1.5">
-            <path d="M4 4H220V124H4ZM112 4V124M4 28H36V100H4M4 46H17V82H4M220 28H188V100H220M220 46H207V82H220M36 49A18 18 0 0 1 36 79M188 49A18 18 0 0 0 188 79" />
-            <circle cx="112" cy="64" r="20" />
-            <circle cx="112" cy="64" r="2" fill="currentColor" />
-          </svg>
+          <AtomsPitchDecoration class="pitch absolute -right-6 top-1/2 -z-10 h-32 w-56 -translate-y-1/2 -rotate-12" />
           <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white/90 text-xl shadow-sm ring-1 ring-black/10 dark:bg-slate-950/60 dark:ring-white/20" aria-hidden="true">
             <AtomsTeamMarkerOrLogo :team-name="team.name" :marker="team.marker" size="lg" />
           </span>
@@ -121,7 +117,8 @@ import type { Player } from '~/types/tournament'
 import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
 import { displayPlayerLabelWithoutRating, formatPlayerRatingLabel } from '~/composables/usePlayerDisplay'
 import { round1 } from '~/composables/tournament-standings/ratingCalc'
-import { rankingStatAppearance } from '~/utils/rankingStats'
+import { teamMarkerRgb } from '~/composables/useTeamColors'
+import { rosterFields as fields, rosterCards as cards } from '~/utils/rosterStats'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
@@ -137,19 +134,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'remove-player': [playerId: number] }>()
 const confirmingId = ref<number | null>(null)
-const fields = [
-  { key: 'goals', label: 'Голы', background: 'bg-violet-100 text-violet-900 dark:bg-violet-400/15 dark:text-violet-100', ...rankingStatAppearance('goals') },
-  { key: 'assists', label: 'Ассисты', background: 'bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100', ...rankingStatAppearance('assists') },
-  { key: 'saves', label: 'Сейвы', background: 'bg-pink-100 text-pink-900 dark:bg-pink-400/15 dark:text-pink-100', ...rankingStatAppearance('saves') },
-] as const
-const cards = [
-  { key: 'yellows', label: 'Жёлтые карточки', color: 'bg-yellow-400' },
-  { key: 'reds', label: 'Красные карточки', color: 'bg-red-500' },
-] as const
-const teamColors: Record<string, string> = {
-  '🔴': '244, 63, 94', '🔵': '59, 130, 246', '🟢': '16, 185, 129', '🟡': '245, 158, 11',
-  '⚪': '148, 163, 184', '⚫': '100, 116, 139', '🟠': '249, 115, 22',
-}
 
 const squads = computed(() => props.teams.map(name => {
   const marker = props.teamMarker(name)
@@ -171,7 +155,7 @@ const squads = computed(() => props.teams.map(name => {
   return {
     name, marker, players,
     label: teamDisplayNameByMarker(name, marker),
-    color: teamColors[marker] ?? teamColors['🔵'],
+    color: teamMarkerRgb(marker),
     playing: props.playingTeams?.includes(name),
   }
 }))
