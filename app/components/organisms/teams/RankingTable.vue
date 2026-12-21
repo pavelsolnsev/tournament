@@ -30,7 +30,7 @@
                 :class="column.key === 'name' ? 'justify-start pl-1 md:pl-2' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
-                <span class="min-[431px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compact }}</span>
+                <span class="min-[501px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compact }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
                 <span v-if="sortKey === column.key" class="hidden md:inline" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
@@ -59,7 +59,7 @@
                 @click.stop="emit('openTeam', team.id)"
               >
                 <AtomsTeamMarkerOrLogo :team-name="team.name" :avatar="team.avatar" size="sm" class="md:!size-7" aria-hidden="true" />
-                <span class="line-clamp-2 min-w-0 text-[13px] leading-tight [overflow-wrap:anywhere] min-[375px]:text-sm">{{ team.name }}</span>
+                <span class="min-w-0 truncate text-[13px] leading-tight min-[375px]:text-sm">{{ team.name }}</span>
               </button>
             </th>
             <td
@@ -73,7 +73,7 @@
               :title="team[stat.key] == null ? 'Нет данных за сезон' : undefined"
             >
               <span
-                :class="!isSeason2025 && stat.key === 'tournament_count' && team[stat.key] != null && [compactStatAccents.tournament_count, 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
+                :class="!isSeason2025 && stat.key === 'tournament_count' && team[stat.key] != null && [compactStatAccents.tournament_count, 'font-semibold min-[501px]:font-normal min-[501px]:!text-inherit']"
               >{{ team[stat.key] ?? '—' }}</span>
             </td>
           </tr>

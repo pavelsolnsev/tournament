@@ -33,7 +33,7 @@ const fields = {
 export type RankingStatKey = keyof typeof fields
 export type RankingStatIcon = (typeof fields)[RankingStatKey]['icon']
 
-export const wideRankingColumnClass = 'hidden min-[431px]:table-cell'
+export const wideRankingColumnClass = 'hidden min-[501px]:table-cell'
 
 const accentedValues = new Set<RankingStatKey>(['wins', 'draws', 'losses', 'mvp', 'trophies', 'rating', 'points'])
 

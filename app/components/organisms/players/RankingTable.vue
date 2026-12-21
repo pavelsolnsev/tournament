@@ -30,7 +30,7 @@
                 :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
-                <span class="min-[431px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compactLabel }}</span>
+                <span class="min-[501px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compactLabel }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
                 <span v-if="sortKey === column.key" class="hidden md:inline" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
@@ -64,10 +64,7 @@
                   aria-hidden="true"
                   class="!size-5 min-[375px]:!size-6 md:!size-7 max-[374px]:[&>span]:!text-[8px]"
                 />
-                <span
-                  class="min-w-0 text-[13px] leading-tight min-[375px]:text-sm"
-                  :class="row.label.includes(' ') ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate'"
-                >{{ row.label }}</span>
+                <span class="min-w-0 truncate text-[13px] leading-tight min-[375px]:text-sm">{{ row.label }}</span>
               </button>
             </th>
             <td
@@ -77,7 +74,7 @@
               :class="[rankingTableStatClass(stat.key), !isSeason2025 && extraStats.has(stat.key) && wideRankingColumnClass]"
             >
               <span
-                :class="!isSeason2025 && (!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
+                :class="!isSeason2025 && (!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[501px]:font-normal min-[501px]:!text-inherit']"
               >{{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}</span>
             </td>
             <td class="text-center" :class="rankingTableStatClass('rating')">
