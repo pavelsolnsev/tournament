@@ -249,6 +249,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     vkTeamLabelByPlayerId,
     vkTeamSlots,
     vkTeamLimits,
+    vkListLimit,
     vkListTournament,
     assignmentByPlayerId: assignment.assignment,
     confirmedTeamNames: assignment.confirmedTeamNames,

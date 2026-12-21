@@ -12,11 +12,20 @@
         @error="imageFailed = true"
       />
     </picture>
-    <AtomsTeamKit v-else :marker="marker" class="size-full" />
+    <span
+      v-else
+      class="grid size-full place-items-center rounded-full bg-slate-200/80 text-slate-600 ring-1 ring-inset ring-slate-400/25 dark:bg-slate-700/60 dark:text-slate-300 dark:ring-slate-500/30"
+      :style="marker ? { color: `rgb(${teamMarkerRgb(marker)})` } : undefined"
+      aria-hidden="true"
+    >
+      <span class="h-[65%] w-[55%] bg-current [clip-path:polygon(50%_0,100%_15%,100%_52%,87%_75%,50%_100%,13%_75%,0_52%,0_15%)]" />
+    </span>
   </span>
 </template>
 
 <script setup lang="ts">
+import { teamMarkerRgb } from '~/composables/useTeamColors'
+
 const props = withDefaults(
   defineProps<{
     teamName: string

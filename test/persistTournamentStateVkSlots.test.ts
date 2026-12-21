@@ -171,6 +171,18 @@ describe('persistTournamentStatePutBody — настройки списка ВК
     expect(savedJson?.vkTeamSlots).toEqual(['Красные', 'Синие'])
   })
 
+  it('запаздывающий PUT не перезаписывает настройки после переключения режима', async () => {
+    mockDb({ ...prevStateFreshVkTrList(), vkListTournament: false, vkTeamSlots: [], vkListLimit: 20 })
+    await persistTournamentStatePutBody(putBodyFromWizard({ vkListTournament: true, rosterRev: 5 }))
+    expect(savedJson).toMatchObject({ vkListTournament: false, vkTeamSlots: [], vkListLimit: 20 })
+
+    mockDb({ ...prevStateFreshVkTrList(), vkTeamSlots: ['Восток'], vkListLimit: 18 })
+    await persistTournamentStatePutBody(putBodyFromWizard({
+      vkListTournament: false, rosterRev: 5, vkListLimit: 10, __vkTeamSlotsAuthoritative: true,
+    }))
+    expect(savedJson).toMatchObject({ vkListTournament: true, vkTeamSlots: ['Восток'], vkListLimit: 18 })
+  })
+
   it('явное удаление последней команды на сайте сохраняет пустой список слотов', async () => {
     await persistTournamentStatePutBody(
       // rosterRev выше сохранённой — вкладка сама правила состав списка, значит её слоты авторитетны.

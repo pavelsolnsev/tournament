@@ -6,6 +6,7 @@ import {
   confirmedTeamNamesFromSavedContext,
   rosterSyncFingerprint,
   teamColorsFromSavedContext,
+  vkListLimitFromSavedContext,
   vkListTournamentFromSavedContext,
   vkTeamLabelMapFromSavedContext,
   vkTeamLimitsFromSavedContext,
@@ -21,6 +22,7 @@ export function useTournamentServerRosterPullWatch(opts: {
   vkTeamLabelByPlayerId: Ref<Record<number, string>>
   vkTeamSlots: Ref<string[]>
   vkTeamLimits: Ref<Record<string, number>>
+  vkListLimit: Ref<number | undefined>
   vkListTournament: Ref<boolean>
   assignmentByPlayerId: Ref<Record<number, string>>
   confirmedTeamNames: Ref<Set<string>>
@@ -109,10 +111,14 @@ export function useTournamentServerRosterPullWatch(opts: {
       if (localKey === opts.lastAppliedRosterKey.value || ourEditsAccepted) {
         sentRoster.value = null
         opts.selectedIds.value = new Set((ctx.selectedIds ?? []).filter((id) => Number.isFinite(id)))
+        const modeChanged = serverVkList !== opts.vkListTournament.value
+        if (modeChanged) {
+          opts.vkListLimit.value = vkListLimitFromSavedContext(ctx)
+        }
         opts.vkListTournament.value = serverVkList
         opts.vkTeamLabelByPlayerId.value = serverLabels
-        if (serverSlots.join('\x1e') !== opts.vkTeamSlots.value.join('\x1e')) {
-          opts.vkTeamLimits.value = vkTeamLimitsFromSavedContext(ctx)
+        if (modeChanged || serverSlots.join('\x1e') !== opts.vkTeamSlots.value.join('\x1e')) {
+          opts.vkTeamLimits.value = serverVkList ? vkTeamLimitsFromSavedContext(ctx) : {}
         }
         opts.vkTeamSlots.value = serverSlots
         opts.assignmentByPlayerId.value = serverAssignment

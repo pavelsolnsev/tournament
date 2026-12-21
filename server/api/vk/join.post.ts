@@ -221,9 +221,10 @@ export default defineEventHandler(async (event) => {
       }
 
       const selected = Array.isArray(state.selectedIds) ? state.selectedIds : []
+      const activeTeam = state.vkListTournament === false ? null : teamLabel
       if (selected.includes(playerId)) {
-        if (teamLabel) {
-          setVkLabelOnState(state, playerId, teamLabel)
+        if (activeTeam) {
+          setVkLabelOnState(state, playerId, activeTeam)
           bumpRosterRev(state)
           const next = JSON.stringify(state)
           const ok = await persistTournamentStateCas(prev, next)
@@ -238,8 +239,8 @@ export default defineEventHandler(async (event) => {
       }
       state.selectedIds = [...selected, playerId]
       bumpRosterRev(state)
-      if (teamLabel) {
-        setVkLabelOnState(state, playerId, teamLabel)
+      if (activeTeam) {
+        setVkLabelOnState(state, playerId, activeTeam)
       }
       const next = JSON.stringify(state)
 

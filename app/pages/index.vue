@@ -98,6 +98,8 @@
                   v-if="wizard.step.value === 0"
                   :clear-tournament-busy="clearTournamentBusy"
                   :clear-tournament-error="vkCancelTournamentError"
+                  :list-mode-busy="vkListModeBusy"
+                  @list-mode-event-change="vkListModeEventId = $event"
                   @cancel-tournament="handleVkCancelTournament"
                   @match-created="(m) => { wizard.tournamentDate.value = m.dateIso; wizard.venueLabel.value = m.venueLabel; wizard.formatLabel.value = m.formatLabel }"
                 />
@@ -184,6 +186,16 @@
                       :reserves="wizard.vkReserves.value"
                       :team-slots="wizard.vkTeamSlots.value"
                       :update-reserve="updateReserve"
+                    />
+                  </template>
+                  <template #list-mode>
+                    <TournamentListModeControl
+                      v-if="vkListModeEventId && wizard.matchStatus.value === 'upcoming'"
+                      :key="vkListModeEventId"
+                      :team-mode="wizard.vkListTournament.value"
+                      :busy="vkListModeBusy"
+                      :disabled="vkListModeBusy || clearTournamentBusy || tournamentSyncBusy"
+                      :change-mode="updateVkListMode"
                     />
                   </template>
                 </OrganismsTournamentStepPlayers>
@@ -288,12 +300,14 @@
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
 import { resolveReservesMessage, type ReserveAction } from '~/utils/tournamentReserves'
+import TournamentListModeControl from '~/components/organisms/tournament/TournamentListModeControl.vue'
 import TournamentReserves from '~/components/organisms/tournament/TournamentReserves.vue'
 import { computed, inject, ref, watch, watchEffect } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useConfirmCountdown } from '~/composables/useConfirmCountdown'
 import { useTournamentWizard } from '~/composables/useTournamentWizard'
 import { useTournamentWizardBreadcrumbs } from '~/composables/useTournamentWizardBreadcrumbs'
+import type { VkListModeChange } from '~/composables/useTournamentVkListStart'
 import { useAdminTournamentPlayerPaidSync } from '~/composables/useAdminTournamentPlayerPaidSync'
 import { useIndexPageSeo } from '~/composables/useIndexPageSeo'
 import { TOURNAMENT_STATE_NUXT_KEY, tournamentStateKey } from '~/composables/useTournamentState'
@@ -345,6 +359,23 @@ watchEffect(() => {
 async function renameVkTeamSlot(from: string, to: string) {
   await wizard.renameVkTeamSlot(from, to)
   broadcastAdminTournamentStateChanged()
+}
+
+const vkListModeEventId = ref<string | null>(null)
+const vkListModeBusy = ref(false)
+
+async function updateVkListMode(change: VkListModeChange) {
+  const gameEventId = vkListModeEventId.value
+  if (!gameEventId || vkListModeBusy.value || clearTournamentBusy.value || tournamentSyncBusy.value) return
+  vkListModeBusy.value = true
+  try {
+    await wizard.saveCurrentTournamentStateNow()
+    await $fetch('/api/tournament/vk-list-mode', { method: 'POST', body: { ...change, gameEventId } })
+    await syncWizardFromServerAfterExternalChange()
+    broadcastAdminTournamentStateChanged()
+  } finally {
+    vkListModeBusy.value = false
+  }
 }
 
 let reserveUpdateBusy = false

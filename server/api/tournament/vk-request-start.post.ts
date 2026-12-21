@@ -18,7 +18,6 @@ type Body = {
   date?: unknown
   time?: unknown
   place?: unknown
-  /** Сумма участия в рублях (обязательна для prof / kz / tr с сайта). */
   sum?: unknown
   /** Площадка турнира: kz (Красное Знамя) или prof (Профилакторий) — обязательна для tr. */
   venue?: unknown
@@ -79,21 +78,14 @@ async function readLinkedPeerId(): Promise<number | null> {
   }
 }
 
-/** Явная дата/время + prof/tr — парсит бот через parseDatedProfTrCommand. */
-function tryBuildDatedProfTr(preset: 'prof' | 'kz' | 'tr', body: Body): string | null {
+function tryBuildDatedStart(preset: 'prof' | 'saturn' | 'kz' | 'tr', body: Body): string | null {
   const dateIso = typeof body.date === 'string' ? body.date.trim() : ''
   const timeRaw = typeof body.time === 'string' ? body.time.trim() : ''
   if (!dateIso || !timeRaw) return null
   const ddmmyyyy = isoDateToDdMmYyyy(dateIso)
   const time = normalizeHhMm(timeRaw)
   if (!ddmmyyyy || !time) return null
-  if (preset === 'prof') {
-    return `s ${ddmmyyyy} ${time} prof`
-  }
-  // Обычный сбор на Красном Знамени.
-  if (preset === 'kz') {
-    return `s ${ddmmyyyy} ${time} kz`
-  }
+  if (preset !== 'tr') return `s ${ddmmyyyy} ${time} ${preset}`
   const slots = normalizeTeamSlotsForTr(body.team_slots)
   if (slots.length > 0) {
     return `s ${ddmmyyyy} ${time} tr ${slots.join(', ')}`
@@ -104,18 +96,19 @@ function tryBuildDatedProfTr(preset: 'prof' | 'kz' | 'tr', body: Body): string |
 function buildCommand(body: Body): string {
   const preset = String(body.preset ?? '').trim().toLowerCase()
   if (preset === 'prof') {
-    const dated = tryBuildDatedProfTr('prof', body)
+    const dated = tryBuildDatedStart('prof', body)
     if (dated) return dated
     return 's prof'
   }
-  if (preset === 'kz') {
-    const dated = tryBuildDatedProfTr('kz', body)
+  if (preset === 'kz' || preset === 'saturn') {
+    const dated = tryBuildDatedStart(preset, body)
     if (dated) return dated
-    throw createError({ statusCode: 400, statusMessage: 'Для сбора на Красном Знамени укажите дату и время' })
+    const place = preset === 'saturn' ? 'Сатурне' : 'Красном Знамени'
+    throw createError({ statusCode: 400, statusMessage: `Для сбора на ${place} укажите дату и время` })
   }
   if (preset === 'test') return 's test'
   if (preset === 'tr') {
-    const dated = tryBuildDatedProfTr('tr', body)
+    const dated = tryBuildDatedStart('tr', body)
     if (dated) return dated
     const slots = normalizeTeamSlotsForTr(body.team_slots)
     if (slots.length === 0) return 's tr'
@@ -140,7 +133,7 @@ function buildCommand(body: Body): string {
   }
   throw createError({
     statusCode: 400,
-    statusMessage: 'Неизвестный preset: prof, kz, tr, test или custom',
+    statusMessage: 'Неизвестный preset: prof, saturn, kz, tr, test или custom',
   })
 }
 
@@ -156,10 +149,9 @@ export default defineEventHandler(async (event) => {
   const body = await readBody<Body>(event)
   const commandText = buildCommand(body)
 
-  // Сумму участия админ вводит в форме «Создать матч» — без неё матч (prof / tr) не создаём.
   const sum = parseVkStartSum(body.sum)
   const presetKey = String(body.preset ?? '').trim().toLowerCase()
-  if (sum == null && (presetKey === 'prof' || presetKey === 'kz' || presetKey === 'tr')) {
+  if (sum == null && (presetKey === 'prof' || presetKey === 'saturn' || presetKey === 'kz' || presetKey === 'tr')) {
     throw createError({ statusCode: 400, statusMessage: 'Укажите сумму участия (в рублях)' })
   }
 

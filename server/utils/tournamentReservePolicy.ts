@@ -3,7 +3,7 @@ import { reserveTeamKey, resolveReservesMessage, type TournamentReserve } from '
 
 export function reserveFitsTeamSlots(reserve: TournamentReserve, slots: string[]) {
   const key = reserveTeamKey(reserve.team)
-  return key ? slots.some(slot => reserveTeamKey(slot) === key) : slots.length === 0
+  return !key || slots.some(slot => reserveTeamKey(slot) === key)
 }
 
 export function throwUnresolvedReserves(): never {

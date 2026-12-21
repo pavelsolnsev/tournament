@@ -56,6 +56,10 @@ export function defaultProfDateTime() {
   return nextMoscowOccurrenceIso(1, 20, 0)
 }
 
+export function defaultSaturnDateTime() {
+  return nextMoscowOccurrenceIso(3, 20, 0)
+}
+
 /** Красное Знамя: ближайшая пт 20:00 МСК (дату и время можно поменять в форме). */
 export function defaultKzDateTime() {
   return nextMoscowOccurrenceIso(5, 20, 0)

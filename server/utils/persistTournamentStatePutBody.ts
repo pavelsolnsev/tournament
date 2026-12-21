@@ -127,6 +127,7 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
   // сервера, поэтому prevFlag авторитетнее; клиент/эвристика нужны только когда режим ещё не задан.
   const clientVkListFlag = (state as { vkListTournament?: unknown }).vkListTournament
   const prevFlag = prevJson.vkListTournament
+  const clientUsesOldMode = typeof prevFlag === 'boolean' && typeof clientVkListFlag === 'boolean' && clientVkListFlag !== prevFlag
   let vkListTournament: boolean
   if (resetVkListConfig) {
     vkListTournament = false
@@ -153,29 +154,21 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
     ;(state as { vkTeamLimits: Record<string, number> }).vkTeamLimits = {}
   } else {
     const prevVk = parseVkTeamLabelMap(prevJson.vkTeamLabelByPlayerId)
-    const clientVk = parseVkTeamLabelMapForPutBody(
-      (state as { vkTeamLabelByPlayerId?: unknown }).vkTeamLabelByPlayerId,
-    )
+    const clientVk = clientUsesOldMode ? {} : parseVkTeamLabelMapForPutBody(state.vkTeamLabelByPlayerId)
     ;(state as { vkTeamLabelByPlayerId: Record<string, string> }).vkTeamLabelByPlayerId = mergeVkTeamLabelsForPut(
       prevVk,
       clientVk,
       newSelected,
     )
-    const clientSlots = parseVkTeamSlots((state as { vkTeamSlots?: unknown }).vkTeamSlots)
+    const clientSlots = clientUsesOldMode ? [] : parseVkTeamSlots(state.vkTeamSlots)
     const prevSlots = parseVkTeamSlots(prevJson.vkTeamSlots)
-    if (clientSlots.length > 0) {
-      ;(state as { vkTeamSlots: string[] }).vkTeamSlots = clientSlots
-    } else if (resetVkListConfig || vkTeamSlotsAuthoritative) {
-      ;(state as { vkTeamSlots: string[] }).vkTeamSlots = []
-    } else {
-      ;(state as { vkTeamSlots: string[] }).vkTeamSlots = prevSlots
-    }
+    state.vkTeamSlots = clientSlots.length || (!clientUsesOldMode && vkTeamSlotsAuthoritative) ? clientSlots : prevSlots
     // Лимиты команд: клиент задаёт значения по ключу, но не теряем заданные в чате (tl) — мерджим prev←client.
     if (resetVkListConfig) {
       ;(state as { vkTeamLimits: Record<string, number> }).vkTeamLimits = {}
     } else {
       const prevLimits = parseVkTeamLimits(prevJson.vkTeamLimits)
-      const clientLimits = parseVkTeamLimits((state as { vkTeamLimits?: unknown }).vkTeamLimits)
+      const clientLimits = clientUsesOldMode ? {} : parseVkTeamLimits(state.vkTeamLimits)
       ;(state as { vkTeamLimits: Record<string, number> }).vkTeamLimits = { ...prevLimits, ...clientLimits }
     }
   }
@@ -183,7 +176,7 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
   // Общий лимит списка — авторитетно с сайта (число задаёт лимит, пусто снимает); не зависит от режима команд.
   ;(state as { vkListLimit?: number }).vkListLimit = resetVkListConfig
     ? undefined
-    : parseVkListLimit((state as { vkListLimit?: unknown }).vkListLimit)
+    : parseVkListLimit(clientUsesOldMode ? prevJson.vkListLimit : state.vkListLimit)
 
   // Два устройства в live: отставшее не откатывает историю матчей и не теряет отметки.
   if (!fullResetAuthorized) {

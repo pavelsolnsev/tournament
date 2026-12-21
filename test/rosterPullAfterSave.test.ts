@@ -12,6 +12,7 @@ function setup(initialIds: number[], rosterRev: number) {
     vkTeamLabelByPlayerId: ref<Record<number, string>>({}),
     vkTeamSlots: ref<string[]>([]),
     vkTeamLimits: ref<Record<string, number>>({}),
+    vkListLimit: ref<number>(),
     vkListTournament: ref(false),
     assignmentByPlayerId: ref<Record<number, string>>({}),
     confirmedTeamNames: ref(new Set<string>()),

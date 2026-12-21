@@ -3,6 +3,7 @@ import { ensureTablesExist } from '../../utils/initDb'
 import { requireVkBotToken } from '../../utils/vkBotAuth'
 import { readVkListClosePending } from '../../utils/vkListCloseRequest'
 import { readVkStartListPending } from '../../utils/vkStartListRequest'
+import { vkListTeamMode } from '../../utils/switchVkListMode'
 import { parseVkTeamLabelMap, parseVkTeamSlots, parseVkTeamLimits, parseVkListLimit } from '../../utils/tournamentPaidPlayers'
 import { readTournamentReserves, vkReserveRows } from '../../../app/utils/tournamentReserves'
 
@@ -37,6 +38,7 @@ interface ParsedTournament {
   paidPlayerIds: number[]
   vkTeamLabelByPlayerId: Record<string, string>
   vkTeamSlots: string[]
+  vkListTournament?: boolean
   vkTeamLimits: Record<string, number>
   vkListLimit: number | undefined
   matchStatus: MatchStatus
@@ -81,6 +83,7 @@ function parseTournamentValue(value: string | undefined): ParsedTournament {
       paidPlayerIds,
       vkTeamLabelByPlayerId: parseVkTeamLabelMap(st.vkTeamLabelByPlayerId),
       vkTeamSlots: parseVkTeamSlots(st.vkTeamSlots),
+      vkListTournament: vkListTeamMode(st),
       vkTeamLimits: parseVkTeamLimits(st.vkTeamLimits),
       vkListLimit: parseVkListLimit(st.vkListLimit) ?? (reserves.length ? parseVkListLimit(st.vkListDefaultLimit) ?? 20 : undefined),
       reserves,
@@ -213,6 +216,7 @@ export default defineEventHandler(async (event) => {
     closeVkListRequested,
     startVkRequested,
     ...rosterBlock,
+    vkListTournament: parsed.vkListTournament,
     vkReserves: parsed.reserves,
     vkReserveOrderRev: parsed.reserveOrderRev,
   }

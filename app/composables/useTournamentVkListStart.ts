@@ -1,8 +1,9 @@
 // Логика OrganismsTournamentStepVkListStartPanel — вынесена для лимита max-lines в .vue.
 import { useAdminAuth } from '~/composables/useAdminAuth'
-import { defaultKzDateTime, defaultProfDateTime, defaultTrDateTime } from '~/utils/vkMoscowPresetDefaults'
+import { defaultKzDateTime, defaultProfDateTime, defaultSaturnDateTime, defaultTrDateTime } from '~/utils/vkMoscowPresetDefaults'
 
-export type VkListPreset = 'prof' | 'kz' | 'tr'
+export type VkListPreset = 'prof' | 'saturn' | 'kz' | 'tr'
+export type VkListModeChange = { mode: 'flat' } | { mode: 'teams'; teams: string[] }
 
 /** Где проходит турнир: Красное Знамя или Профилакторий. */
 export type VkTournamentVenue = 'kz' | 'prof'
@@ -28,7 +29,17 @@ export type VkStatusResponse = {
 /** Дата, место и формат турнира — уходят в мастер сразу после создания матча. */
 export type CreatedMatchMeta = { dateIso: string; venueLabel: string; formatLabel: string }
 
-const VENUE_LABEL: Record<'prof' | 'kz', string> = { prof: 'Профилакторий', kz: 'Красное Знамя' }
+const VENUE_LABEL: Record<Exclude<VkListPreset, 'tr'>, string> = {
+  prof: 'Профилакторий',
+  saturn: 'Сатурн',
+  kz: 'Красное Знамя',
+}
+const defaultDateTimeByPreset = {
+  prof: defaultProfDateTime,
+  saturn: defaultSaturnDateTime,
+  kz: defaultKzDateTime,
+  tr: defaultTrDateTime,
+}
 
 export function useTournamentVkListStart(opts: { onCreated?: (meta: CreatedMatchMeta) => void } = {}) {
   const { adminRole } = useAdminAuth()
@@ -184,8 +195,9 @@ export function useTournamentVkListStart(opts: { onCreated?: (meta: CreatedMatch
   const vkEventSumId = `vk-event-sum-${uid}`
 
   const presetButtons = [
-    { preset: 'prof' as const, label: 'Профилакторий' },
-    { preset: 'kz' as const, label: 'Красное Знамя' },
+    { preset: 'prof' as const, label: VENUE_LABEL.prof },
+    { preset: 'saturn' as const, label: VENUE_LABEL.saturn },
+    { preset: 'kz' as const, label: VENUE_LABEL.kz },
     { preset: 'tr' as const, label: 'Турнир (пт)' },
   ]
 
@@ -250,18 +262,10 @@ export function useTournamentVkListStart(opts: { onCreated?: (meta: CreatedMatch
     vkStartError.value = null
     const next = selectedPreset.value === preset ? null : preset
     selectedPreset.value = next
-    if (next === 'prof') {
-      const d = defaultProfDateTime()
-      vkEventDate.value = d.dateIso
-      vkEventTime.value = d.time
-    } else if (next === 'kz') {
-      const d = defaultKzDateTime()
-      vkEventDate.value = d.dateIso
-      vkEventTime.value = d.time
-    } else if (next === 'tr') {
-      const d = defaultTrDateTime()
-      vkEventDate.value = d.dateIso
-      vkEventTime.value = d.time
+    if (next) {
+      const { dateIso, time } = defaultDateTimeByPreset[next]()
+      vkEventDate.value = dateIso
+      vkEventTime.value = time
     } else {
       vkEventDate.value = ''
       vkEventTime.value = ''

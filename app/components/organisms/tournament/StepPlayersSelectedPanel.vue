@@ -53,6 +53,8 @@
         </div>
       </div>
 
+      <slot name="list-mode" />
+
       <!-- Список кнопок ВК: только s tr (кнопки команд в чате), не s prof. -->
       <div
         v-if="vkTrTournament"

@@ -69,6 +69,9 @@
         @toggle-player-paid="(id, paid) => emit('togglePlayerPaid', id, paid)"
         @sync-tournament-from-server="emit('syncTournamentFromServer')"
       >
+        <template #list-mode>
+          <slot name="list-mode" />
+        </template>
         <template #reserve-row="{ reserve }">
           <TournamentReserveSlot
             :reserve="reserve"

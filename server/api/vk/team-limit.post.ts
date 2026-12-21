@@ -53,6 +53,7 @@ export default defineEventHandler(async (event) => {
         state = {}
       }
     }
+    if (state.vkListTournament === false) return { ok: true, team: teamKey, limit: safeLimit }
 
     const prevLimits =
       state.vkTeamLimits && typeof state.vkTeamLimits === 'object' && !Array.isArray(state.vkTeamLimits)

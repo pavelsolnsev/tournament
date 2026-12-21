@@ -111,6 +111,7 @@ export default defineEventHandler(async (event) => {
           data: { code: 'NOT_IN_TOURNAMENT' },
         })
       }
+      if (state.vkListTournament === false) return { ok: true, playerId, team: null }
 
       setVkLabelOnState(state, playerId, teamToSet)
       bumpRosterRev(state)

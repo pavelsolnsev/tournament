@@ -8,6 +8,7 @@ import { bumpRosterRev } from '../../utils/tournamentRosterRev'
 import { writeTournamentStateCas } from '../../utils/tournamentStateCas'
 import { reserveFitsTeamSlots } from '../../utils/tournamentReservePolicy'
 import { readTournamentReserves } from '../../../app/utils/tournamentReserves'
+import { readVkListLink } from '../../utils/readVkListLink'
 
 const LINK_KEY = 'tournament_vk_link'
 
@@ -21,6 +22,7 @@ interface LinkBody {
   /** true только для s tr — на сайте показываются команды ВК; false очищает слоты и подписи. */
   vk_list_tournament?: boolean
   max_players?: number
+  update_team_slots?: boolean
 }
 
 export default defineEventHandler(async (event) => {
@@ -35,19 +37,22 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'peer_id and game_event_id are required' })
   }
 
-  const payload = JSON.stringify({ peerId, gameEventId })
-  await queryWithRetry(
-    `INSERT INTO app_state (key_name, value) VALUES (?, ?)
-     ON DUPLICATE KEY UPDATE value = VALUES(value)`,
-    [LINK_KEY, payload],
-  )
+  const updateSlots = body.update_team_slots === true
+  if (!updateSlots) {
+    const payload = JSON.stringify({ peerId, gameEventId })
+    await queryWithRetry(
+      `INSERT INTO app_state (key_name, value) VALUES (?, ?)
+       ON DUPLICATE KEY UPDATE value = VALUES(value)`,
+      [LINK_KEY, payload],
+    )
 
-  // После старой привязки: убрать «хвост» selectedIds, чтобы в новый лист ВК не уехал прошлый состав.
-  await clearSelectedIdsOnVkLinkIfAfterUnlink()
+    // После старой привязки: убрать «хвост» selectedIds, чтобы в новый лист ВК не уехал прошлый состав.
+    await clearSelectedIdsOnVkLinkIfAfterUnlink()
 
-  // Сбрасываем «закрыть список»: иначе после прошлого «Завершить матч» флаг мог остаться в БД, если ack бота не дошёл.
-  // Первый тик поллинга тогда делал бы runCloseEvent и сразу гасил только что созданный список (редкий, но реальный баг).
-  await clearVkListCloseRequest()
+    // Сбрасываем «закрыть список»: иначе после прошлого «Завершить матч» флаг мог остаться в БД, если ack бота не дошёл.
+    // Первый тик поллинга тогда делал бы runCloseEvent и сразу гасил только что созданный список (редкий, но реальный баг).
+    await clearVkListCloseRequest()
+  }
 
   const patchTournament =
     body &&
@@ -59,6 +64,12 @@ export default defineEventHandler(async (event) => {
   for (let attempt = 0; attempt < 8; attempt++) {
     const row = await readTournamentStateRow()
     const base = (row?.json && typeof row.json === 'object' ? (row.json as Record<string, unknown>) : null) ?? {}
+    if (updateSlots) {
+      const link = await readVkListLink()
+      if (!row || link?.gameEventId !== gameEventId || link.peerId !== peerId || base.vkListTournament === false) {
+        throw createError({ statusCode: 409, statusMessage: 'VK team list is no longer active' })
+      }
+    }
     const next = { ...base } as Record<string, unknown>
     const defaultLimit = parseVkListLimit(body.max_players)
     if (defaultLimit) next.vkListDefaultLimit = defaultLimit

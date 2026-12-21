@@ -146,7 +146,7 @@
           v-if="!vkCancelConfirmOpen"
           type="button"
           class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50/95 px-3 py-2 text-xs font-semibold text-red-800 shadow-sm transition-colors hover:border-red-300 hover:bg-red-100/90 active:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900/50 dark:bg-red-950/45 dark:text-red-200 dark:hover:border-red-800/60 dark:hover:bg-red-950/65 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/35 sm:w-auto"
-          :disabled="clearTournamentBusy || vkBusy || awaitingVkStatusFollowup"
+          :disabled="clearTournamentBusy || vkBusy || listModeBusy || awaitingVkStatusFollowup"
           title="Запросить закрытие списка в ВК и сбросить турнир на сайте (как e! в боте)"
           @click="openVkCancelConfirm"
         >
@@ -247,12 +247,14 @@ const props = withDefaults(
   defineProps<{
     clearTournamentBusy?: boolean
     clearTournamentError?: string
+    listModeBusy?: boolean
   }>(),
   { clearTournamentBusy: false, clearTournamentError: '' },
 )
 
 const emit = defineEmits<{
   'cancel-tournament': []
+  'list-mode-event-change': [gameEventId: string | null]
   /** Матч создан: дата, место и формат для мастера (шаг «Игроки»). */
   'match-created': [meta: CreatedMatchMeta]
 }>()
@@ -295,13 +297,24 @@ const {
 const vkCancelConfirmOpen = ref(false)
 const { secondsLeft: vkCancelSecondsLeft, start: startVkCancelCountdown, stop: stopVkCancelCountdown } = useConfirmCountdown()
 
+watch(
+  () => {
+    if (vkStatusError.value || awaitingVkStatusFollowup.value || vkBusy.value || vkCancelConfirmOpen.value) return null
+    const status = vkStatus.value
+    return status?.linked && !status.vkListClosePending ? status.gameEventId : null
+  },
+  gameEventId => emit('list-mode-event-change', gameEventId),
+  { immediate: true },
+)
+onBeforeUnmount(() => emit('list-mode-event-change', null))
+
 function closeVkCancelConfirm() {
   vkCancelConfirmOpen.value = false
   stopVkCancelCountdown()
 }
 
 function openVkCancelConfirm() {
-  if (props.clearTournamentBusy || vkBusy.value) return
+  if (props.clearTournamentBusy || props.listModeBusy || vkBusy.value) return
   vkCancelConfirmOpen.value = true
   startVkCancelCountdown()
 }
