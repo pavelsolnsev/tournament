@@ -1,79 +1,40 @@
 <template>
-  <!-- Simple10: блок для админа — разворачивает полные итоги турнира обычным текстом, который можно скопировать. -->
-  <section class="pb-6 pt-2 sm:px-6 print:hidden">
-    <div
-      class="overflow-hidden rounded-2xl border bg-slate-50/90 transition-colors dark:bg-slate-900/60"
-      :class="isOpen ? 'border-slate-300 dark:border-slate-700/60' : 'border-slate-200 dark:border-slate-800/60 hover:border-slate-300 dark:hover:border-slate-700/50'"
-    >
+  <MoleculesTournamentStandingsCollapsibleSection
+    v-model="isOpen"
+    title="Текст итогов"
+    icon="table"
+    :toggle-id="toggleId"
+    :panel-id="panelId"
+    class="mt-4 print:hidden"
+  >
+    <div class="mb-3 flex flex-wrap items-center gap-2">
       <button
-        :id="toggleId"
         type="button"
-        class="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-        :class="isOpen ? 'bg-slate-50/80 dark:bg-slate-800/80' : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/30'"
-        :aria-expanded="isOpen"
-        :aria-controls="panelId"
-        @click="isOpen = !isOpen"
+        class="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+        :class="copied ? 'bg-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700'"
+        @click="copyText"
       >
-        <span class="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-100">
-          <span aria-hidden="true">📋</span>
-          <span class="truncate">Текст</span>
-          <span
-            class="shrink-0 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-            :class="isOpen ? 'bg-emerald-400/20 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100/80 text-slate-600 dark:bg-slate-800/80 dark:text-slate-400'"
-          >
-            {{ isOpen ? 'Открыт' : 'Скрыт' }}
-          </span>
-        </span>
-        <svg
-          class="h-5 w-5 shrink-0 text-slate-400 transition-transform duration-200"
-          :class="isOpen && 'rotate-180'"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-            clip-rule="evenodd"
-          />
+        <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path :d="copied ? 'M4 12l5 5L20 6' : 'M8 8h12v13H8zM4 16V4h12'" />
         </svg>
+        {{ copied ? 'Скопировано' : 'Скопировать текст' }}
       </button>
-
-      <div
-        v-if="isOpen"
-        :id="panelId"
-        role="region"
-        :aria-labelledby="toggleId"
-        class="border-t border-slate-200 px-3 pb-4 pt-3 dark:border-slate-700/60 sm:px-4"
-      >
-        <div class="mb-3 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            class="inline-flex h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-            :class="copied ? 'bg-emerald-700' : 'bg-emerald-600 hover:bg-emerald-700'"
-            @click="copyText"
-          >
-            <span aria-hidden="true">{{ copied ? '✓' : '📄' }}</span>
-            {{ copied ? 'Скопировано' : 'Скопировать текст' }}
-          </button>
-          <span class="text-xs text-slate-500 dark:text-slate-500">
-            {{ summaryText.length }} символов
-          </span>
-        </div>
-
-        <!-- Текст в textarea: легко выделить целиком и вставить куда угодно. -->
-        <textarea
-          ref="textareaRef"
-          class="h-80 w-full resize-y rounded-xl border border-slate-300 bg-white p-3 font-mono text-xs leading-normal text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200"
-          readonly
-          spellcheck="false"
-          aria-label="Итоги турнира текстом"
-          :value="summaryText"
-          @focus="selectAll"
-        />
-      </div>
+      <span class="text-xs text-slate-500 dark:text-slate-300">
+        {{ summaryText.length }} символов
+      </span>
     </div>
-  </section>
+
+    <!-- Текст в textarea: легко выделить целиком и вставить куда угодно. -->
+    <textarea
+      ref="textareaRef"
+      class="h-80 w-full resize-y rounded-xl border border-slate-300 bg-white p-3 font-mono text-sm leading-normal text-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-200"
+      readonly
+      spellcheck="false"
+      aria-label="Итоги турнира текстом"
+      :value="summaryText"
+      @focus="selectAll"
+    />
+  </MoleculesTournamentStandingsCollapsibleSection>
 </template>
 
 <script setup lang="ts">

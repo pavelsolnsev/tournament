@@ -40,6 +40,11 @@ function asObject(raw: unknown): Record<string, unknown> | null {
   return raw as Record<string, unknown>
 }
 
+export function hasPlayedTournamentMatches(snapshot: unknown): boolean {
+  const matches = asObject(snapshot)?.playedMatchesList
+  return Array.isArray(matches) && matches.length > 0
+}
+
 function normalizeTeamName(name: unknown): string {
   return String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
 }
@@ -77,7 +82,17 @@ export function mergeStandingsHistoryIntoNextState(
 ): void {
   const prevSnap = asObject(prevCtx.standingsSnapshot)
   const nextSnap = asObject(nextCtx.standingsSnapshot)
-  if (!prevSnap || !nextSnap) return
+  if (!prevSnap) return
+
+  if (!nextSnap || (hasPlayedTournamentMatches(prevSnap) && !hasPlayedTournamentMatches(nextSnap))) {
+    nextCtx.standingsSnapshot = prevSnap
+    nextCtx.step = prevCtx.step
+    nextCtx.tournamentDate = prevCtx.tournamentDate
+    nextCtx.matchStatus = prevCtx.matchStatus
+    nextCtx.liveHomeTeam = prevCtx.liveHomeTeam
+    nextCtx.liveAwayTeam = prevCtx.liveAwayTeam
+    return
+  }
 
   const prevRev = standingsHistoryRev(prevSnap)
   if (standingsHistoryRev(nextSnap) >= prevRev) return

@@ -38,6 +38,7 @@ export type SavedStandingsSnapshot = {
 
 /** Полный контекст мастера — сериализуется в БД. */
 export type SavedTournamentContext = {
+  tournamentGeneration?: number
   step: number
   tournamentName: string
   tournamentDate: string
@@ -74,7 +75,7 @@ export type SavedTournamentContext = {
   liveHomeTeam: string
   liveAwayTeam: string
   /**
-   * Только в теле PUT /api/tournament/state: явное разрешение полного сброса (кнопки «Очистить данные» / «Завершить турнир»).
+   * Только в теле PUT /api/tournament/state: сброс подготовки до сыгранных матчей.
    * На сервере удаляется и в БД не попадает.
    */
   __fullReset?: true

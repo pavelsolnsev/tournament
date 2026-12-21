@@ -1,26 +1,29 @@
 <template>
-  <section class="team min-w-0" :style="{ '--team-rgb': teamMarkerRgb(marker) }">
+  <section class="team min-w-0" :class="compactSide && ['compact', compactSide]" :style="{ '--team-rgb': teamMarkerRgb(marker) }">
     <h4
       class="team-title flex min-h-10 min-w-0 items-center gap-2 px-3 py-2 text-sm font-bold leading-tight text-slate-800 dark:text-white"
       :class="{ 'embedded-title': embedded }"
     >
-      <span aria-hidden="true"><AtomsTeamMarkerOrLogo :team-name="name" :marker="marker" size="sm" /></span>
+      <AtomsTeamMarkerOrLogo :team-name="name" :marker="marker" size="sm" aria-hidden="true" />
       <span class="min-w-0 [overflow-wrap:anywhere]">{{ teamDisplayNameByMarker(name, marker) }}</span>
     </h4>
     <ul class="divide-y divide-slate-100 dark:divide-slate-700/70" role="list">
-      <li v-for="player in rows" :key="player.id">
+      <li v-for="player in rows" :key="player.id" class="relative">
         <component
           :is="editable ? 'button' : 'div'"
           :type="editable ? 'button' : undefined"
           :aria-expanded="editable ? activeId === player.id : undefined"
           class="player flex w-full min-w-0 items-center gap-2 px-3 py-2 text-left transition-colors duration-200 hover:bg-slate-50 dark:hover:bg-slate-700/40"
-          :class="{ 'bg-slate-50 dark:bg-slate-700/40': activeId === player.id }"
+          @keydown.esc="activeId === player.id && emit('select', player.id)"
           @click="editable && emit('select', player.id)"
         >
-          <AtomsPlayerAvatar class="portrait" :photo="player.photo" :fallback-name="player.name" size="lg" aria-hidden="true" />
+          <AtomsPlayerAvatar class="portrait" :photo="player.photo" :fallback-name="player.name" :size="compactSide ? 'xs' : 'roster'" aria-hidden="true" />
           <span class="info flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-            <span class="min-w-0 flex-auto text-sm font-semibold leading-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{{ player.name }}</span>
-            <span v-if="player.metrics.length || player.cards.length" class="metrics flex flex-wrap items-center gap-1 text-xs font-bold tabular-nums">
+            <span class="player-name min-w-0 flex-auto text-sm font-semibold leading-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
+              {{ player.name }}
+              <AtomsPlayerMatchCards :cards="player.cards" />
+            </span>
+            <span v-if="player.metrics.length" class="metrics flex min-w-0 max-w-full flex-wrap items-center gap-1 text-xs font-bold tabular-nums">
               <span
                 v-for="stat in player.metrics"
                 :key="stat.key"
@@ -31,11 +34,6 @@
                 <AtomsRankingStatIcon :icon="stat.icon" :class="stat.iconColor" />
                 <span class="sr-only">{{ stat.label }}</span>
                 {{ stat.count }}
-              </span>
-              <span v-for="card in player.cards" :key="card.key" class="inline-flex items-center gap-1 px-1 text-slate-800 dark:text-slate-100" :title="card.label">
-                <span class="h-3.5 w-2.5 -rotate-6 rounded-sm ring-1 ring-inset ring-black/10" :class="card.color" />
-                <span class="sr-only">{{ card.label }}</span>
-                {{ card.count }}
               </span>
             </span>
           </span>
@@ -51,10 +49,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
+import type { PlayerMatchStats, Side } from '~/composables/tournament-standings/types'
 import { teamMarkerRgb } from '~/composables/useTeamColors'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
-import { rosterFields, rosterCards } from '~/utils/rosterStats'
+import AtomsPlayerMatchCards from '~/components/atoms/PlayerMatchCards.vue'
+import { rosterFields, playerMatchCards } from '~/utils/rosterStats'
 
 const props = defineProps<{
   name: string
@@ -63,6 +62,7 @@ const props = defineProps<{
   stats: Record<number, PlayerMatchStats>
   editable?: boolean
   embedded?: boolean
+  compactSide?: Side
   activeId?: number
 }>()
 
@@ -73,7 +73,7 @@ const rows = computed(() => props.players.map(player => {
   return {
     ...player,
     metrics: rosterFields.filter(field => stats?.[field.key]).map(field => ({ ...field, count: stats?.[field.key] })),
-    cards: rosterCards.filter(card => stats?.[card.key]).map(card => ({ ...card, count: stats?.[card.key] })),
+    cards: playerMatchCards(stats),
   }
 }))
 </script>
@@ -93,6 +93,11 @@ const rows = computed(() => props.players.map(player => {
   }
 }
 
+.player[aria-expanded="true"] {
+  background: linear-gradient(100deg, rgba(var(--team-rgb), .18), rgba(var(--team-rgb), .06));
+  box-shadow: inset 3px 0 rgb(var(--team-rgb));
+}
+
 .player:focus-visible {
   @apply outline-none ring-2 ring-inset ring-brand-500;
 }
@@ -103,6 +108,38 @@ const rows = computed(() => props.players.map(player => {
   --tw-ring-color: rgba(var(--team-rgb), 0.42);
 }
 
+.compact .team-title {
+  @apply sr-only;
+}
+
+.compact .player {
+  @apply gap-1.5 px-2 py-1.5;
+}
+
+.compact.away .player {
+  @apply flex-row-reverse text-right;
+}
+
+.compact .portrait {
+  @apply size-6;
+}
+
+.compact .player-name {
+  @apply text-xs;
+}
+
+.compact.away .info {
+  @apply flex-row-reverse;
+}
+
+.compact .metric {
+  @apply min-w-0 gap-0.5 px-1;
+}
+
+.compact .metric svg {
+  @apply size-3.5;
+}
+
 @container (max-width: 19rem) {
   .player {
     @apply px-2;
@@ -110,6 +147,10 @@ const rows = computed(() => props.players.map(player => {
 
   .info {
     @apply flex-col items-start;
+  }
+
+  .compact.away .info {
+    @apply flex-col items-end;
   }
 
   .metrics {

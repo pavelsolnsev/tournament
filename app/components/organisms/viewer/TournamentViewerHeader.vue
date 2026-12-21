@@ -1,5 +1,5 @@
 <template>
-  <section v-if="title || $slots.actions || hasLiveMatch" class="border-b border-slate-200 dark:border-slate-800 print:hidden">
+  <section v-if="title || $slots.actions || hasLiveMatch" class="print:hidden" :class="!hasLiveMatch && 'border-b border-slate-200 dark:border-slate-800'">
     <div v-if="title || $slots.actions" class="mx-auto flex min-h-12 w-full min-w-0 max-w-4xl items-center justify-end gap-3 px-4 py-2 sm:gap-4 sm:px-6">
       <h1
         v-if="title"
@@ -12,137 +12,27 @@
       <slot name="actions" />
     </div>
 
-    <div
-      v-if="hasLiveMatch"
-      class="border-t border-red-500/20 bg-red-500/5"
-    >
-      <div
-        class="mx-auto flex w-full min-w-0 max-w-4xl items-center justify-center gap-2 px-4 sm:px-6 pt-2 pb-1"
-      >
-        <span
-          class="min-w-0 flex items-center justify-end gap-1.5 text-right text-sm font-semibold text-slate-800 dark:text-slate-100 flex-1"
-        >
-          <AtomsTeamMarkerOrLogo
-            :team-name="liveHomeTeam"
-            :marker="liveHomeMarker"
-            size="md"
+    <div v-if="hasLiveMatch" class="mx-auto w-full max-w-4xl px-4 pb-2 pt-3 sm:px-6">
+      <div role="region" aria-label="Текущий матч" class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm [container-type:inline-size] dark:border-slate-700 dark:bg-slate-800/70">
+        <MoleculesTournamentMatchScoreboard
+          live
+          compact
+          :match="{ homeTeam: liveHomeTeam, awayTeam: liveAwayTeam, homeGoals: liveHomeScore, awayGoals: liveAwayScore }"
+          :team-marker="name => name === liveHomeTeam ? liveHomeMarker : liveAwayMarker"
+          :score-class="liveScorePillClass"
+        />
+        <div v-if="liveTeams.length" class="grid grid-cols-2 border-t border-slate-200 dark:border-slate-700">
+          <MoleculesTournamentMatchTeamPlayers
+            v-for="team in liveTeams"
+            :key="team.side"
+            :name="team.side === 'home' ? liveHomeTeam : liveAwayTeam"
+            :marker="team.side === 'home' ? liveHomeMarker : liveAwayMarker"
+            :players="team.players"
+            :stats="team.stats"
+            :compact-side="team.side"
+            class="row-start-1"
+            :class="team.side === 'home' ? 'col-start-1 border-r border-slate-200 dark:border-slate-700' : 'col-start-2'"
           />
-          <span class="truncate">{{ teamDisplayNameByMarker(liveHomeTeam, liveHomeMarker) }}</span>
-        </span>
-        <span
-          class="shrink-0 inline-flex min-w-[3.5rem] items-center justify-center rounded-lg px-2 py-0.5 text-center text-base font-extrabold tabular-nums tracking-tight ring-1"
-          :class="liveScorePillClass"
-        >
-          {{ liveHomeScore }}&thinsp;:&thinsp;{{ liveAwayScore }}
-        </span>
-        <span
-          class="min-w-0 flex items-center justify-start gap-1.5 text-left text-sm font-semibold text-slate-800 dark:text-slate-100 flex-1"
-        >
-          <span class="truncate">{{ teamDisplayNameByMarker(liveAwayTeam, liveAwayMarker) }}</span>
-          <AtomsTeamMarkerOrLogo
-            :team-name="liveAwayTeam"
-            :marker="liveAwayMarker"
-            size="md"
-          />
-        </span>
-      </div>
-
-      <div
-        v-if="livePlayerRows.length > 0"
-        class="mx-auto w-full min-w-0 max-w-4xl px-4 sm:px-6 pb-2.5"
-      >
-        <div class="mb-2 border-t border-red-500/15" />
-        <div class="grid grid-cols-2 gap-x-2">
-          <div class="flex flex-col gap-1">
-            <div
-              v-for="row in livePlayerRows.filter((r) => r.side === 'home')"
-              :key="row.playerId"
-              class="flex min-w-0 items-center gap-1"
-              :class="
-                row.badges.length > maxVisibleBadges &&
-                  'cursor-pointer select-none'
-              "
-              @click="
-                row.badges.length > maxVisibleBadges &&
-                  togglePlayerExpand(row.playerId)
-              "
-            >
-              <AtomsPlayerAvatar
-                class="shrink-0"
-                size="xs"
-                :photo="row.photo"
-                :fallback-name="row.name"
-              />
-              <span
-                class="min-w-0 truncate text-[11px] font-medium leading-none text-slate-800 dark:text-slate-100"
-              >{{ row.name }}</span>
-              <div class="flex shrink-0 items-center gap-0.5">
-                <span
-                  v-for="badge in row.badges.slice(
-                    0,
-                    visibleBadgeCount(row.playerId, row.badges.length),
-                  )"
-                  :key="badge.key"
-                  class="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-semibold tabular-nums leading-none"
-                  :class="badge.bgClass + ' ' + badge.textClass"
-                >
-                  {{ badge.icon }}{{ badge.count }}
-                </span>
-                <span
-                  v-if="
-                    row.badges.length > maxVisibleBadges &&
-                      !expandedPlayerIds.has(row.playerId)
-                  "
-                  class="inline-flex items-center rounded-md px-1 py-0.5 text-[10px] font-semibold leading-none bg-slate-200/80 text-slate-600 dark:bg-slate-700/80 dark:text-slate-400 transition-opacity"
-                >+{{ row.badges.length - maxVisibleBadges }}</span>
-              </div>
-            </div>
-          </div>
-          <div class="flex flex-col gap-1">
-            <div
-              v-for="row in livePlayerRows.filter((r) => r.side === 'away')"
-              :key="row.playerId"
-              class="flex min-w-0 items-center justify-end gap-1"
-              :class="
-                row.badges.length > maxVisibleBadges &&
-                  'cursor-pointer select-none'
-              "
-              @click="
-                row.badges.length > maxVisibleBadges &&
-                  togglePlayerExpand(row.playerId)
-              "
-            >
-              <div class="flex shrink-0 items-center gap-0.5">
-                <span
-                  v-if="
-                    row.badges.length > maxVisibleBadges &&
-                      !expandedPlayerIds.has(row.playerId)
-                  "
-                  class="inline-flex items-center rounded-md px-1 py-0.5 text-[10px] font-semibold leading-none bg-slate-200/80 text-slate-600 dark:bg-slate-700/80 dark:text-slate-400 transition-opacity"
-                >+{{ row.badges.length - maxVisibleBadges }}</span>
-                <span
-                  v-for="badge in row.badges.slice(
-                    0,
-                    visibleBadgeCount(row.playerId, row.badges.length),
-                  )"
-                  :key="badge.key"
-                  class="inline-flex items-center gap-0.5 rounded-md px-1 py-0.5 text-[10px] font-semibold tabular-nums leading-none"
-                  :class="badge.bgClass + ' ' + badge.textClass"
-                >
-                  {{ badge.icon }}{{ badge.count }}
-                </span>
-              </div>
-              <span
-                class="min-w-0 truncate text-[11px] font-medium leading-none text-slate-800 dark:text-slate-100"
-              >{{ row.name }}</span>
-              <AtomsPlayerAvatar
-                class="shrink-0"
-                size="xs"
-                :photo="row.photo"
-                :fallback-name="row.name"
-              />
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -150,9 +40,8 @@
 </template>
 
 <script setup lang="ts">
-import type { LiveViewerPlayerRow } from '~/composables/useTournamentViewerLivePlayerRows'
+import type { LiveViewerTeams } from '~/composables/useTournamentViewerLivePlayerRows'
 import type { MatchStatus } from '~/types/tournament'
-import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
   tournamentName: string
@@ -164,11 +53,7 @@ const props = defineProps<{
   liveHomeScore: number
   liveAwayScore: number
   liveScorePillClass: string
-  livePlayerRows: LiveViewerPlayerRow[]
-  expandedPlayerIds: Set<number>
-  maxVisibleBadges: number
-  togglePlayerExpand: (playerId: number) => void
-  visibleBadgeCount: (playerId: number, totalBadges: number) => number
+  liveTeams: LiveViewerTeams
 }>()
 
 const title = computed(() => props.tournamentName.trim())

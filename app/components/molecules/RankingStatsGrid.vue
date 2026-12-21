@@ -13,7 +13,7 @@
         ],
       ]"
     >
-      <dt class="order-2 mt-1 w-full text-[11px] font-medium leading-tight text-slate-600 dark:text-slate-300 min-[400px]:text-xs">
+      <dt class="order-2 mt-1 w-full text-xs font-medium leading-tight text-slate-600 dark:text-slate-300">
         {{ item.label }}
       </dt>
       <dd class="order-1 flex w-full min-w-0 items-center" :class="compact ? 'justify-center gap-1' : 'flex-col'">

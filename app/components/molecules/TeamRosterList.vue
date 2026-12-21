@@ -9,7 +9,7 @@
         @click.capture="player.id != null && openDirectoryCard($event, playerTarget(player.id))"
       >
         <AtomsPlayerAvatar :photo="player.photo" :fallback-name="label" aria-hidden="true" />
-        <span class="min-w-0 truncate font-semibold text-slate-900 dark:text-slate-100" :title="label">{{ label }}</span>
+        <span class="line-clamp-2 min-w-0 py-0.5 font-semibold leading-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-100" :title="label">{{ label }}</span>
         <AtomsTeamPlayerRoleIcon v-if="player.captain" kind="captain" class="text-amber-700 dark:text-amber-300" />
         <AtomsTeamPlayerRoleIcon v-if="isMainTeamPlayer(player)" class="text-brand-700 dark:text-brand-300" />
         <AtomsTeamPlayerRoleIcon v-if="player.injured" kind="injury" class="text-rose-700 dark:text-rose-300" />

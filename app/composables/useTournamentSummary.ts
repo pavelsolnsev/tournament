@@ -4,6 +4,8 @@ import { useTeamColors } from '~/composables/useTeamColors'
 import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
 import type { SummaryParams, TournamentSummary, YellowCardPlayer } from '~/composables/tournament-summary/types'
 import type { PlayedMatch } from '~/composables/tournament-standings/types'
+import { round1 } from '~/composables/tournament-standings/ratingCalc'
+import { ATTENDANCE_BONUS, TEAM_MVP_BONUS, TOURNAMENT_MVP_BONUS } from '~/composables/tournament-standings/tournamentRatingBonus'
 import { normalizeTeamName } from '~/utils/teamNames'
 import {
   buildEffectiveTeamColors,
@@ -34,6 +36,12 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
     params.playedMatchesList,
   )
 
+  function savedMvpBonus(playerId: number, awardBonus: number) {
+    const matchDelta = params.playerRatingDeltas[playerId] ?? 0
+    const tournamentDelta = params.tournamentRatingDeltas?.[playerId]
+    if (tournamentDelta === round1(matchDelta + ATTENDANCE_BONUS + awardBonus)) return awardBonus
+  }
+
   const mvp = findTournamentMvp(
     params.players,
     params.assignmentByPlayerId,
@@ -42,7 +50,7 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
     params.standingsRows,
     effectiveTeamColors,
     getMarkerByIndex,
-  )
+  ).map(player => ({ ...player, mvpRatingBonus: savedMvpBonus(player.playerId, TOURNAMENT_MVP_BONUS) }))
 
   const topScorers = findTopPlayers(
     params.players,
@@ -115,6 +123,7 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
           teamName,
           teamMarker: marker,
           value: stats.goals,
+          mvpRatingBonus: savedMvpBonus(mvpPlayer.id, TEAM_MVP_BONUS),
         }]
       : []
 

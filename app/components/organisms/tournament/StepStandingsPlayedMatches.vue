@@ -15,13 +15,9 @@
       </span>
     </div>
 
-    <div
-      v-if="!playedMatchesList.length"
-      class="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center dark:border-slate-700"
-    >
-      <AtomsRankingStatIcon icon="pitch" class="size-8 text-slate-500 dark:text-slate-400" />
-      <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Результаты появятся после первого матча.</p>
-    </div>
+    <AtomsStandingsEmpty v-if="!playedMatchesList.length" icon="pitch">
+      Результаты появятся после первого матча.
+    </AtomsStandingsEmpty>
 
     <ul v-else class="space-y-3" role="list">
       <li
@@ -65,7 +61,7 @@
             {{ editMatch === m.matchNumber ? 'Редактируется' : 'Редактировать' }}
           </button>
           <button
-            v-if="!props.readonly"
+            v-if="canDeleteMatch"
             type="button"
             class="action delete w-10"
             title="Удалить матч"
@@ -81,7 +77,7 @@
 
         <!-- Подтверждение удаления — отдельная строка, не конкурирует с другими кнопками за ширину -->
         <div
-          v-if="!props.readonly && confirmDeleteMatch === m.matchNumber"
+          v-if="canDeleteMatch && confirmDeleteMatch === m.matchNumber"
           :ref="(el) => { if (el) confirmRowEl = el as HTMLElement }"
           class="confirm-delete grid grid-cols-2 items-center gap-2 border-t border-red-200 bg-red-50 px-3 py-2 dark:border-red-900/30 dark:bg-red-950/20"
         >
@@ -136,6 +132,7 @@ import type { Player } from '~/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { UpdateArchiveMatch } from '~/utils/archiveMatchStats'
 import { computed, nextTick, ref } from 'vue'
+import AtomsStandingsEmpty from '~/components/atoms/StandingsEmpty.vue'
 import { useTeamColors } from '~/composables/useTeamColors'
 import OrganismsTournamentPlayedMatchesPlayedMatchDetails from '~/components/organisms/tournament/played-matches/PlayedMatchDetails.vue'
 import OrganismsTournamentPlayedMatchesPlayedMatchEditor from '~/components/organisms/tournament/played-matches/PlayedMatchEditor.vue'
@@ -176,6 +173,7 @@ const props = withDefaults(
 
 const { getMatchScorePillClass } = useTeamColors()
 const canEdit = computed(() => !props.readonly || Boolean(props.updateArchiveMatch))
+const canDeleteMatch = computed(() => !props.readonly && props.playedMatchesList.length > 1)
 
 // По умолчанию заголовок показывается.
 const showHeading = computed(() => props.showHeading ?? true)
@@ -192,7 +190,7 @@ const confirmDeleteMatch = ref<number | null>(null)
 const confirmRowEl = ref<HTMLElement | null>(null)
 
 function requestDelete(matchNumber: number) {
-  if (props.readonly) return
+  if (!canDeleteMatch.value) return
   confirmDeleteMatch.value = matchNumber
   // Ждём, пока Vue отрисует строку подтверждения, затем скроллим к ней.
   void nextTick(() => {
@@ -203,8 +201,7 @@ function requestDelete(matchNumber: number) {
 }
 
 function confirmDelete(matchNumber: number) {
-  // В режиме просмотра удаление отключено.
-  if (props.readonly) return
+  if (!canDeleteMatch.value || confirmDeleteMatch.value !== matchNumber) return
   // Второй клик — удаляем и сбрасываем все раскрытые состояния этого матча.
   props.deletePlayedMatch(matchNumber)
   if (openMatch.value === matchNumber) openMatch.value = null

@@ -28,10 +28,8 @@
     <div data-team-row-stop class="flex shrink-0 items-center justify-end gap-1">
 
       <!-- Выбор цвета (маркер): кастомный список вместо нативного select — единая стилистика с выпадашками матчей. -->
-      <MoleculesDropdownSelect
+      <MoleculesTeamColorSelect
         :model-value="getTeamColor(name)"
-        title="Цвет команды"
-        :options="teamMarkers.map((m, idx) => ({ value: idx, label: m }))"
         @update:model-value="emit('set-color', Number($event))"
       />
 
@@ -106,7 +104,6 @@ const props = defineProps<{
   isTeamConfirmed: (name: string) => boolean
   getTeamColor: (teamName: string) => number
   teamMarker: (teamName: string) => string
-  teamMarkers: readonly string[]
   removeConfirmTeamName: string | null
 }>()
 

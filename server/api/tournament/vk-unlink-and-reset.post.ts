@@ -1,5 +1,6 @@
 import { createError } from 'h3'
 import { ensureTablesExist } from '../../utils/initDb'
+import { emptyTournamentState } from '../../../app/utils/emptyTournamentState'
 import { persistTournamentStatePutBody } from '../../utils/persistTournamentStatePutBody'
 import { clearVkStartListRequest } from '../../utils/vkStartListRequest'
 import { setVkListCloseRequested } from '../../utils/vkListCloseRequest'
@@ -14,27 +15,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 403, statusMessage: 'Forbidden: full admin only' })
   }
 
-  const state: Record<string, unknown> = {
-    step: 0,
-    tournamentName: '',
-    tournamentDate: '',
-    venueLabel: '',
-    formatLabel: '',
-    selectedIds: [],
-    paidPlayerIds: [],
-    vkTeamLabelByPlayerId: {},
-    vkTeamSlots: [],
-    vkListTournament: false,
-    assignmentByPlayerId: {},
-    confirmedTeamNames: [],
-    teamColors: {},
-    standingsSnapshot: null,
-    matchStatus: 'upcoming',
-    liveHomeTeam: '',
-    liveAwayTeam: '',
-    __fullReset: true,
-  }
-  await persistTournamentStatePutBody(state)
+  await persistTournamentStatePutBody({ ...emptyTournamentState(), __fullReset: true }, 'server-reset')
   await setVkListCloseRequested()
   await clearVkStartListRequest()
 

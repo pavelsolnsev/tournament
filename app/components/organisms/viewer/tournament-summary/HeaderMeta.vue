@@ -1,36 +1,17 @@
 <template>
-  <!-- Simple10: Шапка итогов — место, формат и дата (если передали в пропах). -->
-  <div v-if="venueLabel || formatLabel || headerDateLabel" class="pt-5 pb-4 sm:px-6">
-    <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5">
-      <span
-        v-if="venueLabel"
-        class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-slate-600 dark:text-slate-500"
-      >
-        <span aria-hidden="true">🏟️</span>{{ venueLabel }}
-      </span>
-      <span
-        v-if="venueLabel && (formatLabel || headerDateLabel)"
-        class="text-slate-300 dark:text-slate-700"
-        aria-hidden="true"
-      >·</span>
-      <span
-        v-if="formatLabel"
-        class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-slate-600 dark:text-slate-500"
-      >
-        <span aria-hidden="true">⚽</span>{{ formatLabel }}
-      </span>
-      <span
-        v-if="formatLabel && headerDateLabel"
-        class="text-slate-300 dark:text-slate-700"
-        aria-hidden="true"
-      >·</span>
-      <span
-        v-if="headerDateLabel"
-        class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-widest text-slate-600 dark:text-slate-500"
-      >
-        <span aria-hidden="true">📅</span><time :datetime="tournamentDateIso">{{ headerDateLabel }}</time>
-      </span>
-    </div>
+  <div v-if="venueLabel || formatLabel || headerDateLabel" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+    <span v-if="venueLabel" class="inline-flex items-center gap-1.5">
+      <AtomsRankingStatIcon icon="pitch" class="size-4 text-emerald-700 dark:text-emerald-300" />
+      {{ venueLabel }}
+    </span>
+    <span v-if="formatLabel" class="inline-flex items-center gap-1.5">
+      <AtomsRankingStatIcon icon="ball" class="size-4 text-emerald-700 dark:text-emerald-300" />
+      {{ formatLabel }}
+    </span>
+    <time v-if="headerDateLabel" :datetime="tournamentDateIso" class="inline-flex items-center gap-1.5">
+      <AtomsRankingStatIcon icon="calendar" class="size-4 text-emerald-700 dark:text-emerald-300" />
+      {{ headerDateLabel }}
+    </time>
   </div>
 </template>
 

@@ -1,3 +1,4 @@
+import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
 import { rankingStatAppearance } from './rankingStats'
 
 export const rosterFields = [
@@ -9,3 +10,10 @@ export const rosterCards = [
   { key: 'yellows', label: 'Жёлтые карточки', color: 'bg-yellow-400' },
   { key: 'reds', label: 'Красные карточки', color: 'bg-red-500' },
 ] as const
+
+export function playerMatchCards(stats?: PlayerMatchStats) {
+  return rosterCards.flatMap(card => {
+    const count = stats?.[card.key] ?? 0
+    return count > 0 ? [{ ...card, count }] : []
+  })
+}

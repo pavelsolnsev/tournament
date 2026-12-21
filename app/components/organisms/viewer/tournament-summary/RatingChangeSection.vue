@@ -1,34 +1,21 @@
 <template>
-  <!-- Simple10: Рейтинг за турнир — кто больше всех прибавил (слева) и потерял (справа). -->
-  <div id="summary-rating" class="scroll-mt-24 py-5 sm:px-6">
-    <p class="mb-1 text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-500">📈 Рейтинг за турнир</p>
-    <!-- Откуда цифры: полный итог с бонусами или только матчи (старые архивы и идущий турнир). -->
-    <p class="mb-3 text-[11px] leading-snug text-slate-500 dark:text-slate-500">
+  <MoleculesSectionPanel id="summary-rating" title="Рейтинг за турнир" icon="chart">
+    <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">
       {{ ratingChanges.withTournamentBonus ? 'С бонусами за явку и звания' : 'Изменение за матчи, без бонусов за турнир' }}
     </p>
-
-    <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-      <div
-        v-for="col in columns"
-        :key="col.key"
-        class="rounded-xl border px-3 py-2"
-        :class="col.boxClass"
-      >
-        <p class="mb-1 text-[10px] font-semibold uppercase tracking-widest" :class="col.labelClass">{{ col.title }}</p>
-        <p v-if="col.rows.length === 0" class="py-1 text-[12px] text-slate-500 dark:text-slate-500">{{ col.empty }}</p>
-        <div
-          v-for="row in col.rows"
-          :key="row.playerId"
-          class="flex min-w-0 items-center gap-2.5 py-1"
-        >
-          <AtomsPlayerAvatar :photo="row.photo" :fallback-name="row.name" size="sm" class="shrink-0" />
-          <span class="min-w-0 flex-1 truncate text-[13px] font-semibold leading-tight text-slate-800 dark:text-slate-100">{{ row.name }}</span>
-          <AtomsTeamMarkerOrLogo :team-name="row.teamName" :marker="row.teamMarker" size="sm" />
-          <span class="w-12 shrink-0 text-right text-[13px] font-bold tabular-nums" :class="col.valueClass">{{ formatDelta(row.value) }}</span>
+    <div class="grid gap-3 sm:grid-cols-2">
+      <div v-for="col in columns" :key="col.key" class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/40">
+        <h3 class="px-3 py-2 text-sm font-bold" :class="col.labelClass">{{ col.title }}</h3>
+        <p v-if="!col.rows.length" class="p-3 text-sm text-slate-600 dark:text-slate-300">{{ col.empty }}</p>
+        <div v-for="row in col.rows" :key="row.playerId" class="flex items-center gap-2 border-t border-slate-200 px-3 py-2 dark:border-slate-700">
+          <AtomsPlayerAvatar :photo="row.photo" :fallback-name="row.name" size="sm" />
+          <span class="min-w-0 flex-1 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{{ row.name }}</span>
+          <AtomsTeamMarkerOrLogo :team-name="row.teamName" :marker="row.teamMarker" size="sm" :title="row.teamName" />
+          <span class="min-w-12 rounded-lg px-1.5 py-1 text-center text-sm font-bold tabular-nums" :class="col.labelClass">{{ formatDelta(row.value) }}</span>
         </div>
       </div>
     </div>
-  </div>
+  </MoleculesSectionPanel>
 </template>
 
 <script setup lang="ts">
@@ -46,18 +33,14 @@ const columns = computed(() => [
     title: 'Больше всех прибавили',
     empty: 'Никто не прибавил',
     rows: props.ratingChanges.up,
-    boxClass: 'border-emerald-300/35 bg-slate-50/90 dark:border-emerald-500/20 dark:bg-emerald-500/5',
-    labelClass: 'text-emerald-700/80 dark:text-emerald-500/80',
-    valueClass: 'text-emerald-700 dark:text-emerald-300',
+    labelClass: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
   },
   {
     key: 'down',
     title: 'Больше всех потеряли',
     empty: 'Никто не потерял',
     rows: props.ratingChanges.down,
-    boxClass: 'border-red-300/35 bg-slate-50/90 dark:border-red-500/20 dark:bg-red-500/5',
-    labelClass: 'text-red-700/80 dark:text-red-500/80',
-    valueClass: 'text-red-700 dark:text-red-300',
+    labelClass: 'bg-red-500/10 text-red-800 dark:text-red-300',
   },
 ])
 

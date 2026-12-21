@@ -11,12 +11,13 @@
     >
       <MoleculesDirectoryCardFrame class="flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
         <header
-          class="flex min-w-0 shrink-0 items-center gap-3 border-b px-4 py-3 sm:px-6"
+          class="relative isolate flex min-w-0 shrink-0 items-center gap-3 overflow-hidden border-b px-4 py-4 sm:px-6"
           :class="editing
             ? 'border-slate-200 dark:border-slate-700'
             : 'border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-slate-50 dark:border-emerald-500/20 dark:from-emerald-950/50 dark:via-slate-900 dark:to-slate-900'"
         >
-          <AtomsTeamMarkerOrLogo v-if="team" :team-name="team.name" :avatar="team.avatar" size="lg" aria-hidden="true" />
+          <AtomsPitchDecoration v-if="!editing" class="pointer-events-none absolute -right-8 -z-10 w-56 -rotate-12 text-emerald-700/10 dark:text-emerald-300/10" />
+          <AtomsTeamMarkerOrLogo v-if="team" :team-name="team.name" :avatar="team.avatar" size="xl" aria-hidden="true" />
           <div class="min-w-0 flex-1">
             <h2 id="team-dialog-title" class="line-clamp-2 break-words text-xl font-bold leading-tight" :title="editing ? undefined : team?.name">
               {{ editing ? (team ? 'Редактировать команду' : 'Новая команда') : team?.name }}
@@ -52,7 +53,7 @@
           <section :aria-labelledby="editing ? 'team-dialog-title' : 'team-dialog-roster-title'" class="space-y-2">
             <div v-if="!editing" class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2 dark:border-slate-700">
               <h3 id="team-dialog-roster-title" class="flex items-center gap-2 text-sm font-bold">
-                <svg class="h-4 w-4 text-brand-700 dark:text-brand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <svg class="h-4 w-4 text-emerald-700 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-2-7a4 4 0 0 1 0 6M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
                 </svg>
                 Состав команды

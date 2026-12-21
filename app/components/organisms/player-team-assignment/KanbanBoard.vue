@@ -98,10 +98,8 @@
           </span>
 
           <div class="flex shrink-0 items-center gap-0.5">
-            <MoleculesDropdownSelect
+            <MoleculesTeamColorSelect
               :model-value="getTeamColor(team)"
-              title="Цвет команды"
-              :options="colorOptions"
               @update:model-value="emit('setTeamColor', team, Number($event))"
             />
             <button
@@ -252,8 +250,7 @@ function finishEditing() {
   editingTeam.value = null
 }
 
-const { getMarkerByIndex, teamMarkers } = useTeamColors()
-const colorOptions = computed(() => teamMarkers.map((m, i) => ({ value: i, label: m })))
+const { getMarkerByIndex } = useTeamColors()
 
 function teamMarker(teamName: string): string {
   const idx = props.getTeamColor(teamName)

@@ -12,7 +12,8 @@ import {
   readTournamentStateRow,
 } from './tournamentPaidPlayers'
 import { mergeLiveCurrentMatchStatsIntoNextState } from './mergeLiveCurrentMatchStatsForPersist'
-import { mergeStandingsHistoryIntoNextState } from './mergeStandingsHistoryForPersist'
+import { hasPlayedTournamentMatches, mergeStandingsHistoryIntoNextState } from './mergeStandingsHistoryForPersist'
+import { verifyTournamentGeneration } from './tournamentGeneration'
 import { mergeRosterIntoNextState } from './tournamentRosterRev'
 import { pruneAssignmentToSelected } from './tournamentPlayerRemoval'
 import { writeTournamentStateCas } from './tournamentStateCas'
@@ -35,10 +36,14 @@ function tournamentMetaPresent(s: Record<string, unknown>): boolean {
  */
 export async function persistTournamentStatePutBody(
   body: Record<string, unknown>,
+  source: 'wizard' | 'server-reset' = 'wizard',
 ) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const previous = await readTournamentStateRow()
-    const next = mergeTournamentStatePutBody(structuredClone(body), previous?.json ?? {})
+    const current = previous?.json ?? {}
+    if (source === 'wizard') verifyTournamentGeneration(current, body.tournamentGeneration)
+    const next = mergeTournamentStatePutBody(structuredClone(body), current)
+    next.tournamentGeneration = current.tournamentGeneration
     if (await writeTournamentStateCas(previous?.raw ?? null, next)) return
   }
   throw createError({ statusCode: 409, statusMessage: 'Concurrent update conflict on tournament state' })
@@ -49,6 +54,13 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
   const withFlag = state as { __fullReset?: boolean }
   const fullResetAuthorized = withFlag.__fullReset === true
   delete withFlag.__fullReset
+  if (fullResetAuthorized && hasPlayedTournamentMatches(prevJson.standingsSnapshot)) {
+    throw createError({
+      statusCode: 409,
+      statusMessage: 'Tournament has played matches',
+      data: { message: 'Есть сыгранные матчи. Чтобы сохранить протокол в архив, нажмите «Завершить турнир».' },
+    })
+  }
 
   // __vkTeamSlotsAuthoritative: сайт явно правил слоты команд в этом PUT (в т.ч. удалил последнюю).
   // Без флага пустой массив слотов считаем «клиент просто не знает слотов» и берём прошлые из БД.
@@ -174,8 +186,10 @@ function mergeTournamentStatePutBody(state: Record<string, unknown>, prevJson: R
     : parseVkListLimit((state as { vkListLimit?: unknown }).vkListLimit)
 
   // Два устройства в live: отставшее не откатывает историю матчей и не теряет отметки.
-  mergeStandingsHistoryIntoNextState(prevJson, state)
-  mergeLiveCurrentMatchStatsIntoNextState(prevJson, state)
+  if (!fullResetAuthorized) {
+    mergeStandingsHistoryIntoNextState(prevJson, state)
+    mergeLiveCurrentMatchStatsIntoNextState(prevJson, state)
+  }
 
   state.vkReserves = reserves
   if (state.__renameVkTeamSlot !== undefined) {

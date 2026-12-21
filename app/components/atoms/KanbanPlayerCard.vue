@@ -9,21 +9,7 @@
       @click.stop="emit('click')"
     >
       <!-- Аватар: фото из public/player-photos/ или инициалы -->
-      <picture v-if="photoJpg" class="block h-7 w-7 shrink-0 overflow-hidden rounded-full">
-        <source v-if="photoWebp" :srcset="photoWebp" type="image/webp" />
-        <img
-          :src="photoJpg"
-          :alt="playerName"
-          class="h-full w-full object-cover"
-          loading="lazy"
-          decoding="async"
-        />
-      </picture>
-      <span
-        v-else
-        class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold uppercase text-slate-600 dark:bg-slate-700 dark:text-slate-300"
-        aria-hidden="true"
-      >{{ initials }}</span>
+      <AtomsPlayerAvatar :photo="player.photo" :fallback-name="playerName" size="sm" aria-hidden="true" />
 
       <span
         class="min-w-0 flex-1 whitespace-normal break-words text-sm leading-snug"
@@ -55,7 +41,6 @@
 import type { Player } from '~/types/tournament'
 import { computed } from 'vue'
 import { getPlayerDisplayName, playerLabelRatingParts } from '~/composables/usePlayerDisplay'
-import { playerPhotoPublicUrl, playerPhotoWebpPublicUrl } from '~/utils/playerPhotoUrl'
 
 const props = defineProps<{
   player: Player
@@ -70,13 +55,6 @@ const emit = defineEmits<{ click: []; remove: [] }>()
 
 const playerName = computed(() => getPlayerDisplayName(props.player) || '—')
 const rating = computed(() => playerLabelRatingParts(props.player).rating)
-
-// URL фото (jpg и webp). null если фото нет.
-const photoJpg = computed(() => playerPhotoPublicUrl(props.player.photo))
-const photoWebp = computed(() => playerPhotoWebpPublicUrl(props.player.photo))
-
-// Инициал для fallback-кружка.
-const initials = computed(() => playerName.value.charAt(0).toUpperCase())
 
 // Фон и кольцо зависят от состояния выбора/свапа.
 const cardClass = computed(() => {

@@ -16,11 +16,13 @@ import { findMatchingSlot, useVkTeamSlots } from '~/composables/tournament-wizar
 import { computeQueuedPlayerIds } from '~/utils/tournamentQueue'
 import { pruneTeamFromStandingsSnapshot } from '~/composables/tournament-standings/pruneTeamFromStandingsSnapshot'
 import { matchesPlayerSearch } from '~/composables/usePlayerDisplay'
+import { emptyTournamentState } from '~/utils/emptyTournamentState'
 
 export type { SavedStandingsSnapshot, SavedTournamentContext } from '~/composables/tournament-wizard/savedContextTypes'
 
 export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
   const step = ref<0 | 1 | 2>(0)
+  const tournamentGeneration = ref(0)
   const tournamentName = ref('')
   const tournamentDate = ref('')
   const venueLabel = ref('')
@@ -159,29 +161,6 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     return false
   })
 
-  const emptyResetState = (): SavedTournamentContext => ({
-    step: 0,
-    tournamentName: '',
-    tournamentDate: '',
-    venueLabel: '',
-    formatLabel: '',
-    selectedIds: [],
-    paidPlayerIds: [],
-    vkTeamLabelByPlayerId: {},
-    vkTeamSlots: [],
-    vkTeamLimits: {},
-    vkListLimit: undefined,
-    vkListTournament: false,
-    assignmentByPlayerId: {},
-    confirmedTeamNames: [],
-    teamColors: {},
-    standingsSnapshot: null,
-    matchStatus: 'upcoming',
-    liveHomeTeam: '',
-    liveAwayTeam: '',
-    __fullReset: true,
-  })
-
   const serverContextDeps = computed(() => ({
     lastAppliedRosterKey,
     step,
@@ -215,6 +194,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     if (!stateRestored.value) return
     cancelPendingSave()
     suppressContextPersistFromReapply.value = true
+    tournamentGeneration.value = serverState.value?.tournamentGeneration ?? 0
     applyLoadedContext(serverContextDeps.value, serverState.value ?? null, 'resync')
     setTimeout(() => {
       suppressContextPersistFromReapply.value = false
@@ -228,6 +208,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
 
       stateRestored.value = true
 
+      tournamentGeneration.value = ctx?.tournamentGeneration ?? 0
       applyLoadedContext(serverContextDeps.value, ctx ?? null, 'initial')
     },
     { immediate: true },
@@ -287,6 +268,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
   })
 
   const savedContext = computed<SavedTournamentContext>(() => ({
+    tournamentGeneration: tournamentGeneration.value,
     step: step.value,
     tournamentName: tournamentName.value,
     tournamentDate: tournamentDate.value,
@@ -333,6 +315,10 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
     { deep: true },
   )
 
+  watch(() => serverState.value?.tournamentGeneration, generation => {
+    if (generation !== undefined && generation !== tournamentGeneration.value) reapplyFromServer()
+  })
+
   function saveStandingsSnapshot(snapshot: SavedStandingsSnapshot) {
     standingsSnapshot.value = snapshot
   }
@@ -344,13 +330,14 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
    * иначе строка команды и её матчи остаются в сохранённом снапшоте и снова видны в таблице.
    */
   function removeTeamEverywhere(teamName: string) {
-    assignment.removeTeam(teamName)
-
-    standingsSnapshot.value = pruneTeamFromStandingsSnapshot({
+    const next = pruneTeamFromStandingsSnapshot({
       snapshot: standingsSnapshot.value,
       teamName,
       playersById: playersById.value,
     })
+    if (standingsSnapshot.value?.playedMatchesList?.length && !next?.playedMatchesList.length) return
+    assignment.removeTeam(teamName)
+    standingsSnapshot.value = next
 
     // Если команда играла текущий матч — этого матча больше нет.
     const normalized = normalizeTeamName(teamName)
@@ -392,7 +379,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
   async function resetWizard() {
     // Сначала отменяем отложенный PUT — иначе через ~800мс в БД улетит старый снимок и перетрёт очистку.
     cancelPendingSave()
-    await saveTournamentStateNow(emptyResetState())
+    await saveTournamentStateNow({ ...emptyTournamentState(tournamentGeneration.value), __fullReset: true })
     if (stateRestored.value) {
       reapplyFromServer()
     } else {
@@ -411,6 +398,7 @@ export function useTournamentWizard(stateSync: TournamentStateSyncApi) {
   }
 
   return {
+    tournamentGeneration,
     step,
     tournamentName,
     tournamentDate,

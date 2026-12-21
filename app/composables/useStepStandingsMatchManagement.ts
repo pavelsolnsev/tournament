@@ -5,7 +5,6 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { useConfirmCountdown } from '~/composables/useConfirmCountdown'
 import { useTeamColors } from '~/composables/useTeamColors'
-import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
 import { resolveTeamColorIndex } from '~/utils/teamNames'
 
 export type MatchMgmtSide = 'home' | 'away'
@@ -57,13 +56,6 @@ export function useStepStandingsMatchManagement(props: StepStandingsMatchManagem
   const canFinishMatchSilent = computed(() => false)
   const isLimitedAdmin = computed(() => adminRole.value === 'limited')
 
-  const homeTeamColorIndex = computed(() =>
-    resolveTeamColorIndex(props.homeTeam, props.effectiveTeamColors, 0),
-  )
-  const awayTeamColorIndex = computed(() =>
-    resolveTeamColorIndex(props.awayTeam, props.effectiveTeamColors, 1),
-  )
-
   function teamColorIndexForName(teamName: string): number {
     return resolveTeamColorIndex(teamName, props.effectiveTeamColors, 0)
   }
@@ -74,7 +66,7 @@ export function useStepStandingsMatchManagement(props: StepStandingsMatchManagem
       props.awayGoals,
       props.homeTeam,
       props.awayTeam,
-      (name) => resolveTeamColorIndex(name, props.effectiveTeamColors, 0),
+      teamColorIndexForName,
     ),
   )
 
@@ -236,14 +228,10 @@ export function useStepStandingsMatchManagement(props: StepStandingsMatchManagem
   )
 
   return {
-    scrollExpandedPanelIntoView,
     canFinishTournament,
     canFinishMatchShowResults,
     canFinishMatchSilent,
     isLimitedAdmin,
-    homeTeamColorIndex,
-    awayTeamColorIndex,
-    teamColorIndexForName,
     boardScorePillClass,
     nextMatchConfirmSubtitle,
     teamPickersAccordionRef,

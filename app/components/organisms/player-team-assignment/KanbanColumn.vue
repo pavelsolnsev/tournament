@@ -72,10 +72,8 @@
         >{{ players.length > 0 ? `Σ ${teamTotalRating.toFixed(1)}` : '—' }}</span>
 
         <!-- Цвет команды -->
-        <MoleculesDropdownSelect
+        <MoleculesTeamColorSelect
           :model-value="colorIndex"
-          title="Цвет команды"
-          :options="colorOptions"
           @update:model-value="emit('setColor', Number($event))"
         />
 
@@ -149,7 +147,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { Player } from '~/types/tournament'
-import { useTeamColors } from '~/composables/useTeamColors'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
@@ -174,9 +171,6 @@ const emit = defineEmits<{
   unconfirmTeam: []
   setColor: [colorIndex: number]
 }>()
-
-const { teamMarkers } = useTeamColors()
-const colorOptions = computed(() => teamMarkers.map((m, i) => ({ value: i, label: m })))
 
 const isFreeColumn = computed(() => props.teamName === '')
 

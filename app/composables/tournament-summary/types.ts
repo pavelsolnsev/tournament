@@ -11,6 +11,7 @@ export type AwardWinner = {
   teamMarker: string
   value: number
   tournamentStats?: PlayerMatchStats
+  mvpRatingBonus?: number
 }
 
 export type TeamMvp = {

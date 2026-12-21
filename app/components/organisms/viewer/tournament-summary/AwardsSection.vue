@@ -1,54 +1,53 @@
 <template>
   <!-- Simple10: Четыре карточки наград (бомбардир, ассистент, вратарь, гол + пас) или заглушки, если статистики не было. -->
-  <div id="summary-awards" class="scroll-mt-24 pt-5 pb-5 sm:px-6">
-    <p class="mb-3 text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-500">🎖️ Индивидуальные награды</p>
-
-    <div class="flex flex-col gap-2 sm:grid sm:grid-cols-2 lg:grid-cols-4">
+  <MoleculesSectionPanel id="summary-awards" title="Индивидуальные награды" icon="trophy">
+    <div class="grid gap-3 sm:grid-cols-2">
       <AtomsAwardCard
         v-if="topScorers.length > 0"
-        icon="⚽"
+        icon="ball"
         label="Бомбардир"
         :value-label="pluralGoals(topScorers[0]!.value)"
-        color="emerald"
+        :accent="rosterFields[0].background"
         :winners="topScorers"
       />
-      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="⚽" text="Голов не забито" />
+      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="ball" text="Голов не забито" />
 
       <AtomsAwardCard
         v-if="topAssisters.length > 0"
-        icon="🎯"
+        icon="pass"
         label="Ассистент"
         :value-label="pluralAssists(topAssisters[0]!.value)"
-        color="sky"
+        :accent="rosterFields[1].background"
         :winners="topAssisters"
       />
-      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="🎯" text="Передач не было" />
+      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="pass" text="Передач не было" />
 
       <AtomsAwardCard
         v-if="topGoalkeepers.length > 0"
-        icon="🧤"
+        icon="shield"
         label="Вратарь"
         :value-label="pluralSaves(topGoalkeepers[0]!.value)"
-        color="violet"
+        :accent="rosterFields[2].background"
         :winners="topGoalkeepers"
       />
-      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="🧤" text="Сейвов не было" />
+      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="shield" text="Сейвов не было" />
 
       <!-- Гол + пас: кто больше всех участвовал в голах — забил сам или отдал передачу. -->
       <AtomsAwardCard
         v-if="topGoalPlusAssist.length > 0"
-        icon="⚡"
+        icon="difference"
         label="Гол + пас"
         :value-label="goalPlusAssistLabel"
-        color="amber"
+        accent="bg-amber-400/15 text-amber-800 dark:text-amber-300"
         :winners="topGoalPlusAssist"
       />
-      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="⚡" text="Голов и передач не было" />
+      <MoleculesViewerTournamentSummaryEmptyAward v-else icon="difference" text="Голов и передач не было" />
     </div>
-  </div>
+  </MoleculesSectionPanel>
 </template>
 
 <script setup lang="ts">
+import { rosterFields } from '~/utils/rosterStats'
 import { computed } from 'vue'
 import type { AwardWinner } from '~/composables/useTournamentSummary'
 import { pluralAssists, pluralGoals, pluralSaves } from '~/utils/tournamentSummaryPlurals'

@@ -12,11 +12,7 @@
         :live-home-score="liveHomeScore"
         :live-away-score="liveAwayScore"
         :live-score-pill-class="liveScorePillClass"
-        :live-player-rows="livePlayerRows"
-        :expanded-player-ids="expandedPlayerIds"
-        :max-visible-badges="maxVisibleBadges"
-        :toggle-player-expand="togglePlayerExpand"
-        :visible-badge-count="visibleBadgeCount"
+        :live-teams="liveTeams"
       >
         <template v-if="$slots.actions" #actions>
           <slot name="actions" />
@@ -33,14 +29,16 @@
         </template>
       </OrganismsViewerIdleScreen>
 
-      <div v-else class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col overflow-hidden px-4 py-5 print:max-w-none print:px-4 sm:px-6 sm:py-8">
+      <div
+        v-else
+        class="mx-auto flex w-full min-w-0 max-w-4xl flex-1 flex-col px-4 pb-5 print:max-w-none print:px-4 sm:px-6 sm:pb-8"
+        :class="matchStatus === 'live' && liveHomeTeam && liveAwayTeam ? 'pt-1 sm:pt-2' : 'pt-5 sm:pt-8'"
+      >
         <div
           v-if="tournamentSummary"
           class="flex flex-col gap-3"
         >
-          <div
-            class="overflow-hidden bg-white/90 dark:bg-slate-900/60 sm:rounded-2xl sm:border sm:border-slate-200/90 dark:sm:border-slate-700/50 print:rounded-2xl print:border print:border-slate-300 print:shadow-none"
-          >
+          <div class="min-w-0">
             <OrganismsViewerTournamentSummary
               :summary="tournamentSummary"
               :venue-label="venueLabel"
@@ -85,9 +83,6 @@
           :assignment-by-player-id="assignmentByPlayerId"
           :initial-snapshot="initialSnapshot"
           :readonly="true"
-          :show-clear-tournament-confirm="false"
-          :clear-tournament-seconds-left="0"
-          :clear-tournament-busy="false"
           @update:snapshot="onViewerSnapshotUpdate"
           @tournament-finished="onViewerTournamentFinished"
         />
@@ -204,13 +199,7 @@ const liveScorePillClass = computed(() => {
 });
 
 const playersRef = computed(() => props.players);
-const {
-  livePlayerRows,
-  expandedPlayerIds,
-  togglePlayerExpand,
-  visibleBadgeCount,
-  maxVisibleBadges,
-} = useTournamentViewerLivePlayerRows(initialSnapshot, playersRef);
+const liveTeams = useTournamentViewerLivePlayerRows(initialSnapshot, playersRef);
 
 const snapshotKey = computed(() => {
   const matchCount = initialSnapshot.value?.playedMatchesList?.length ?? 0;

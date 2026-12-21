@@ -1,6 +1,6 @@
 <template>
   <div class="flex min-h-full flex-col">
-    <div ref="siteNavigation" class="top-0 z-20 shrink-0 print:hidden" :class="showSiteSections ? 'md:sticky' : 'sticky'">
+    <div ref="siteNavigation" data-site-navigation class="top-0 z-20 shrink-0 print:hidden" :class="showSiteSections ? 'md:sticky' : 'sticky'">
       <header class="border-b border-slate-200 bg-white pt-[env(safe-area-inset-top)] dark:border-slate-800 dark:bg-slate-950">
         <div
           class="mx-auto flex min-h-14 w-full max-w-4xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-4 py-1 max-[359px]:gap-x-1 max-[359px]:px-2 sm:px-6"
@@ -33,32 +33,7 @@
       <slot />
     </div>
     <MoleculesDirectoryCardVeil />
-    <footer class="mt-auto shrink-0 border-t border-slate-200 bg-white px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 dark:border-slate-800 dark:bg-slate-950 sm:px-6 print:hidden">
-      <div class="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 text-sm" :class="wideHome && 'lg:max-w-none lg:px-2 2xl:px-6'">
-        <p class="text-slate-600 dark:text-slate-300">РФОИ — Раменское Футбол | Открытые Игры</p>
-        <nav aria-label="Ссылки в подвале" class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <NuxtLink to="/info" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Запись на игру</NuxtLink>
-          <NuxtLink
-            to="/tournaments"
-            class="font-semibold text-brand-700 transition-colors hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300 dark:hover:text-brand-200"
-          >
-            Список турниров
-          </NuxtLink>
-          <a
-            href="https://vk.com/rmsfootball"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Сообщество РФОИ во ВКонтакте"
-            class="inline-flex items-center gap-2 font-semibold text-brand-700 transition-colors hover:text-brand-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:text-brand-300 dark:hover:text-brand-200"
-          >
-            <AtomsVkLogoIcon />
-            Группа РФОИ в ВК
-          </a>
-          <a :href="VK_ORGANIZER_URL" target="_blank" rel="noopener noreferrer" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Организатор в ВК</a>
-          <a href="https://t.me/RmsFootball" target="_blank" rel="noopener noreferrer" class="font-semibold text-brand-700 hover:underline dark:text-brand-300">Telegram</a>
-        </nav>
-      </div>
-    </footer>
+    <MoleculesSiteFooter :wide="wideHome" />
     <MoleculesFeedbackModal />
   </div>
 </template>
@@ -69,7 +44,6 @@ import { useAdminSiteSections } from '~/composables/useAdminSiteSections'
 import { tournamentStateKey } from '~/composables/useTournamentState'
 import { useTournamentViewerPreview } from '~/composables/useTournamentViewerPreview'
 import { reloadWithScrollRestore } from '~/utils/reloadWithScrollRestore'
-import { VK_ORGANIZER_URL } from '~/utils/footballCommunity'
 
 const { isAdmin, adminRole } = useAdminAuth()
 const route = useRoute()

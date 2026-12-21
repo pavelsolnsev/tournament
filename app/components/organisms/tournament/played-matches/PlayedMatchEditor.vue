@@ -19,34 +19,12 @@
         @select="toggleEditPlayer(team.side, $event)"
       >
         <template #controls="{ playerId }">
-          <div class="grid gap-1 bg-slate-50 px-2 pb-2 dark:bg-slate-700/40">
-            <div
-              v-for="field in fields"
-              :key="field.key"
-              class="flex min-w-0 items-center gap-2 rounded-lg bg-white px-1 text-sm font-semibold text-slate-800 dark:bg-slate-900/60 dark:text-slate-100"
-            >
-              <span class="ml-1 flex min-w-0 flex-1 items-center gap-2 text-xs">
-                <AtomsRankingStatIcon v-if="'icon' in field" :icon="field.icon" :class="field.iconColor" />
-                <span v-else class="mx-0.5 h-3.5 w-2.5 shrink-0 -rotate-6 rounded-sm ring-1 ring-inset ring-black/10" :class="field.color" />
-                {{ field.label }}
-              </span>
-              <button
-                type="button"
-                class="counter"
-                :aria-label="`Уменьшить — ${field.label}`"
-                :disabled="saving || !team.stats[playerId]?.[field.key]"
-                @click="changeStat(team.stats, playerId, field.key, -1)"
-              >−</button>
-              <span class="min-w-5 text-center tabular-nums">{{ team.stats[playerId]?.[field.key] ?? 0 }}</span>
-              <button
-                type="button"
-                class="counter"
-                :aria-label="`Увеличить — ${field.label}`"
-                :disabled="saving"
-                @click="changeStat(team.stats, playerId, field.key, 1)"
-              >+</button>
-            </div>
-          </div>
+          <MoleculesTournamentMatchEventControls
+            :stats="team.stats[playerId]"
+            :disabled="saving"
+            @close="activePlayer = null"
+            @change="(key, delta) => changeStat(team.stats, playerId, key, delta)"
+          />
         </template>
       </MoleculesTournamentMatchTeamPlayers>
     </div>
@@ -86,7 +64,7 @@ import type { Player } from '~/types/tournament'
 import type { PlayedMatch, PlayerMatchStats, Side, StatKey } from '~/composables/tournament-standings/types'
 import { useTeamColors } from '~/composables/useTeamColors'
 import { resolveTeamColorIndex } from '~/utils/teamNames'
-import { rosterCards, rosterFields } from '~/utils/rosterStats'
+import MoleculesTournamentMatchEventControls from '~/components/molecules/tournament/MatchEventControls.vue'
 import { stripRatingFromDisplayLabel } from '~/composables/usePlayerDisplay'
 import MoleculesTournamentMatchTeamPlayers from '~/components/molecules/tournament/MatchTeamPlayers.vue'
 import { archiveMatchScore, archiveSideStats, type UpdateArchiveMatch } from '~/utils/archiveMatchStats'
@@ -121,7 +99,6 @@ const emit = defineEmits<{
   cancel: []
 }>()
 
-const fields = [...rosterFields, ...rosterCards]
 const activePlayer = ref<{ side: Side; id: number } | null>(null)
 
 // Черновик матча — глубокая копия stats.
@@ -233,10 +210,6 @@ async function save() {
 </script>
 
 <style scoped>
-.counter {
-  @apply grid size-10 shrink-0 place-items-center rounded-lg text-lg text-brand-700 transition-colors duration-200 hover:bg-brand-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:opacity-40 dark:text-brand-300 dark:hover:bg-slate-700;
-}
-
 @container (min-width: 38rem) {
   .lineups {
     @apply grid-cols-2 divide-x divide-y-0;

@@ -12,13 +12,13 @@
     >
       <MoleculesDirectoryCardFrame v-if="selectedRow" class="flex max-h-full w-full max-w-[30rem] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white font-sans text-slate-900 shadow-2xl dark:border-white/15 dark:bg-[#172333] dark:text-slate-50">
         <header class="relative isolate shrink-0 overflow-hidden border-b border-slate-200 bg-gradient-to-br from-emerald-50 to-slate-50 px-4 py-4 dark:border-white/10 dark:from-[#203b40] dark:to-[#1b293c] min-[400px]:p-5">
-          <AtomsRankingStatIcon icon="pitch" class="pointer-events-none absolute -right-16 top-1/2 -z-10 h-48 w-48 -translate-y-1/2 -rotate-12 text-emerald-900/10 opacity-60 dark:text-emerald-100/10 min-[400px]:-right-8 min-[400px]:opacity-100 [&_path]:[vector-effect:non-scaling-stroke]" />
+          <AtomsPitchDecoration class="pointer-events-none absolute -right-8 top-1/2 -z-10 w-56 -translate-y-1/2 -rotate-12 text-emerald-700/10 dark:text-emerald-300/10" />
           <div class="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 min-[400px]:gap-x-4">
-            <AtomsPlayerAvatar :photo="selectedRow.player.photo" :fallback-name="selectedRow.label" size="lg" aria-hidden="true" class="!bg-[#cee5df] !text-[#235249] !ring-black/10 dark:!bg-[#294b4c] dark:!text-emerald-100 dark:!ring-white/20" />
+            <AtomsPlayerAvatar :photo="selectedRow.player.photo" :fallback-name="selectedRow.label" size="lg" aria-hidden="true" />
             <div class="min-w-0">
               <h2 id="ranking-player-title" class="line-clamp-2 break-words pr-8 text-xl font-semibold leading-tight tracking-tight min-[400px]:text-2xl min-[400px]:leading-tight" :title="selectedRow.label">{{ selectedRow.label }}</h2>
               <p v-if="selectedRow.player.name && selectedRow.player.name !== selectedRow.label" class="mt-1 truncate pr-8 text-sm leading-tight text-slate-600 dark:text-slate-300" :title="selectedRow.player.name">{{ selectedRow.player.name }}</p>
-            <div v-if="selectedRow.hasProfile" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium leading-5 tabular-nums text-slate-600 dark:text-slate-300">
+              <div v-if="selectedRow.hasProfile" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium leading-5 tabular-nums text-slate-600 dark:text-slate-300">
                 <span v-if="selectedRow.rank" class="whitespace-nowrap">{{ selectedRow.rank }}-е место</span>
                 <span class="inline-flex items-center gap-1 whitespace-nowrap text-cyan-800 dark:text-cyan-300">
                   Рейтинг
@@ -48,7 +48,7 @@
                 <AtomsTeamMarkerOrLogo :team-name="team.name" :avatar="team.avatar" size="md" aria-hidden="true" />
               </span>
               <span class="min-w-0 flex-1">
-                <span class="block text-[11px] font-medium leading-none text-slate-500 dark:text-slate-400">Команда</span>
+                <span class="block text-xs font-medium leading-none text-slate-500 dark:text-slate-400">Команда</span>
                 <span class="mt-0.5 block truncate text-sm font-semibold leading-tight text-slate-900 dark:text-white">{{ team.name }}</span>
               </span>
               <svg class="h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-slate-700 dark:text-slate-500 dark:group-hover:text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>

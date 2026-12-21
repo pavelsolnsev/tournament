@@ -1,4 +1,7 @@
+import { createError, isError } from 'h3'
 import { syncPlayerRatingTrends, withPlayerTransaction } from '../../utils/playerRatingTrends'
+import { lockTournamentForFinish, resetArchivedTournament } from '../../utils/finishTournamentState'
+import { hasPlayedTournamentMatches } from '../../utils/mergeStandingsHistoryForPersist'
 import { setVkListCloseRequested } from '../../utils/vkListCloseRequest'
 import { savePlayersToDb } from './save-players'
 import { saveTeamsToDb } from './save-teams'
@@ -11,6 +14,7 @@ import type { SavedStandingsSnapshot } from '../../../app/composables/useTournam
 import type { Player } from '../../../app/types/tournament'
 
 type FinishTournamentBody = {
+  tournamentGeneration?: number
   players: PlayerTournamentData[]
   teams: TeamTournamentData[]
   // Данные для архива — название, дата, место, формат и снапшот турнира.
@@ -44,9 +48,17 @@ export default defineEventHandler(async (event) => {
   if (body.players.length === 0) {
     throw createError({ statusCode: 400, statusMessage: 'No players to save — tournament has no participants' })
   }
+  if (!hasPlayedTournamentMatches(body.snapshot)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Match protocol is required',
+      data: { message: 'Для завершения турнира нужен протокол со сыгранными матчами.' },
+    })
+  }
 
   try {
     const result = await withPlayerTransaction(async conn => {
+      const { snapshot, nextGeneration } = await lockTournamentForFinish(conn, body)
       await savePlayersToDb(body.players, conn)
       await syncPlayerRatingTrends(conn)
       const savedTeams = await saveTeamsToDb(body.teams, conn)
@@ -55,11 +67,12 @@ export default defineEventHandler(async (event) => {
         tournamentDate: body.tournamentDate,
         venueLabel: body.venueLabel ?? '',
         formatLabel: body.formatLabel ?? '',
-        snapshot: body.snapshot,
+        snapshot,
         players: body.allPlayers,
         assignmentByPlayerId: body.assignmentByPlayerId,
         teamColors: body.teamColors,
       }, conn)
+      await resetArchivedTournament(conn, nextGeneration)
       return { ok: true, savedPlayers: body.players.length, savedTeams, archiveId }
     })
     invalidateTeamPlayerMatches()
@@ -70,6 +83,7 @@ export default defineEventHandler(async (event) => {
 
     return result
   } catch (err) {
+    if (isError(err) && err.statusCode === 409) throw err
     console.error('tournament/finish error:', err)
     throw createError({ statusCode: 500, statusMessage: 'Failed to save tournament data' })
   }

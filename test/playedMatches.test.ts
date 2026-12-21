@@ -25,7 +25,7 @@ function renderMatches(readonly: boolean, updateArchiveMatch?: UpdateArchiveMatc
       displayPlayerLabel: displayPlayerLabelWithoutRating,
       playerAvatarsById: { 2: { name: 'Илья', photo: null } },
     },
-    global: { stubs: { AtomsPitchDecoration: true, AtomsTeamMarkerOrLogo: true, AtomsPlayerAvatar: true, AtomsRankingStatIcon: true } },
+    global: { stubs: { Teleport: true, AtomsPitchDecoration: true, AtomsTeamMarkerOrLogo: true, AtomsPlayerAvatar: true, AtomsRankingStatIcon: true } },
   })
   const button = (text: string) => page.findAll('button').find(el => el.text() === text)!
   return { page, button, match, updatePlayedMatch, deletePlayedMatch }
@@ -59,6 +59,12 @@ describe('Результаты матчей', () => {
     await page.get('button.player').trigger('click')
     await page.get('[aria-label="Увеличить — Голы"]').trigger('click')
     expect(page.get('[aria-live="polite"]').text()).toBe('3 : 0')
+    expect(page.get('button.player').attributes('aria-expanded')).toBe('true')
+    await page.get('[aria-label="Увеличить — Голы"]').trigger('click')
+    expect(page.get('[aria-live="polite"]').text()).toBe('4 : 0')
+    await page.get('[aria-label="Уменьшить — Голы"]').trigger('click')
+    expect(page.get('[aria-live="polite"]').text()).toBe('3 : 0')
+    expect(page.get('button.player').attributes('aria-expanded')).toBe('true')
     expect(match.homeStats[1]?.goals).toBe(2)
     await button('Отмена').trigger('click')
     expect(updatePlayedMatch).not.toHaveBeenCalled()
@@ -87,11 +93,13 @@ describe('Результаты матчей', () => {
 
   it('удаляет матч только после подтверждения', async () => {
     vi.stubGlobal('requestAnimationFrame', vi.fn())
-    const { page, button, deletePlayedMatch } = renderMatches(false)
-    await page.get('[title="Удалить матч"]').trigger('click')
+    const { page, button, match, deletePlayedMatch } = renderMatches(false)
+    expect(page.find('[title="Удалить матч"]').exists()).toBe(false)
+    await page.setProps({ playedMatchesList: [match, { ...match, matchNumber: 8 }] })
+    await page.get('[aria-label="Удалить матч 7"]').trigger('click')
     await button('Отмена').trigger('click')
     expect(deletePlayedMatch).not.toHaveBeenCalled()
-    await page.get('[title="Удалить матч"]').trigger('click')
+    await page.get('[aria-label="Удалить матч 7"]').trigger('click')
     await button('Удалить').trigger('click')
     expect(deletePlayedMatch).toHaveBeenCalledWith(7)
     page.unmount()

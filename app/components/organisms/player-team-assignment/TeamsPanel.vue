@@ -85,7 +85,6 @@
               :is-team-confirmed="isTeamConfirmed"
               :get-team-color="getTeamColor"
               :team-marker="teamMarker"
-              :team-markers="teamMarkers"
               :remove-confirm-team-name="removeConfirmTeamName"
               @confirm="emit('confirmTeam', name)"
               @unconfirm="emit('unconfirmTeam', name)"
@@ -126,7 +125,6 @@
             :is-team-confirmed="isTeamConfirmed"
             :get-team-color="getTeamColor"
             :team-marker="teamMarker"
-            :team-markers="teamMarkers"
             :remove-confirm-team-name="removeConfirmTeamName"
             @confirm="emit('confirmTeam', name)"
             @unconfirm="emit('unconfirmTeam', name)"
@@ -145,7 +143,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useAdminAuth } from '~/composables/useAdminAuth'
-import { useTeamColors } from '~/composables/useTeamColors'
 
 const props = defineProps<{
   newTeamNameValue: string
@@ -167,8 +164,6 @@ const emit = defineEmits<{
   setTeamColor: [teamName: string, colorIndex: number]
   removeTeam: [teamName: string]
 }>()
-
-const { teamMarkers } = useTeamColors()
 
 // Simple10: Ограниченный админ (limited) не может создавать и удалять команды.
 const { adminRole } = useAdminAuth()

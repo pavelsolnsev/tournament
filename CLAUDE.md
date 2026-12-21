@@ -12,7 +12,8 @@ yarn test:watch   # vitest in watch mode
 yarn lint         # ESLint
 yarn lint:fix     # ESLint with auto-fix
 yarn typecheck    # vue-tsc type check
-yarn qa           # lint + typecheck + test + build
+yarn qa:fast      # cached lint + typecheck + all tests
+yarn qa           # qa:fast + production build, full build log in qa-build.log
 ```
 
 Run a single test file:

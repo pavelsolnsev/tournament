@@ -1,60 +1,44 @@
 <template>
-  <div id="summary-intro" class="scroll-mt-24 space-y-4 pt-5 pb-5 sm:px-6">
-    <!-- Сводка цифр: матчи, голы, передачи и сейвы по всему турниру. -->
-    <div
-      class="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200/90 bg-slate-50 p-3 dark:border-slate-700/60 dark:bg-slate-800/40 sm:grid-cols-4 sm:p-4"
-    >
-      <div class="flex flex-col items-center gap-0.5 text-center">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Матчи</span>
-        <span class="text-xl font-black tabular-nums text-slate-800 dark:text-slate-100 sm:text-2xl">{{ stats.totalMatches }}</span>
+  <div id="summary-intro" class="grid min-w-0 gap-3">
+    <dl class="grid grid-cols-4 divide-x divide-slate-200 rounded-2xl border border-slate-200 bg-white py-3 shadow-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800/70">
+      <div v-for="item in metrics" :key="item.label" class="flex min-w-0 flex-col items-center gap-1 sm:flex-row sm:justify-center sm:gap-3">
+        <dt class="flex flex-col items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-200 sm:flex-row sm:gap-2 sm:text-sm">
+          <AtomsRankingStatIcon :icon="item.icon" :class="item.iconColor" class="size-5" />
+          {{ item.label }}
+        </dt>
+        <dd class="text-xl font-bold leading-tight tabular-nums">{{ item.value }}</dd>
       </div>
-      <div class="flex flex-col items-center gap-0.5 text-center">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Голы</span>
-        <span class="text-xl font-black tabular-nums text-emerald-700 dark:text-emerald-300 sm:text-2xl">{{ stats.totalGoals }}</span>
-      </div>
-      <div class="flex flex-col items-center gap-0.5 text-center">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ассисты</span>
-        <span class="text-xl font-black tabular-nums text-sky-700 dark:text-sky-300 sm:text-2xl">{{ stats.totalAssists }}</span>
-      </div>
-      <div class="flex flex-col items-center gap-0.5 text-center">
-        <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Сейвы</span>
-        <span class="text-xl font-black tabular-nums text-violet-700 dark:text-violet-300 sm:text-2xl">{{ stats.totalSaves }}</span>
-      </div>
-    </div>
-
-    <!-- Чемпион — отдельный блок для шаринга и эмоции, не только строка в таблице. -->
+    </dl>
     <div
       v-if="champion"
       id="summary-champion"
-      class="scroll-mt-24 overflow-hidden rounded-2xl border border-emerald-300/50 bg-slate-50 p-4 dark:border-emerald-500/30 dark:bg-slate-900/70 sm:p-5"
+      class="relative isolate overflow-hidden rounded-2xl border border-amber-400/40 bg-gradient-to-r from-amber-100 via-white to-amber-50 p-4 dark:from-amber-400/15 dark:via-slate-800 dark:to-slate-800 sm:p-5"
     >
-      <p class="mb-2 text-center text-[11px] font-semibold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">Чемпион турнира</p>
-      <div class="flex flex-col items-center gap-2 text-center">
-        <span class="text-3xl leading-none" aria-hidden="true">🏆</span>
-        <div class="flex items-center justify-center gap-2">
-          <AtomsTeamMarkerOrLogo
-            v-if="champion"
-            :team-name="champion.teamName"
-            :marker="championMarker"
-            size="lg"
-          />
-          <p class="text-lg font-bold leading-tight text-slate-900 dark:text-slate-50 sm:text-xl">
+      <AtomsPitchDecoration class="absolute -right-8 top-1/2 -z-10 w-64 -translate-y-1/2 -rotate-12 text-amber-600/10 dark:text-amber-200/10" />
+      <div class="flex items-center gap-3 sm:gap-4">
+        <AtomsTeamMarkerOrLogo :team-name="champion.teamName" :marker="championMarker" size="xl" class="sm:!size-14" />
+        <div class="min-w-0 flex-1">
+          <h2 class="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+            <AtomsRankingStatIcon icon="trophy" class="size-4" />
+            Чемпион турнира
+          </h2>
+          <p class="mt-1 text-xl font-extrabold leading-tight [overflow-wrap:anywhere] sm:text-2xl">
             {{ teamDisplayNameByMarker(champion.teamName, championMarker) }}
           </p>
         </div>
-        <p class="max-w-md text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          {{ championSubtitle }}
-        </p>
       </div>
+      <p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm tabular-nums text-slate-700 dark:text-slate-200 sm:ml-[4.5rem] sm:mt-1">
+        <span>Очки <b>{{ champion.points }}</b></span>
+        <span>Победы <b>{{ champion.wins }}</b></span>
+        <span>Разница мячей <b>{{ champion.goalDiff > 0 ? '+' : '' }}{{ champion.goalDiff }}</b></span>
+      </p>
     </div>
-
-    <!-- Якоря: плавный скролл внутри #scroll-root (body не скроллится). -->
-    <nav aria-label="Разделы итогов" class="flex flex-wrap gap-1.5 sm:gap-2">
+    <nav aria-label="Разделы итогов" class="flex flex-wrap gap-1.5 print:hidden">
       <a
         v-for="item in navItems"
         :key="item.href"
         :href="item.href"
-        class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:border-emerald-300/70 hover:bg-white hover:text-emerald-800 dark:border-slate-700/60 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:border-emerald-500/40 dark:hover:text-emerald-300"
+        class="inline-flex min-h-9 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-emerald-500 hover:text-emerald-800 focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-200 dark:hover:border-emerald-400 dark:hover:text-emerald-300 sm:text-sm"
         @click="onNavClick($event, item.href)"
       >
         {{ item.label }}
@@ -66,6 +50,8 @@
 <script setup lang="ts">
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
 import type { TournamentSummaryStats } from '~/composables/useTournamentSummary'
+import { rosterFields } from '~/utils/rosterStats'
+import { rankingStatAppearance } from '~/utils/rankingStats'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
@@ -75,11 +61,12 @@ const props = defineProps<{
   navItems: { href: string; label: string }[]
 }>()
 
-const championSubtitle = computed(() => {
-  const r = props.champion
-  if (!r) return ''
-  return `${r.points} очков · ${r.wins} побед · разница мячей ${r.goalDiff > 0 ? `+${r.goalDiff}` : r.goalDiff}`
-})
+const metrics = computed(() => [
+  { ...rankingStatAppearance('gamesPlayed'), label: 'Матчи', value: props.stats.totalMatches },
+  { ...rosterFields[0], value: props.stats.totalGoals },
+  { ...rosterFields[1], value: props.stats.totalAssists },
+  { ...rosterFields[2], value: props.stats.totalSaves },
+])
 
 // Скролл идёт в #scroll-root (body фиксирован), поэтому scrollIntoView часто без анимации — крутим контейнер сами.
 const SCROLL_ROOT_SELECTOR = '#scroll-root'
@@ -125,11 +112,11 @@ function onNavClick(e: MouseEvent, href: string) {
   if (el && root instanceof HTMLElement) {
     const rootRect = root.getBoundingClientRect()
     const elRect = el.getBoundingClientRect()
-    const top = root.scrollTop + (elRect.top - rootRect.top) - NAV_SCROLL_PADDING_PX
+    const top = root.scrollTop + (elRect.top - rootRect.top) - NAV_SCROLL_PADDING_PX - (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0)
     animateScrollTop(root, Math.max(0, top))
   }
   if (import.meta.client) {
-    history.replaceState(null, '', href)
+    history.replaceState(history.state, '', href)
   }
 }
 

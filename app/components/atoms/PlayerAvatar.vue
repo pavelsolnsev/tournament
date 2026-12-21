@@ -1,6 +1,6 @@
 <template>
   <span
-    class="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-700/80 text-slate-200 ring-1 ring-slate-600/50"
+    class="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-slate-100 to-slate-200 text-slate-700 ring-1 ring-slate-300 dark:from-slate-700 dark:to-slate-800 dark:text-slate-100 dark:ring-slate-600"
     :class="wrapperSizeClass"
     role="img"
     :aria-label="ariaLabel"
@@ -18,7 +18,7 @@
     </picture>
     <span
       v-else
-      class="select-none font-semibold uppercase leading-none"
+      class="select-none font-semibold uppercase leading-none tracking-tight"
       :class="initialsSizeClass"
     >{{ initials }}</span>
   </span>
@@ -32,7 +32,7 @@ const props = defineProps<{
   photo?: string | null
   /** Имя для инициалов и подписи доступности, если фото нет или оно не загрузилось. */
   fallbackName: string
-  size?: 'xs' | 'sm' | 'md' | 'lg'
+  size?: 'xs' | 'sm' | 'md' | 'roster' | 'lg'
 }>()
 
 const size = computed(() => props.size ?? 'sm')
@@ -41,6 +41,7 @@ const size = computed(() => props.size ?? 'sm')
 const wrapperSizeClass = computed(() => {
   const s = size.value
   if (s === 'lg') return 'h-12 w-12 min-[400px]:h-16 min-[400px]:w-16'
+  if (s === 'roster') return 'size-9'
   if (s === 'md') return 'h-8 w-8'
   if (s === 'xs') return 'h-5 w-5'
   return 'h-7 w-7'
@@ -50,13 +51,14 @@ const wrapperSizeClass = computed(() => {
 const initialsSizeClass = computed(() => {
   const s = size.value
   if (s === 'lg') return 'text-lg font-medium tracking-tight min-[400px]:text-xl'
+  if (s === 'roster') return 'text-[13px] tracking-tight'
   if (s === 'md') return 'text-xs'
   if (s === 'xs') return 'text-[8px]'
   return 'text-[10px]'
 })
 
 const src = computed(() => {
-  if (size.value === 'lg' && /^default\.(jpg|webp)$/i.test(props.photo?.trim() ?? '')) return null
+  if (/^default\.(jpe?g|webp|png)$/i.test(props.photo?.trim() ?? '')) return null
   return playerPhotoPublicUrl(props.photo)
 })
 const webpSrc = computed(() => playerPhotoWebpPublicUrl(props.photo))
@@ -77,13 +79,9 @@ function onImgError() {
 const initials = computed(() => {
   const base = (props.fallbackName || '').trim()
   if (!base) return '?'
-  if (size.value === 'lg') {
-    const words = base.split(/\s+/u)
-    const parts = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words
-    return parts.map(word => [...word][0]).join('').toLocaleUpperCase()
-  }
-  const first = [...base][0]
-  return first ? first.toLocaleUpperCase() : '?'
+  const words = base.split(/\s+/u)
+  const parts = words.length > 1 ? [words[0]!, words[words.length - 1]!] : words
+  return parts.map(word => [...word][0]).join('').toLocaleUpperCase()
 })
 
 const ariaLabel = computed(() => {

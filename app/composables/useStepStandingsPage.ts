@@ -13,11 +13,11 @@ import {
 import { matchStatusAfterAdopt } from '~/composables/tournament-standings/remoteSync'
 import { mergeFinishedMatchIntoAggregate } from '~/composables/tournament-standings/aggregateTournamentPlayerStats'
 import { onlyPlayersOfTeam } from '~/composables/tournament-standings/liveMatchStats'
-import { scrollExpandedPanelIntoView } from '~/utils/scrollExpandedPanelIntoView'
 
 export type StepStandingsPageProps = {
   tournamentName: string
   tournamentDate: string
+  tournamentGeneration?: number
   venueLabel?: string
   formatLabel?: string
   teams: string[]
@@ -32,9 +32,6 @@ export type StepStandingsPageProps = {
   remoteLiveHomeTeam?: string | null
   remoteLiveAwayTeam?: string | null
   readonly?: boolean
-  showClearTournamentConfirm: boolean
-  clearTournamentSecondsLeft: number
-  clearTournamentBusy: boolean
   fetchRemoteStandingsSnapshot?: () => Promise<SavedStandingsSnapshot | null>
   saveNow?: () => Promise<void>
 }
@@ -42,9 +39,7 @@ export type StepStandingsPageProps = {
 export type StepStandingsPageEmit = {
   (e: 'update:snapshot', snapshot: SavedStandingsSnapshot): void
   (e: 'update:matchStatus', status: MatchStatus, homeTeam: string, awayTeam: string): void
-  (
-    e: 'tournament-finished' | 'clear-tournament' | 'cancel-clear-tournament' | 'confirm-clear-tournament',
-  ): void
+  (e: 'tournament-finished'): void
   (e: 'remove-player', playerId: number): void
 }
 
@@ -172,8 +167,8 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     status: finishStatus,
     errorMessage: finishErrorMessage,
   } = useFinishTournament({
-    players: props.players,
-    assignmentByPlayerId: props.assignmentByPlayerId,
+    get players() { return props.players },
+    get assignmentByPlayerId() { return props.assignmentByPlayerId },
     standingsRows,
     aggregatePlayerStats,
     playerRatingDeltas,
@@ -184,6 +179,8 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     formatLabel: toRef(props, 'formatLabel') as Ref<string>,
     standingsSnapshot: toRef(props, 'initialSnapshot') as Ref<SavedStandingsSnapshot | null>,
     teamColors: toRef(props, 'teamColors'),
+    tournamentGeneration: toRef(props, 'tournamentGeneration'),
+    saveNow: props.saveNow,
   })
 
   const {
@@ -258,6 +255,5 @@ export function useStepStandingsPage(props: StepStandingsPageProps, emit: StepSt
     handleGoToNextMatch,
     handleTechnicalDefeat,
     handleFinishTournament,
-    scrollExpandedPanelIntoView,
   }
 }

@@ -5,20 +5,16 @@
       <h1 id="tournaments-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Архив турниров</h1>
 
       <!-- Табы: Красное Знамя / Профилакторий -->
-      <div v-if="status !== 'pending'" class="mb-5 flex border-b border-slate-200 dark:border-slate-700/60">
+      <div v-if="status !== 'pending'" class="section-tabs mb-4 grid-cols-2">
         <button
           v-for="tab in tabs"
           :key="tab.id"
-          class="relative flex min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2 py-2.5 text-sm font-medium transition-colors sm:px-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
-          :class="activeTab === tab.id
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'"
+          class="section-tab max-[359px]:flex-col max-[359px]:gap-1 min-[360px]:max-sm:text-[13px]"
+          :aria-pressed="activeTab === tab.id"
           @click="activeTab = tab.id"
         >
-          <!-- Название и счётчик всегда в одну строку: длинное название обрезается, счётчик не переносится. -->
-          <span class="min-w-0 truncate">{{ tab.label }}</span>
-          <span class="shrink-0 rounded-full bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-xs font-medium tabular-nums">{{ tab.count }}</span>
-          <span v-if="activeTab === tab.id" class="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-emerald-500" />
+          <span>{{ tab.label }}</span>
+          <span class="rounded-md bg-slate-950/10 px-1.5 py-0.5 text-xs tabular-nums dark:bg-slate-950/40">{{ tab.count }}</span>
         </button>
       </div>
 
@@ -45,7 +41,7 @@
         v-else-if="!tournaments || tournaments.length === 0"
         class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-6 py-16 text-center"
       >
-        <span class="text-5xl" aria-hidden="true">🏆</span>
+        <span class="text-amber-500"><AtomsRankingStatIcon icon="trophy" class="size-10" /></span>
         <div class="flex flex-col gap-1.5">
           <p class="text-base font-semibold text-slate-700 dark:text-slate-300">Архив пока пуст</p>
           <p class="text-sm text-slate-500 dark:text-slate-500 leading-relaxed">
@@ -59,7 +55,7 @@
         v-else-if="filteredTournaments.length === 0"
         class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-6 py-16 text-center"
       >
-        <span class="text-5xl" aria-hidden="true">🏟️</span>
+        <span class="text-emerald-500"><AtomsRankingStatIcon icon="pitch" class="size-10" /></span>
         <p class="text-sm text-slate-500 dark:text-slate-500">Турниров на этой площадке пока нет</p>
       </div>
 
@@ -68,19 +64,19 @@
         <div
           v-for="tournament in filteredTournaments"
           :key="tournament.id"
-          class="group relative flex items-start gap-3 rounded-2xl border border-slate-200/90 bg-white/95 px-4 py-3 transition-colors hover:border-emerald-400/60 dark:border-slate-700/70 dark:bg-slate-800/70 dark:hover:border-emerald-500/40 sm:px-5 sm:py-3.5"
+          class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-emerald-500 focus-within:border-emerald-500 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-emerald-400/70"
         >
           <!-- Ссылка на весь блок (кроме кнопки удаления) -->
           <NuxtLink
             :to="`/tournaments/${tournament.id}`"
-            class="absolute inset-0 z-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            class="absolute inset-0 z-0 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50"
             :aria-label="archiveCardAriaLabel(tournament)"
           />
 
-          <div class="relative z-10 min-w-0 flex-1 pointer-events-none">
+          <div class="pointer-events-none relative z-10 min-w-0">
             <!-- Заголовок и дата: на широком экране в одну линию -->
-            <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-              <h2 class="min-w-0 text-sm font-semibold leading-snug text-slate-900 transition-colors group-hover:text-emerald-700 dark:text-slate-50 dark:group-hover:text-emerald-400 sm:text-base">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 py-3 pl-3 pr-12 dark:bg-slate-800/80 sm:pl-4 sm:pr-14">
+              <h2 class="min-w-0 text-base font-bold leading-tight [overflow-wrap:anywhere] text-slate-900 transition-colors group-hover:text-emerald-700 dark:text-slate-50 dark:group-hover:text-emerald-400 sm:text-lg">
                 {{ archiveCardTitle(tournament) }}
               </h2>
               <div
@@ -88,30 +84,20 @@
                 role="button"
                 tabindex="0"
                 aria-label="Изменить дату турнира в архиве"
-                class="relative z-20 inline-flex min-h-7 max-w-full shrink-0 cursor-pointer items-center gap-1.5 self-start rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs text-slate-600 pointer-events-auto hover:border-slate-300/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-slate-600/50 dark:bg-slate-900/50 dark:text-slate-400 dark:hover:border-slate-500"
+                class="relative z-20 inline-flex min-h-9 max-w-full shrink-0 cursor-pointer items-center gap-1.5 self-center rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs text-slate-600 pointer-events-auto hover:border-slate-300/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:border-slate-600/50 dark:bg-slate-900/50 dark:text-slate-200 dark:hover:border-slate-500"
                 @click.stop="(e) => void openArchiveDatePickerUi(e.currentTarget as HTMLElement)"
                 @keydown.enter.prevent="(e) => void openArchiveDatePickerUi(e.currentTarget as HTMLElement)"
                 @keydown.space.prevent="(e) => void openArchiveDatePickerUi(e.currentTarget as HTMLElement)"
               >
-                <svg class="pointer-events-none h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
+                <AtomsRankingStatIcon icon="calendar" class="pointer-events-none size-4 text-emerald-700 dark:text-emerald-300" />
                 <span class="pointer-events-none whitespace-nowrap tabular-nums">{{ formatDate(tournament.tournament_date) || 'Указать дату' }}</span>
                 <input type="date" data-archive-date-input class="sr-only" :value="archiveDateInputValue(tournament.tournament_date)" :disabled="savingDateId === tournament.id" :aria-label="`Дата турнира в архиве: ${formatDate(tournament.tournament_date) || 'не задана'}`" @change="onArchiveDateInputChange(tournament, $event)" />
               </div>
               <div
                 v-else-if="formatDate(tournament.tournament_date)"
-                class="inline-flex max-w-full shrink-0 items-center gap-1.5 self-start rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs text-slate-600 dark:border-slate-600/50 dark:bg-slate-900/50 dark:text-slate-400"
+                class="inline-flex max-w-full shrink-0 items-center gap-1.5 self-center rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 text-xs text-slate-600 dark:border-slate-600/50 dark:bg-slate-900/50 dark:text-slate-200"
               >
-                <svg class="h-3.5 w-3.5 shrink-0 text-slate-500 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                  <line x1="16" y1="2" x2="16" y2="6" />
-                  <line x1="8" y1="2" x2="8" y2="6" />
-                  <line x1="3" y1="10" x2="21" y2="10" />
-                </svg>
+                <AtomsRankingStatIcon icon="calendar" class="size-4 text-emerald-700 dark:text-emerald-300" />
                 <span class="whitespace-nowrap tabular-nums">{{ formatDate(tournament.tournament_date) }}</span>
               </div>
             </div>
@@ -119,39 +105,32 @@
             <!-- Чемпион и MVP: стек на узком экране, в ряд на sm+ -->
             <div
               v-if="championTeamLabel(tournament) || mvpPlayerLabel(tournament)"
-              class="mt-2.5 flex min-w-0 flex-col gap-2 sm:flex-row sm:items-stretch"
+              class="flex flex-col gap-2 border-t border-slate-200 p-3 dark:border-slate-700 sm:flex-row sm:gap-4 sm:p-4"
             >
               <div
                 v-if="championTeamLabel(tournament)"
-                class="flex min-w-0 flex-1 gap-2.5 rounded-xl border border-slate-200/90 border-l-4 border-l-amber-400 bg-slate-50/90 px-3 py-2 dark:border-slate-600/50 dark:border-l-amber-500 dark:bg-slate-900/40"
+                class="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-gradient-to-r from-amber-400/15 to-slate-50 px-3 py-2 dark:to-slate-800/60"
               >
-                <div class="shrink-0 self-center">
-                  <AtomsTeamMarkerOrLogo :team-name="championTeamLabel(tournament)" :marker="championMarker(tournament)" size="lg" />
-                </div>
+                <AtomsTeamMarkerOrLogo :team-name="tournament.champion_team_name || championTeamLabel(tournament)" :marker="championMarker(tournament)" size="lg" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-200/90">Чемпион</p>
-                  <p class="mt-0.5 truncate text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">{{ championTeamLabel(tournament) }}</p>
+                  <p class="text-xs font-bold uppercase tracking-wide text-amber-800 dark:text-amber-300">Чемпион</p>
+                  <p class="text-sm font-bold leading-snug [overflow-wrap:anywhere] sm:text-base">{{ championTeamLabel(tournament) }}</p>
                 </div>
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-lg bg-amber-400/20 text-lg text-amber-900 ring-1 ring-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200 dark:ring-amber-500/30" aria-hidden="true">🏆</span>
+                <AtomsRankingStatIcon icon="trophy" class="size-6 shrink-0 text-amber-600 dark:text-amber-300" />
               </div>
-
               <div
                 v-if="mvpPlayerLabel(tournament)"
-                class="flex min-w-0 flex-1 gap-2.5 rounded-xl border border-slate-200/90 border-l-4 border-l-violet-500 bg-slate-50/90 px-3 py-2 dark:border-slate-600/50 dark:border-l-violet-400 dark:bg-slate-900/40"
+                class="flex min-w-0 flex-1 items-center gap-3 rounded-xl bg-gradient-to-r from-emerald-400/15 to-slate-50 px-3 py-2 dark:to-slate-800/60"
               >
-                <div class="relative shrink-0 self-center h-8 w-8">
-                  <AtomsPlayerAvatar :photo="tournament.mvp_photo" :fallback-name="mvpPlayerLabel(tournament)" size="md" />
-                  <div v-if="mvpTeamLabel(tournament)" class="pointer-events-none absolute -bottom-px -right-px flex h-3 w-3 items-center justify-center overflow-hidden rounded-full bg-white ring-1 ring-slate-300/90 dark:bg-slate-900 dark:ring-slate-600/80" aria-hidden="true">
-                    <span class="inline-flex shrink-0 scale-75">
-                      <AtomsTeamMarkerOrLogo :team-name="mvpTeamLabel(tournament)" :marker="mvpMarker(tournament)" size="xs" />
-                    </span>
-                  </div>
-                </div>
+                <AtomsPlayerAvatar :photo="tournament.mvp_photo" :fallback-name="mvpPlayerLabel(tournament)" size="md" />
                 <div class="min-w-0 flex-1">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-violet-800 dark:text-violet-200/90">MVP</p>
-                  <p class="mt-0.5 truncate text-sm font-semibold leading-snug text-slate-900 dark:text-slate-100">{{ mvpPlayerLabel(tournament) }}</p>
+                  <p class="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    MVP
+                    <AtomsTeamMarkerOrLogo v-if="mvpTeamLabel(tournament)" :team-name="tournament.mvp_team_name || mvpTeamLabel(tournament)" :marker="mvpMarker(tournament)" size="xs" :title="mvpTeamLabel(tournament)" />
+                  </p>
+                  <p class="text-sm font-bold leading-snug [overflow-wrap:anywhere] sm:text-base">{{ mvpPlayerLabel(tournament) }}</p>
                 </div>
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center self-center rounded-lg bg-violet-500/15 text-lg leading-none text-violet-900 ring-1 ring-violet-400/40 dark:bg-violet-500/20 dark:text-violet-100 dark:ring-violet-400/35" aria-hidden="true">⭐</span>
+                <AtomsRankingStatIcon icon="star" class="size-6 shrink-0 text-emerald-700 dark:text-emerald-300" />
               </div>
             </div>
           </div>
@@ -160,7 +139,7 @@
           <button
             v-if="isAdmin"
             type="button"
-            class="relative z-30 mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-400 dark:text-slate-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 dark:hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
+            class="absolute right-1 top-1 z-30 flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 hover:text-red-500 dark:hover:text-red-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             :aria-label="`Удалить запись: ${archiveCardTitle(tournament)}`"
             :disabled="deletingId === tournament.id"
             @click.prevent="deleteTournament(tournament.id)"
@@ -177,7 +156,7 @@
           </button>
 
           <!-- Стрелка вправо — только не для администратора -->
-          <svg v-if="!isAdmin" class="relative my-auto h-4 w-4 shrink-0 text-slate-400 transition-colors group-hover:text-emerald-500 dark:text-slate-600 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg v-if="!isAdmin" class="absolute right-4 top-3.5 z-10 size-5 text-slate-500 transition-colors group-hover:text-emerald-500 dark:text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
         </div>

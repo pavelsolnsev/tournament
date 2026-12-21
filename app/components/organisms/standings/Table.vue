@@ -1,113 +1,42 @@
-<!-- Компонент StandingsTable: турнирная таблица мест и очков команд. -->
 <template>
-  <!-- Без overflow-x-auto — таблица должна помещаться в любой ширине экрана -->
-  <div class="w-full rounded-xl border border-slate-200/90 bg-slate-50/80 dark:border-slate-700/60 dark:bg-transparent overflow-hidden">
-    <table class="w-full table-fixed border-collapse text-left">
-      <colgroup>
-        <!-- Фиксированные пропорции: таблица выглядит ровно и без скролла -->
-        <col style="width:7%">
-        <!-- Название команды может сокращаться, чтобы влезали все цифры -->
-        <col style="width:33%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:7%">
-        <col style="width:11%">
-      </colgroup>
-
-      <thead>
-        <!-- Шапка таблицы: светлая тема — slate-100 фон, тёмная — slate-800. -->
-        <tr class="border-b border-slate-200 dark:border-slate-700/60 bg-slate-50/90 dark:bg-slate-800/80">
-          <th class="whitespace-nowrap px-1 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-500 sm:px-1.5">М</th>
-          <th class="px-1 py-2.5 text-left text-xs font-semibold text-slate-600 dark:text-slate-500 sm:px-1.5">Команда</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">И</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">В</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">Н</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">П</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">ЗМ</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">ПМ</th>
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-semibold text-slate-600 dark:text-slate-500">РМ</th>
-          <!-- Очки выделены цветом -->
-          <th class="whitespace-nowrap px-1 py-2.5 text-center text-xs font-bold text-slate-600 dark:text-slate-300">О</th>
+  <div class="standings min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/70">
+    <table class="w-full border-collapse text-center tabular-nums text-slate-800 dark:text-slate-100" aria-label="Турнирная таблица">
+      <thead class="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900/60 dark:text-slate-300">
+        <tr>
+          <th scope="col" class="place" aria-label="Место">М</th>
+          <th scope="col" class="text-left">Команда</th>
+          <th v-for="field in fields" :key="field.key" scope="col" :class="field.key" :aria-label="field.label" :title="field.label">
+            {{ field.short }}
+          </th>
+          <th scope="col" class="points" aria-label="Очки" title="Очки">О<span>чки</span></th>
         </tr>
       </thead>
-
-      <tbody>
+      <tbody class="divide-y divide-slate-100 dark:divide-slate-700/70">
         <tr
           v-for="(row, i) in computedRows"
           :key="row.teamName"
-          class="border-b border-slate-100/90 dark:border-slate-800/50 transition-colors last:border-0 md:hover:bg-white/80 dark:md:hover:bg-slate-800/30"
+          class="transition-colors duration-200 hover:bg-slate-50 dark:hover:bg-slate-700/40"
+          :class="{ leader: row.place === 1 && row.points > 0 }"
         >
-          <!-- Место -->
-          <td class="whitespace-nowrap px-1 py-3 text-sm font-medium tabular-nums text-slate-600 dark:text-slate-400 sm:px-1.5">
-            {{ row.place }}
-          </td>
-
-          <!-- Команда: маркер + имя — truncate не даёт ломать соседние ячейки -->
-          <td class="min-w-0 px-1 py-3 sm:px-1.5">
-            <div class="flex min-w-0 items-center gap-1">
+          <td class="place font-semibold text-slate-500 dark:text-slate-400">{{ row.place }}</td>
+          <th scope="row" class="name text-left">
+            <span class="flex items-center gap-1">
               <AtomsTeamMarkerOrLogo
+                class="crest"
                 :team-name="row.teamName"
                 :marker="markerForTeam(row.teamName, i)"
-                size="sm"
+                size="md"
+                aria-hidden="true"
               />
-              <span class="min-w-0 truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+              <span class="truncate font-semibold text-slate-950 dark:text-white" :title="labelForTeam(row.teamName, i)">
                 {{ labelForTeam(row.teamName, i) }}
               </span>
-            </div>
+            </span>
+          </th>
+          <td v-for="field in fields" :key="field.key" class="stat" :title="field.label">
+            <span :class="valueClass(field.key, row[field.key])">{{ field.key === 'goalDiff' && row.goalDiff > 0 ? '+' : '' }}{{ row[field.key] }}</span>
           </td>
-
-          <!-- И -->
-          <td class="whitespace-nowrap px-1 py-3 text-center text-sm tabular-nums text-slate-600 dark:text-slate-400">
-            {{ row.played }}
-          </td>
-
-          <!-- В — зелёный если есть победы -->
-          <td
-            class="whitespace-nowrap px-1 py-3 text-center text-sm font-medium tabular-nums"
-            :class="row.wins > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-500'"
-          >
-            {{ row.wins }}
-          </td>
-
-          <!-- Н -->
-          <td class="whitespace-nowrap px-1 py-3 text-center text-sm tabular-nums text-slate-600 dark:text-slate-500">
-            {{ row.draws }}
-          </td>
-
-          <!-- П — красный если есть поражения -->
-          <td
-            class="whitespace-nowrap px-1 py-3 text-center text-sm tabular-nums"
-            :class="row.losses > 0 ? 'text-red-500/90 dark:text-red-400/80' : 'text-slate-600 dark:text-slate-500'"
-          >
-            {{ row.losses }}
-          </td>
-
-          <!-- ЗМ -->
-          <td class="whitespace-nowrap px-1 py-3 text-center text-sm tabular-nums text-slate-600 dark:text-slate-400">
-            {{ row.goalsFor }}
-          </td>
-
-          <!-- ПМ -->
-          <td class="whitespace-nowrap px-1 py-3 text-center text-sm tabular-nums text-slate-600 dark:text-slate-400">
-            {{ row.goalsAgainst }}
-          </td>
-
-          <!-- РМ — цвет по знаку -->
-          <td
-            class="whitespace-nowrap px-1 py-3 text-center text-sm font-medium tabular-nums"
-            :class="goalDiffClass(row.goalDiff)"
-          >
-            {{ row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff }}
-          </td>
-
-          <!-- Очки — жирные, самые заметные -->
-          <td class="whitespace-nowrap px-1 py-3 text-center text-base font-bold tabular-nums text-slate-800 dark:text-slate-100">
-            {{ row.points }}
-          </td>
+          <td class="points font-extrabold">{{ row.points }}</td>
         </tr>
       </tbody>
     </table>
@@ -115,6 +44,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useTeamColors } from '~/composables/useTeamColors'
 import { resolveTeamColorIndex } from '~/utils/teamNames'
 import { teamDisplayName } from '~/utils/teamDisplayName'
@@ -173,11 +103,143 @@ function labelForTeam(teamName: string, rowIndex: number): string {
   return teamDisplayName(teamName, colorIndexForTeam(teamName, rowIndex))
 }
 
-// Цвет ячейки разницы мячей по знаку числа.
-function goalDiffClass(diff: number): string {
-  // В светлой теме зелёный и красный чуть насыщеннее для лучшего контраста.
-  if (diff > 0) return 'text-emerald-600 dark:text-emerald-400'
-  if (diff < 0) return 'text-red-500/90 dark:text-red-400/80'
-  return 'text-slate-600 dark:text-slate-500'
+const fields = [
+  { key: 'played', short: 'И', label: 'Игры' },
+  { key: 'wins', short: 'В', label: 'Победы' },
+  { key: 'draws', short: 'Н', label: 'Ничьи' },
+  { key: 'losses', short: 'П', label: 'Поражения' },
+  { key: 'goalsFor', short: 'ЗМ', label: 'Забитые мячи' },
+  { key: 'goalsAgainst', short: 'ПМ', label: 'Пропущенные мячи' },
+  { key: 'goalDiff', short: 'РМ', label: 'Разница мячей' },
+] as const
+
+function valueClass(key: typeof fields[number]['key'], value: number) {
+  if (!value) return 'text-slate-500 dark:text-slate-400'
+  if (key === 'wins' || (key === 'goalDiff' && value > 0)) return 'text-emerald-700 dark:text-emerald-300'
+  if (key === 'losses' || key === 'goalDiff') return 'text-red-700 dark:text-red-300'
+  return ''
 }
 </script>
+
+<style scoped>
+.standings {
+  container-type: inline-size;
+}
+
+table {
+  @apply whitespace-nowrap text-xs font-medium;
+}
+
+thead th {
+  @apply py-2 text-[10px] font-semibold;
+}
+
+thead th:not(:nth-child(2)), .stat, .place {
+  padding-inline: 2px;
+}
+
+.place, .played, .wins, .draws, .losses {
+  width: 6.5%;
+}
+
+thead .goalsFor, thead .goalsAgainst {
+  width: 8%;
+}
+
+thead .goalDiff {
+  width: 10%;
+}
+
+.points {
+  @apply bg-cyan-50 text-cyan-800 dark:bg-cyan-400/10 dark:text-cyan-200;
+  width: 10%;
+  padding-inline: 3px;
+}
+
+thead .points span {
+  display: none;
+}
+
+td.points {
+  @apply text-sm;
+}
+
+.name {
+  @apply h-11 max-w-0 pr-1;
+}
+
+.crest {
+  @apply size-4;
+}
+
+.leader .place {
+  @apply font-bold text-emerald-700 dark:text-emerald-300;
+  box-shadow: inset 2px 0 currentColor;
+}
+
+@container (min-width: 19rem) {
+  table {
+    @apply text-[13px];
+  }
+
+  thead th {
+    @apply text-[11px];
+  }
+
+  .crest {
+    @apply size-5;
+  }
+}
+
+@container (min-width: 23rem) {
+  table {
+    @apply text-sm;
+  }
+
+  thead th {
+    @apply text-xs;
+  }
+
+  td.points {
+    @apply text-base;
+  }
+
+  .name {
+    @apply h-12;
+  }
+
+  .name > span {
+    @apply gap-2;
+  }
+
+  .crest {
+    @apply size-6;
+  }
+}
+
+@container (min-width: 32rem) {
+  thead .points span {
+    display: inline;
+  }
+
+  .name {
+    @apply h-14;
+  }
+
+  .crest {
+    @apply size-7;
+  }
+
+  table {
+    @apply text-base;
+  }
+
+  td.points {
+    @apply text-lg;
+  }
+
+  thead th {
+    @apply py-2.5;
+  }
+}
+</style>

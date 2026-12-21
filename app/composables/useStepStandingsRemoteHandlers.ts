@@ -131,7 +131,6 @@ export function useStepStandingsRemoteHandlers(args: {
   async function handleFinishTournament() {
     await finishTournament()
     if (finishStatus.value === 'success') {
-      emit('update:matchStatus', 'finished', '', '')
       emit('tournament-finished')
     }
   }

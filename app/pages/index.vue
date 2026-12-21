@@ -191,6 +191,8 @@
 
               <OrganismsTournamentStepStandings
                 v-if="isLimitedAdmin || wizard.step.value === 2"
+                :key="wizard.tournamentGeneration.value"
+                :tournament-generation="wizard.tournamentGeneration.value"
                 :tournament-name="wizard.tournamentName.value"
                 :tournament-date="wizard.tournamentDate.value"
                 :venue-label="wizard.venueLabel.value"
@@ -204,33 +206,26 @@
                 :remote-match-status="viewerState?.matchStatus ?? null"
                 :remote-live-home-team="viewerState?.liveHomeTeam ?? null"
                 :remote-live-away-team="viewerState?.liveAwayTeam ?? null"
-                :show-clear-tournament-confirm="showClearTournamentConfirm"
-                :clear-tournament-seconds-left="clearTournamentSeconds"
-                :clear-tournament-busy="clearTournamentBusy"
                 @update:snapshot="wizard.saveStandingsSnapshot"
                 @update:match-status="wizard.updateMatchStatus"
                 @remove-player="wizard.removePlayer"
                 @tournament-finished="handleTournamentFinished"
-                @clear-tournament="canClearTournament && (showClearTournamentConfirm = true)"
-                @cancel-clear-tournament="cancelClearTournament"
-                @confirm-clear-tournament="confirmClearTournament"
                 :fetch-remote-standings-snapshot="fetchRemoteStandingsSnapshotForMerge"
                 :save-now="wizard.saveCurrentTournamentStateNow"
                 :is-match-finished="isMatchFinished"
                 :on-go-to-results="() => { showViewerPreview = true }"
               />
 
-              <!-- Сброс турнира — показываем внизу только на шагах 0 и 1.
-                   На шаге 2 (Таблица) кнопка «Очистить данные» перенесена внутрь блока «Управление». -->
               <div
-                v-if="wizard.step.value !== 2 && canClearTournament"
+                v-if="wizard.step.value === 0 && adminRole === 'full'"
                 ref="clearTournamentBottomAnchor"
                 class="flex flex-col gap-2 dark:border-slate-700 sm:items-end"
               >
                 <button
-                  v-if="!showClearTournamentConfirm"
+                  v-if="!showClearTournamentConfirm || !canClearTournament"
+                  :disabled="!canClearTournament || clearTournamentBusy"
                   type="button"
-                  class="self-end inline-flex items-center gap-2 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 sm:px-4 sm:text-sm"
+                  class="self-end inline-flex items-center gap-2 rounded-xl border border-red-300/70 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400/50 sm:px-4 sm:text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   @click="showClearTournamentConfirm = true"
                 >
                   Очистить данные
@@ -249,6 +244,9 @@
                   @cancel="cancelClearTournament"
                   @confirm="confirmClearTournament"
                 />
+                <p v-if="!canClearTournament" class="text-right text-xs text-slate-600 dark:text-slate-300">
+                  Сыгранные матчи сохраняются через «Завершить турнир».
+                </p>
               </div>
             </section>
           </main>
@@ -307,9 +305,6 @@ useIndexPageSeo()
 
 const { isAdmin, adminRole, restoreSession } = useAdminAuth()
 
-// Simple10: «Очистить данные» — опасная операция, доступна только полному админу.
-const canClearTournament = computed(() => adminRole.value === 'full')
-
 // Simple10: Ограниченный админ (limited) должен видеть только раздел «Таблица».
 const isLimitedAdmin = computed(() => adminRole.value === 'limited')
 
@@ -337,6 +332,10 @@ async function fetchRemoteStandingsSnapshotForMerge() {
 }
 
 const wizard = useTournamentWizard(tournamentState)
+const canClearTournament = computed(() => adminRole.value === 'full' &&
+  !wizard.standingsSnapshot.value?.playedMatchesList?.length &&
+  !tournamentState.serverState.value?.standingsSnapshot?.playedMatchesList?.length,
+)
 const isSetupStep = computed(() => wizard.step.value === 0 || wizard.step.value === 1)
 const showAdminSiteSections = useAdminSiteSections()
 watchEffect(() => {
@@ -486,11 +485,11 @@ watch(showClearTournamentConfirm, (open) => {
   }
 })
 
-// На шагах 0–1 после «Очистить данные» прокручиваем к панели подтверждения внизу страницы.
+
 watch(
   showClearTournamentConfirm,
   (open) => {
-    if (!open || wizard.step.value === 2) return
+    if (!open || wizard.step.value !== 0) return
     void nextTick(() => {
       clearTournamentBottomAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' })
     })
@@ -514,9 +513,18 @@ function cancelClearTournament() {
   showClearTournamentConfirm.value = false
 }
 
+watch(wizard.step, step => {
+  if (step !== 0) cancelClearTournament()
+})
+
 const vkCancelTournamentError = ref('')
 async function handleVkCancelTournament() {
-  if (!canClearTournament.value) return
+  if (!canClearTournament.value) {
+    if (adminRole.value === 'full') {
+      vkCancelTournamentError.value = 'Есть сыгранные матчи. Сохраните протокол через «Завершить турнир».'
+    }
+    return
+  }
   if (wizard.vkReserves.value.length) {
     vkCancelTournamentError.value = resolveReservesMessage
     return
@@ -550,6 +558,7 @@ async function handleVkCancelTournament() {
 }
 
 async function confirmClearTournament() {
+  if (!canClearTournament.value || wizard.step.value !== 0 || clearTournamentBusy.value) return
   if (wizard.vkReserves.value.length) {
     clearTournamentError.value = resolveReservesMessage
     return
@@ -604,13 +613,11 @@ async function goToStandings() {
 const { breadcrumbs, isBreadcrumbStepEnabled, breadcrumbDisabledTitle, navigateBreadcrumb } =
   useTournamentWizardBreadcrumbs(wizard, goToStandings)
 
-// После «Завершить турнир»: статус finished уже в мастере — сохраняем для зрителей, затем сразу сбрасываем мастер (выбор игроков), без промежуточной плашки.
 async function handleTournamentFinished() {
-  await nextTick()
-  await wizard.saveCurrentTournamentStateNow()
-  await refreshNuxtData(TOURNAMENT_STATE_NUXT_KEY)
-  await wizard.resetWizard()
-  await refreshNuxtData(TOURNAMENT_STATE_NUXT_KEY)
+  tournamentState.cancelPendingSave()
+  await tournamentState.refresh()
+  wizard.reapplyFromServer()
+  await Promise.all([refreshPlayers(), refreshNuxtData('team-directory')])
   broadcastAdminTournamentStateChanged()
 }
 </script>

@@ -318,6 +318,7 @@ export function useTournamentStandings(params: TournamentStandingsParams, option
   }
 
   function deletePlayedMatch(matchNumber: number) {
+    if (playedMatchesList.value.length <= 1) return
     deletePlayedMatchFromList({
       matchNumber,
       playedMatchesList,

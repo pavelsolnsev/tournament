@@ -255,3 +255,57 @@ describe('persistTournamentStatePutBody — состав турнира', () => 
     expect(savedJson?.rosterRev).toBe(5)
   })
 })
+
+describe('persistTournamentStatePutBody — защита протокола', () => {
+  const protocol = {
+    playedMatchesList: [{ matchNumber: 1, homeTeam: 'Красные', awayTeam: 'Синие', homeGoals: 2, awayGoals: 0 }],
+    historyRev: 3,
+  }
+  const completed = putBodyFromWizard({
+    step: 2,
+    tournamentDate: '2026-12-18',
+    selectedIds: [1, 2],
+    confirmedTeamNames: ['Красные', 'Синие'],
+    standingsSnapshot: protocol,
+    matchStatus: 'finished',
+  })
+
+  it.each([null, undefined, { playedMatchesList: [], historyRev: 4 }])(
+    'оставляет сыгранные матчи и статус, если клиент прислал пустой протокол (%j)',
+    async standingsSnapshot => {
+      mockDb(completed)
+
+      await persistTournamentStatePutBody({ ...completed, step: 0, standingsSnapshot, matchStatus: 'upcoming' })
+
+      expect(savedJson).toMatchObject({ step: 2, standingsSnapshot: protocol, matchStatus: 'finished' })
+    },
+  )
+
+  it.each(['wizard', 'server-reset'] as const)('блокирует сброс с матчами из %s', async source => {
+    mockDb(completed)
+    await expect(persistTournamentStatePutBody(putBodyFromWizard({ __fullReset: true }), source))
+      .rejects.toMatchObject({ statusCode: 409, statusMessage: 'Tournament has played matches' })
+    expect(savedJson).toBeNull()
+  })
+
+  it('запрещает автосохранению старой вкладки вернуть архивированный турнир', async () => {
+    mockDb(putBodyFromWizard({ tournamentGeneration: 1 }))
+    await expect(persistTournamentStatePutBody(completed))
+      .rejects.toMatchObject({ statusCode: 409, statusMessage: 'Tournament state changed' })
+    expect(savedJson).toBeNull()
+    await persistTournamentStatePutBody(putBodyFromWizard({ tournamentGeneration: 1, tournamentName: 'Новый турнир' }))
+    expect(savedJson).toMatchObject({ tournamentGeneration: 1, tournamentName: 'Новый турнир' })
+  })
+
+  it('перепроверяет турнир, если завершение произошло между чтением и записью автосохранения', async () => {
+    queryMock.mockReset()
+    queryMock
+      .mockResolvedValueOnce([{ value: JSON.stringify(completed) }])
+      .mockResolvedValueOnce({ affectedRows: 0 })
+      .mockResolvedValueOnce([{ value: JSON.stringify(putBodyFromWizard({ tournamentGeneration: 1 })) }])
+
+    await expect(persistTournamentStatePutBody({ ...completed, tournamentName: 'Из старой вкладки' }))
+      .rejects.toMatchObject({ statusCode: 409, statusMessage: 'Tournament state changed' })
+    expect(queryMock).toHaveBeenCalledTimes(3)
+  })
+})

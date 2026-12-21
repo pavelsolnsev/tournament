@@ -1,18 +1,19 @@
 <template>
   <div
     v-if="open"
-    class="rounded-xl border border-red-500/25 bg-red-500/10 p-2.5"
+    class="rounded-xl border p-2.5"
+    :class="tone === 'success' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100' : 'border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-200'"
     role="region"
     :aria-label="ariaLabel"
   >
     <!-- В светлой теме красный текст темнее для лучшего контраста. -->
-    <p class="text-[11px] font-semibold text-red-700 dark:text-red-200">
+    <p class="text-[11px] font-semibold">
       {{ title }}
     </p>
-    <p v-if="subtitle" class="mt-0.5 text-[11px] text-red-600/80 dark:text-red-200/80">
+    <p v-if="subtitle" class="mt-0.5 text-[11px] opacity-90">
       {{ subtitle }}
     </p>
-    <p v-else-if="secondsLeft > 0" class="mt-0.5 text-[11px] text-red-600/80 dark:text-red-200/80">
+    <p v-else-if="secondsLeft > 0" class="mt-0.5 text-[11px] opacity-90">
       Подтвердить можно через {{ secondsLeft }}с.
     </p>
 

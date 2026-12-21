@@ -1,106 +1,35 @@
-import type { ComputedRef } from 'vue'
+import { computed, type ComputedRef } from 'vue'
 import type { Player } from '~/types/tournament'
 import type { SavedStandingsSnapshot } from '~/composables/useTournamentWizard'
+import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
 import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
+import { rosterCards, rosterFields } from '~/utils/rosterStats'
 
-export const MAX_VISIBLE_LIVE_BADGES = 2
+const events = [...rosterFields, ...rosterCards]
 
-const LIVE_STAT_BADGES = [
-  { key: 'goals', icon: '⚽', bgClass: 'bg-emerald-500/15', textClass: 'text-emerald-900 dark:text-emerald-300' },
-  { key: 'assists', icon: '🎯', bgClass: 'bg-sky-500/15', textClass: 'text-sky-900 dark:text-sky-300' },
-  { key: 'saves', icon: '🧤', bgClass: 'bg-violet-500/15', textClass: 'text-violet-900 dark:text-violet-300' },
-  { key: 'yellows', icon: '🟨', bgClass: 'bg-amber-500/15', textClass: 'text-amber-950 dark:text-yellow-300' },
-] as const
-
-export type LiveViewerBadge = {
-  key: string
-  icon: string
-  count: number
-  bgClass: string
-  textClass: string
-}
-
-export type LiveViewerPlayerRow = {
-  playerId: number
-  name: string
-  badges: LiveViewerBadge[]
-  side: 'home' | 'away'
-  photo: string | null
-}
-
-function buildLivePlayerRow(
-  players: Player[],
-  idStr: string,
-  stats: { goals: number; assists: number; saves: number; yellows: number },
-  side: 'home' | 'away',
-): LiveViewerPlayerRow | null {
-  const total =
-    (stats.goals ?? 0) +
-    (stats.assists ?? 0) +
-    (stats.saves ?? 0) +
-    (stats.yellows ?? 0)
-  if (total === 0) return null
-  const playerId = Number(idStr)
-  const player = players.find((p) => p.id === playerId)
-  const badges = LIVE_STAT_BADGES.filter(
-    (b) => (stats[b.key as keyof typeof stats] ?? 0) > 0,
-  ).map((b) => ({
-    key: b.key,
-    icon: b.icon,
-    count: stats[b.key as keyof typeof stats] ?? 0,
-    bgClass: b.bgClass,
-    textClass: b.textClass,
-  }))
-  return {
-    playerId,
-    name: player ? displayPlayerLabelWithoutRating(player) : `#${playerId}`,
-    badges,
-    side,
-    photo: player?.photo ?? null,
-  }
-}
-
-/** Simple10: Строки live-статистики в шапке зрителя — только игроки с хотя бы одним событием. */
 export function useTournamentViewerLivePlayerRows(
   initialSnapshot: ComputedRef<SavedStandingsSnapshot | null>,
   players: ComputedRef<Player[]>,
 ) {
-  const expandedPlayerIds = ref<Set<number>>(new Set())
+  const byId = computed(() => new Map(players.value.map(player => [player.id, player])))
 
-  function togglePlayerExpand(playerId: number) {
-    const next = new Set(expandedPlayerIds.value)
-    if (next.has(playerId)) next.delete(playerId)
-    else next.add(playerId)
-    expandedPlayerIds.value = next
+  function rows(stats: Record<number, PlayerMatchStats> = {}) {
+    return Object.entries(stats).flatMap(([key, values]) => {
+      if (!events.some(event => values[event.key] > 0)) return []
+      const id = Number(key)
+      const player = byId.value.get(id)
+      return [{ id, name: player ? displayPlayerLabelWithoutRating(player) : `#${id}`, photo: player?.photo }]
+    })
   }
 
-  function visibleBadgeCount(playerId: number, totalBadges: number): number {
-    return expandedPlayerIds.value.has(playerId)
-      ? totalBadges
-      : Math.min(MAX_VISIBLE_LIVE_BADGES, totalBadges)
-  }
-
-  const livePlayerRows = computed<LiveViewerPlayerRow[]>(() => {
-    const snap = initialSnapshot.value
-    const pl = players.value
-    if (!snap) return []
-    const rows: LiveViewerPlayerRow[] = []
-    for (const [idStr, stats] of Object.entries(snap.currentHomeStats ?? {})) {
-      const row = buildLivePlayerRow(pl, idStr, stats, 'home')
-      if (row) rows.push(row)
-    }
-    for (const [idStr, stats] of Object.entries(snap.currentAwayStats ?? {})) {
-      const row = buildLivePlayerRow(pl, idStr, stats, 'away')
-      if (row) rows.push(row)
-    }
-    return rows
+  return computed(() => {
+    const home = initialSnapshot.value?.currentHomeStats ?? {}
+    const away = initialSnapshot.value?.currentAwayStats ?? {}
+    return [
+      { side: 'home' as const, players: rows(home), stats: home },
+      { side: 'away' as const, players: rows(away), stats: away },
+    ].filter(team => team.players.length)
   })
-
-  return {
-    livePlayerRows,
-    expandedPlayerIds,
-    togglePlayerExpand,
-    visibleBadgeCount,
-    maxVisibleBadges: MAX_VISIBLE_LIVE_BADGES,
-  }
 }
+
+export type LiveViewerTeams = ReturnType<typeof useTournamentViewerLivePlayerRows>['value']

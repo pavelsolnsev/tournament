@@ -1,5 +1,6 @@
 // Этот файл: логика завершения турнира — сборка данных и отправка на сервер.
 // Аналог команды e! из телеграм-бота: собирает игроков и команды, пишет всё в БД за одну транзакцию.
+import { nextTick } from 'vue'
 import type { Player } from '~/types/tournament'
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
 import type { PlayerMatchStats, PlayedMatch } from '~/composables/tournament-standings/types'
@@ -37,6 +38,8 @@ type FinishTournamentParams = {
   formatLabel: Ref<string>
   standingsSnapshot: Ref<SavedStandingsSnapshot | null>
   teamColors: Ref<Record<string, number>>
+  tournamentGeneration: Ref<number | undefined>
+  saveNow?: () => Promise<void>
 }
 
 // Статус завершения — нужен для UI (кнопка, спиннер, сообщение).
@@ -220,8 +223,7 @@ export function useFinishTournament(params: FinishTournamentParams) {
       return
     }
 
-    const hasAnyStats = Object.keys(params.aggregatePlayerStats.value).length > 0
-    if (!hasAnyStats) {
+    if (params.playedMatchesList.value.length === 0) {
       errorMessage.value = 'Ни один матч ещё не сыгран. Сыграйте хотя бы один матч перед завершением.'
       status.value = 'error'
       return
@@ -231,11 +233,15 @@ export function useFinishTournament(params: FinishTournamentParams) {
     errorMessage.value = null
 
     try {
+      const generation = params.tournamentGeneration.value
+      await nextTick()
+      await params.saveNow?.()
       // Считаем один раз: эти же изменения рейтинга уходят и в базу игроков, и в архив.
       const playersPayload = buildPlayersPayload()
       await $fetch('/api/tournament/finish', {
         method: 'POST',
         body: {
+          tournamentGeneration: generation,
           players: playersPayload,
           teams: buildTeamsPayload(),
           // Данные для архива — передаём вместе с основными данными в одной транзакции.
@@ -259,11 +265,10 @@ export function useFinishTournament(params: FinishTournamentParams) {
     } catch (err: unknown) {
       status.value = 'error'
       // Показываем понятное сообщение в зависимости от типа ошибки.
-      if (err && typeof err === 'object' && 'statusMessage' in err) {
-        errorMessage.value = String((err as { statusMessage: string }).statusMessage)
-      } else {
-        errorMessage.value = 'Ошибка соединения с сервером. Попробуйте ещё раз.'
-      }
+      const failure = err as { data?: { data?: { message?: string } }; statusMessage?: string } | null
+      errorMessage.value = failure?.data?.data?.message
+        ?? failure?.statusMessage
+        ?? 'Ошибка соединения с сервером. Попробуйте ещё раз.'
     }
   }
 

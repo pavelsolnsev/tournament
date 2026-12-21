@@ -4,11 +4,11 @@
       <MoleculesSiteBreadcrumbs :current-label="tournament?.tournamentName || 'Турнир'" class="mb-5 print:hidden" />
 
       <div v-if="tournament" class="mb-4 flex items-center justify-between gap-2 print:hidden">
-        <h1 class="min-w-0 break-words text-xl font-bold leading-tight">{{ tournament.tournamentName || 'Турнир' }}</h1>
+        <h1 class="min-w-0 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{{ tournament.tournamentName || 'Турнир' }}</h1>
         <div class="flex shrink-0 gap-1">
           <button
             type="button"
-            class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 text-slate-600 dark:text-slate-400 transition-colors hover:bg-slate-100/60 dark:hover:bg-slate-800/60 hover:text-slate-700 dark:hover:text-slate-200 active:bg-slate-200 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
             :class="copied && 'text-emerald-600 dark:text-emerald-400'"
             :aria-label="copied ? 'Ссылка скопирована' : 'Скопировать ссылку'"
             @click="copyLink"
@@ -24,7 +24,7 @@
           <button
             v-if="isAdmin"
             type="button"
-            class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-red-500 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 active:bg-red-100 dark:active:bg-red-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
+            class="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 text-red-500 dark:text-red-400 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20 active:bg-red-100 dark:active:bg-red-900/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50 disabled:opacity-50"
             :disabled="isDeleting"
             aria-label="Удалить турнир из архива"
             @click="deleteTournament"
@@ -72,7 +72,7 @@
       <!-- Итоги турнира — тот же компонент что зритель видит на главной -->
       <div
         v-else-if="tournament && tournamentSummary"
-        class="w-full overflow-visible bg-transparent print:border-slate-300 print:shadow-none sm:overflow-hidden sm:rounded-2xl sm:border sm:border-slate-200 sm:bg-slate-100 sm:dark:border-slate-700/50 sm:dark:bg-slate-900/60"
+        class="w-full min-w-0"
       >
         <OrganismsViewerTournamentSummary
           :summary="tournamentSummary"

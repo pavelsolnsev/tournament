@@ -1,10 +1,3 @@
-import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
-
-/** Simple10: Сумма отметок MVP — если ноль, строку с плашками в карточке не показываем. */
-export function mvpMarksTotal(s: PlayerMatchStats): number {
-  return s.goals + s.assists + s.saves + s.yellows
-}
-
 /** Simple10: Подпись количества голов для карточки «Бомбардир». */
 export function pluralGoals(n: number): string {
   if (n === 1) return '1 гол'

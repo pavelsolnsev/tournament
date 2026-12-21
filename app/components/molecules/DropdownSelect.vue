@@ -7,7 +7,7 @@
       type="button"
       class="border bg-white text-sm transition-colors focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:text-slate-100"
       :class="isField
-        ? ['flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border-slate-300 pl-3 pr-3 text-left font-medium text-slate-800 hover:border-slate-400 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:bg-transparent dark:hover:border-slate-500', open && 'border-brand-500 ring-2 ring-brand-500 dark:border-brand-400']
+        ? ['flex h-11 w-full min-w-0 items-center gap-2 rounded-xl border-slate-300 pl-3 pr-3 text-left font-medium text-slate-800 hover:border-slate-400 focus-visible:border-brand-500 focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:bg-transparent dark:hover:border-slate-500', open && 'border-brand-500 ring-2 ring-brand-500 dark:border-brand-400', props.triggerClass]
         : ['inline-flex h-8 w-10 items-center justify-center rounded-lg border-slate-300 text-slate-800 hover:border-slate-400 focus-visible:ring-2 focus-visible:ring-emerald-500/40 dark:border-slate-700/60 dark:bg-slate-900/70 dark:hover:border-slate-500', open && 'border-emerald-400/60 ring-2 ring-emerald-500/25 dark:border-emerald-500/40', props.triggerClass]"
       :title="title"
       :disabled="disabled || !options.length"
@@ -18,10 +18,12 @@
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <svg v-if="isField" class="size-4 shrink-0 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
-      </svg>
-      <span class="min-w-0 leading-tight" :class="isField ? 'flex-1 truncate' : 'leading-none'" aria-hidden="true">{{ currentLabel }}</span>
+      <slot name="selection" :label="currentLabel">
+        <svg v-if="isField" class="size-4 shrink-0 text-slate-500 dark:text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m7 15 5 5 5-5M7 9l5-5 5 5" />
+        </svg>
+        <span class="min-w-0 leading-tight" :class="isField ? 'flex-1 truncate' : 'leading-none'" aria-hidden="true">{{ currentLabel }}</span>
+      </slot>
       <svg v-if="isField" class="size-4 shrink-0 text-slate-500 transition-transform duration-200 dark:text-slate-400" :class="open && 'rotate-180'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="m6 9 6 6 6-6" />
       </svg>
@@ -65,7 +67,9 @@
             :title="opt.label"
             @click="choose(opt.value)"
           >
-            <span class="min-w-0 flex-1 truncate leading-tight">{{ opt.label }}</span>
+            <slot name="option" :option="opt">
+              <span class="min-w-0 flex-1 truncate leading-tight">{{ opt.label }}</span>
+            </slot>
             <svg v-if="isField && isSelected(opt.value)" class="size-4 shrink-0 text-brand-600 dark:text-brand-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="m5 12 5 5L20 7" />
             </svg>

@@ -17,15 +17,19 @@
       >
         <header class="squad-header relative isolate flex min-h-14 items-center gap-2 overflow-hidden border-b border-slate-200 px-3 py-2.5 dark:border-slate-700">
           <AtomsPitchDecoration class="pitch absolute -right-6 top-1/2 -z-10 h-32 w-56 -translate-y-1/2 -rotate-12" />
-          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white/90 text-xl shadow-sm ring-1 ring-black/10 dark:bg-slate-950/60 dark:ring-white/20" aria-hidden="true">
-            <AtomsTeamMarkerOrLogo :team-name="team.name" :marker="team.marker" size="lg" />
-          </span>
+          <AtomsTeamMarkerOrLogo :team-name="team.name" :marker="team.marker" size="lg" aria-hidden="true" />
           <h3 class="min-w-0 flex-1 text-base font-bold leading-tight text-slate-950 [overflow-wrap:anywhere] dark:text-white">
             {{ team.label }}
           </h3>
-          <span v-if="team.playing" class="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-emerald-100 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300">
-            <span class="size-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400" />
-            В игре
+          <span
+            v-if="playingTeams"
+            class="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide"
+            :class="team.playing
+              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300'
+              : 'bg-slate-100 text-slate-700 dark:bg-slate-950/70 dark:text-slate-300'"
+          >
+            <span class="size-1.5 rounded-full" :class="team.playing ? 'bg-emerald-500 dark:bg-emerald-400' : 'bg-slate-500 dark:bg-slate-400'" aria-hidden="true" />
+            {{ team.playing ? 'В игре' : 'Ожидает' }}
           </span>
           <span class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-white/70 px-2 py-1 text-xs font-bold tabular-nums text-slate-700 dark:bg-slate-950/50 dark:text-slate-100">
             <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
@@ -42,15 +46,17 @@
             <span class="col-span-2">За турнир</span>
             <div class="stats">
               <span v-for="field in fields" :key="field.key">{{ field.label }}</span>
-              <span v-if="hasCards" class="cards">Карточки</span>
             </div>
             <span class="text-center">± Рейтинг</span>
           </div>
           <ul class="divide-y divide-slate-100 dark:divide-slate-700/70" role="list">
             <li v-for="row in team.players" :key="row.id" class="transition-colors duration-200 hover:bg-slate-50 dark:hover:bg-slate-700/40">
               <div class="roster-line player" :class="{ 'with-stats': showStats }">
-                <AtomsPlayerAvatar class="portrait" :photo="row.photo" :fallback-name="row.name" size="lg" aria-hidden="true" />
-                <span class="player-name min-w-0 text-sm font-semibold leading-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">{{ row.name }}</span>
+                <AtomsPlayerAvatar class="portrait" :photo="row.photo" :fallback-name="row.name" size="roster" aria-hidden="true" />
+                <span class="player-name min-w-0 text-sm font-semibold leading-tight text-slate-900 [overflow-wrap:anywhere] dark:text-slate-50">
+                  {{ row.name }}
+                  <AtomsPlayerMatchCards v-if="showStats" :cards="row.cards" />
+                </span>
                 <div v-if="showStats" class="stats text-sm font-bold tabular-nums">
                   <span v-for="field in fields" :key="field.key" :title="field.label">
                     <span
@@ -60,13 +66,6 @@
                       <AtomsRankingStatIcon :icon="field.icon" :class="row.stats?.[field.key] && field.iconColor" />
                       <span class="sr-only">{{ field.label }}</span>
                       {{ row.stats?.[field.key] ?? 0 }}
-                    </span>
-                  </span>
-                  <span v-if="hasCards" class="cards flex items-center justify-center gap-2">
-                    <span v-for="card in row.cards" :key="card.key" :title="card.label" class="inline-flex items-center gap-1 text-xs font-bold text-slate-800 dark:text-slate-100">
-                      <span class="h-3.5 w-2.5 -rotate-6 rounded-sm ring-1 ring-inset ring-black/10" :class="card.color" />
-                      <span class="sr-only">{{ card.label }}</span>
-                      {{ card.count }}
                     </span>
                   </span>
                 </div>
@@ -118,7 +117,8 @@ import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
 import { displayPlayerLabelWithoutRating, formatPlayerRatingLabel } from '~/composables/usePlayerDisplay'
 import { round1 } from '~/composables/tournament-standings/ratingCalc'
 import { teamMarkerRgb } from '~/composables/useTeamColors'
-import { rosterFields as fields, rosterCards as cards } from '~/utils/rosterStats'
+import AtomsPlayerMatchCards from '~/components/atoms/PlayerMatchCards.vue'
+import { rosterFields as fields, playerMatchCards } from '~/utils/rosterStats'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 const props = defineProps<{
@@ -146,10 +146,7 @@ const squads = computed(() => props.teams.map(name => {
       rating: formatPlayerRatingLabel(player.rating),
       delta: round1(props.playerRatingDeltas?.[player.id] ?? 0),
       stats,
-      cards: cards.flatMap(card => {
-        const count = stats?.[card.key] ?? 0
-        return count > 0 ? [{ ...card, count }] : []
-      }),
+      cards: playerMatchCards(stats),
     }
   })
   return {
@@ -159,7 +156,6 @@ const squads = computed(() => props.teams.map(name => {
     playing: props.playingTeams?.includes(name),
   }
 }))
-const hasCards = computed(() => squads.value.some(team => team.players.some(player => player.cards.length > 0)))
 
 function confirmRemove(playerId: number) {
   emit('remove-player', playerId)
@@ -230,7 +226,7 @@ function confirmRemove(playerId: number) {
   @apply flex min-w-10 items-center justify-center gap-1 rounded-md px-1 py-0.5 text-xs;
 }
 
-.stats .cards:empty, .labels {
+.labels {
   display: none;
 }
 
@@ -309,10 +305,6 @@ function confirmRemove(playerId: number) {
 
   .metric {
     @apply min-w-12 gap-1.5 px-2 py-1 text-sm;
-  }
-
-  .stats .cards, .stats .cards:empty {
-    @apply flex min-w-20;
   }
 }
 

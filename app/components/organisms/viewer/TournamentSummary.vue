@@ -1,6 +1,6 @@
 <template>
   <!-- print: чёрный текст на белом — чтобы PDF не зависел от тёмной темы. -->
-  <section class="flex flex-col print:bg-white print:text-black">
+  <section class="flex flex-col gap-4 print:bg-white print:text-black">
 
     <OrganismsViewerTournamentSummaryHeaderMeta
       :venue-label="props.venueLabel"
@@ -8,8 +8,6 @@
       :header-date-label="headerDateLabel"
       :tournament-date-iso="tournamentDateIso"
     />
-
-    <div v-if="props.venueLabel || props.formatLabel || headerDateLabel" class="border-t border-slate-200 dark:border-slate-700/50 sm:mx-6" />
 
     <MoleculesViewerTournamentSummaryIntroBar
       v-if="showIntroBar"
@@ -19,32 +17,23 @@
       :nav-items="summaryNavItems"
     />
 
-    <div
-      v-if="showIntroBar && props.summary.standingsRows.length > 0"
-      class="border-t border-slate-200 dark:border-slate-700/50 sm:mx-6"
-    />
-
-    <div
+    <MoleculesSectionPanel
       v-if="props.summary.standingsRows.length > 0"
       id="summary-standings"
-      class="scroll-mt-24 pt-5 pb-4 sm:px-6"
+      title="Итоговая таблица"
+      icon="chart"
     >
-      <p class="mb-3 text-[11px] font-semibold uppercase tracking-widest text-slate-500 dark:text-slate-500">📊 Итоговая таблица</p>
       <OrganismsStandingsTable
         :teams="props.summary.standingsRows.map(r => r.teamName)"
         :rows="props.summary.standingsRows"
         :team-colors="effectiveTeamColors"
       />
-    </div>
-
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
+    </MoleculesSectionPanel>
 
     <OrganismsViewerTournamentSummaryMvpSection
       v-if="props.summary.mvp.length > 0"
       :mvp="props.summary.mvp"
     />
-
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
 
     <OrganismsViewerTournamentSummaryAwardsSection
       v-if="hasAnyStats"
@@ -55,39 +44,29 @@
     />
 
     <!-- Рейтинг за турнир: показываем, если хоть у кого-то рейтинг изменился. -->
-    <template v-if="hasRatingChanges">
-      <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
-      <OrganismsViewerTournamentSummaryRatingChangeSection :rating-changes="props.summary.ratingChanges" />
-    </template>
-
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
+    <OrganismsViewerTournamentSummaryRatingChangeSection
+      v-if="hasRatingChanges"
+      :rating-changes="props.summary.ratingChanges"
+    />
 
     <OrganismsViewerTournamentSummaryYellowCardsSection
       v-if="props.summary.yellowCards.length > 0"
       :yellow-cards="props.summary.yellowCards"
     />
 
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
-
     <OrganismsViewerTournamentSummaryTeamMvpsSection
       v-if="props.summary.teamMvps.length > 0"
       :team-mvps="props.summary.teamMvps"
     />
-
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
 
     <OrganismsViewerTournamentSummaryTopMatchSection
       v-if="props.summary.stats.topScoringMatch"
       :match="props.summary.stats.topScoringMatch"
       :pill-class="topScoringMatchPillClass"
       :totals="topScoringMatchTotals"
-      :home-team-marker="homeTeamMarker"
-      :away-team-marker="awayTeamMarker"
       :team-marker-for-row="teamMarkerForRow"
       :player-avatars-by-id="playerAvatarsById"
     />
-
-    <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
 
     <OrganismsViewerTournamentSummaryPlayedResultsAccordionSection
       v-if="hasPlayedMatches"
@@ -99,8 +78,6 @@
       :update-archive-match="updateArchiveMatch"
     />
 
-    <div v-if="hasPlayedMatches" class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
-
     <template v-if="hasRosterData">
       <OrganismsViewerTournamentSummaryRosterAccordionSection
         :roster-teams="rosterTeams"
@@ -111,7 +88,6 @@
         :can-remove-player="canRemovePlayer"
         @remove-player="emit('remove-player', $event)"
       />
-      <div class="border-t border-slate-300 dark:border-slate-700/50 sm:mx-6" />
     </template>
 
     <OrganismsViewerTournamentSummaryUsefulLinksSection />
@@ -232,9 +208,6 @@ function teamMarkerForRow(teamName: string): string {
   const colorIdx = resolveTeamColorIndex(teamName, effectiveTeamColors.value, idx >= 0 ? idx : 0)
   return getMarkerByIndex(colorIdx)
 }
-
-const homeTeamMarker = computed(() => teamMarkerForRow(props.summary.stats.topScoringMatch?.homeTeam ?? ''))
-const awayTeamMarker = computed(() => teamMarkerForRow(props.summary.stats.topScoringMatch?.awayTeam ?? ''))
 
 const rosterTeams = computed(() => props.summary.standingsRows.map(r => r.teamName))
 

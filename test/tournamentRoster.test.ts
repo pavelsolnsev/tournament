@@ -37,7 +37,7 @@ describe('Составы во время турнира', () => {
   })
   afterEach(() => vi.unstubAllGlobals())
 
-  it('при старте заменяет рейтинг с иконкой на изменение за турнир, а при сбросе возвращает рейтинг', async () => {
+  it('после старта показывает изменение рейтинга и карточки рядом с именем игрока', async () => {
     const roster = mount(TeamRoster, {
       props: {
         teams: ['Юг'],
@@ -49,12 +49,27 @@ describe('Составы во время турнира', () => {
         stubs: { AtomsPitchDecoration: true, AtomsTeamMarkerOrLogo: true, AtomsPlayerAvatar: true, AtomsRankingStatIcon: true },
       },
     })
+    expect(roster.text()).not.toContain('Ожидает')
+    await roster.setProps({ playingTeams: ['Север'] })
+    expect(roster.text()).toContain('Ожидает')
+    await roster.setProps({ playingTeams: ['Юг'] })
+    expect(roster.text()).toContain('В игре')
+    expect(roster.text()).not.toContain('Ожидает')
     const rating = () => roster.get('.rating').text()
     expect(rating()).toContain('⭐')
     expect(rating()).toContain('6.3')
     await roster.setProps({ showStats: true })
     expect(roster.findComponent(PlayerRatingBadge).exists()).toBe(false)
     expect(rating()).toMatch(/[^+−]0\.0$/)
+    expect(roster.get('.player-name').find('[title]').exists()).toBe(false)
+    await roster.setProps({ aggregatePlayerStats: { 1: { ...stats(0), yellows: 2, reds: 1 } } })
+    const yellowCards = roster.get('.player-name [title="Жёлтые карточки"]')
+    const redCards = roster.get('.player-name [title="Красные карточки"]')
+    expect(yellowCards.findAll('[aria-hidden="true"]')).toHaveLength(2)
+    expect(redCards.findAll('[aria-hidden="true"]')).toHaveLength(1)
+    expect(yellowCards.text()).toBe(yellowCards.get('.sr-only').text())
+    expect(redCards.text()).toBe(redCards.get('.sr-only').text())
+    expect(roster.get('.labels').text()).not.toContain('Карточки')
     await roster.setProps({ playerRatingDeltas: { 1: 2 } })
     expect(rating()).toContain('+2.0')
     expect(rating()).not.toContain('6.3')
@@ -63,6 +78,7 @@ describe('Составы во время турнира', () => {
     await roster.setProps({ showStats: false })
     expect(rating()).toContain('6.3')
     expect(rating()).not.toContain('−0.5')
+    expect(roster.get('.player-name').find('[title]').exists()).toBe(false)
     roster.unmount()
   })
 

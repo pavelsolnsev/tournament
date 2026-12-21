@@ -93,72 +93,46 @@
   <Teleport to="body">
     <div
       v-if="!isCollapsed"
+      data-match-timer
       class="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1"
       role="region"
       aria-label="Таймер матча"
     >
       <div
-        class="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-2xl border border-slate-200/90 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur-sm dark:border-slate-600/80 dark:bg-slate-900/95 sm:gap-x-2.5 sm:px-3"
+        class="timer pointer-events-auto grid max-w-full items-center gap-1.5 rounded-2xl border border-slate-300 bg-white p-2 shadow-lg dark:border-slate-600 dark:bg-slate-800"
       >
         <!-- Крупное время — главное, что смотрит ведущий. -->
         <span
-          class="min-w-[3.25rem] tabular-nums text-sm font-bold text-slate-800 dark:text-slate-100 sm:text-base"
+          class="clock rounded-lg px-2 py-1 text-center text-lg font-extrabold leading-tight tabular-nums"
+          :class="isRunning ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-200' : 'bg-slate-100 text-slate-900 dark:bg-slate-950/50 dark:text-white'"
           aria-live="polite"
         >
           {{ displayLabel }}
         </span>
 
         <!-- Выбор длительности: сколько минут длится таймер после сброса/старта с нуля. -->
-        <div class="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 sm:text-xs">
+        <div class="flex items-center justify-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300">
           <span class="whitespace-nowrap">Мин</span>
           <MoleculesDropdownSelect
             :model-value="selectedMinutes"
             :options="durationOptions"
             :disabled="isRunning"
             title="Длительность таймера в минутах"
-            trigger-class="!h-7 !text-xs"
+            trigger-class="!h-9 !text-sm"
             @update:model-value="selectedMinutes = Number($event)"
           />
         </div>
 
-        <!-- Старт — запускаем или продолжаем после паузы. -->
-        <AtomsPrimaryButton
-          variant="solid"
-          size="sm"
-          class="!h-8 !min-h-0 !px-2.5 !text-[11px] sm:!text-xs"
-          :disabled="isRunning"
-          title="Запустить или продолжить отсчёт"
-          @click="handleStart"
-        >
-          Старт
-        </AtomsPrimaryButton>
-
-        <!-- Стоп — пауза; красный цвет = «остановить», не путать со стартом. -->
-        <button
-          type="button"
-          class="inline-flex h-8 items-center justify-center rounded-xl border border-red-600/90 bg-red-600 px-2.5 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/60 disabled:cursor-not-allowed disabled:opacity-45 dark:border-red-500 dark:bg-red-600 dark:hover:bg-red-500 sm:px-3 sm:text-xs"
-          :disabled="!isRunning"
-          title="Приостановить отсчёт"
-          @click="handleStop"
-        >
-          Стоп
-        </button>
-
-        <!-- Сброс — вернуться к полным выбранным минутам. -->
-        <AtomsPrimaryButton
-          variant="muted"
-          size="sm"
-          class="!h-8 !min-h-0 !px-2.5 !text-[11px] sm:!text-xs"
-          title="Сбросить на выбранное число минут"
-          @click="handleReset"
-        >
-          Сброс
-        </AtomsPrimaryButton>
+        <div class="timer-actions grid grid-cols-3 gap-1.5">
+          <button type="button" class="bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-400 dark:text-slate-950 dark:hover:bg-emerald-300" :disabled="isRunning" title="Запустить или продолжить отсчёт" @click="handleStart">Старт</button>
+          <button type="button" class="bg-red-600 text-white hover:bg-red-700 dark:bg-red-500 dark:hover:bg-red-600" :disabled="!isRunning" title="Приостановить отсчёт" @click="handleStop">Стоп</button>
+          <button type="button" class="bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-700 dark:text-white dark:hover:bg-slate-600" title="Сбросить на выбранное число минут" @click="handleReset">Сброс</button>
+        </div>
 
         <!-- Звук сигнала вкл/выкл — бип и вибрация на «1 минута» и «время вышло». -->
         <button
           type="button"
-          class="flex h-7 w-7 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
+          class="flex size-9 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50"
           :class="soundOn
             ? 'text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40'
             : 'text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200'"
@@ -182,7 +156,7 @@
         <!-- Свернуть — прячет управление, оставляет только время. -->
         <button
           type="button"
-          class="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+          class="flex size-9 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 dark:hover:bg-slate-800 dark:hover:text-slate-200"
           title="Свернуть таймер"
           aria-label="Свернуть таймер"
           @click="hideTimer()"
@@ -327,3 +301,31 @@ onBeforeUnmount(() => {
   }
 })
 </script>
+
+<style scoped>
+.timer {
+  grid-template-columns: 1fr 1fr auto auto;
+}
+
+.timer-actions {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.timer-actions button {
+  @apply min-h-9 rounded-lg px-2 text-xs font-bold transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-brand-500 disabled:opacity-40;
+}
+
+@media (min-width: 32rem) {
+  .timer {
+    grid-template-columns: auto auto 1fr auto auto;
+  }
+
+  .timer-actions {
+    grid-area: auto;
+  }
+
+  .timer-actions button {
+    @apply px-3;
+  }
+}
+</style>

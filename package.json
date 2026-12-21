@@ -16,7 +16,8 @@
     "lint": "node ./node_modules/eslint/bin/eslint.js .",
     "lint:fix": "node ./node_modules/eslint/bin/eslint.js . --fix",
     "typecheck": "nuxt typecheck",
-    "qa": "yarn lint && yarn typecheck && yarn test --run && yarn build"
+    "qa:fast": "yarn lint --cache --cache-strategy content --cache-location node_modules/.cache/football-eslint && yarn typecheck && yarn test --run",
+    "qa": "yarn qa:fast && node scripts/qa-build.mjs"
   },
   "dependencies": {
     "@tanstack/vue-query": "latest",

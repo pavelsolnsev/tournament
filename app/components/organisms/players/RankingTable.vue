@@ -1,75 +1,58 @@
 <template>
-  <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-950">
-    <div class="flex flex-wrap items-center gap-3 p-3 sm:p-4">
-      <label class="flex min-w-0 flex-1 basis-full items-center gap-2 rounded-xl border border-slate-300 px-3 text-slate-500 focus-within:border-brand-500 dark:border-slate-700 dark:text-slate-400 sm:basis-auto">
-        <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" />
-        </svg>
-        <span class="sr-only">Поиск игрока</span>
-        <input v-model="query" type="search" placeholder="Поиск игрока" class="min-h-11 w-full min-w-0 bg-transparent text-sm text-slate-900 focus:outline-none dark:text-slate-100" />
-      </label>
-      <div class="flex min-w-0 flex-1 items-center gap-2 md:hidden">
-        <MoleculesDropdownSelect
-          class="min-w-0 flex-1"
-          :model-value="sortKey"
-          variant="field"
-          title="Сортировать по"
-          :options="sortOptions"
-          @update:model-value="chooseSort"
-        />
-        <button
-          type="button"
-          class="h-11 w-11 shrink-0 rounded-xl border border-slate-300 text-base font-bold text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:text-brand-200"
-          :aria-label="ascending ? 'Сортировать по убыванию' : 'Сортировать по возрастанию'"
-          @click="ascending = !ascending"
-        >{{ ascending ? '↑' : '↓' }}</button>
-      </div>
-    </div>
+  <div class="-mx-2 min-w-0 overflow-hidden min-[480px]:mx-0 rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900/70">
+    <MoleculesRankingToolbar
+      v-model:query="query"
+      v-model:ascending="ascending"
+      placeholder="Поиск игрока"
+      :sort-key="sortKey"
+      :sort-options="sortOptions"
+      @sort="chooseSort"
+    />
 
     <div v-if="visibleRows.length" class="overflow-x-auto overscroll-x-contain touch-manipulation">
-      <table class="w-full table-fixed text-[11px] md:min-w-[22rem] md:text-sm">
+      <table class="ranking-table w-full text-xs tabular-nums min-[360px]:text-[13px] md:text-sm">
         <caption class="sr-only">Рейтинг и статистика игроков РФОИ</caption>
-        <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
+        <thead class="border-y border-slate-200 bg-slate-100 text-slate-700 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300">
           <tr>
             <th
               v-for="column in visibleColumns"
               :key="column.key"
               scope="col"
               :aria-sort="sortKey === column.key ? (ascending ? 'ascending' : 'descending') : undefined"
-              :class="[columnClass(column.key), !isSeason2025 && extraStats.has(column.key) && wideRankingColumnClass]"
+              :class="[sortKey === column.key && 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300', !isSeason2025 && extraStats.has(column.key) && wideRankingColumnClass]"
             >
               <button
                 type="button"
                 :title="column.title"
                 :aria-label="column.title"
                 :disabled="unavailableColumns.has(column.key)"
-                class="flex min-h-11 w-full items-center gap-px rounded-md text-[11px] font-semibold transition-colors hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:cursor-default disabled:opacity-60 dark:hover:text-brand-200 md:gap-1 md:text-xs"
+                class="flex min-h-11 w-full items-center gap-px rounded-md text-xs font-bold transition-colors hover:text-brand-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 disabled:cursor-default disabled:opacity-60 dark:hover:text-brand-200 md:gap-1 md:text-xs"
                 :class="column.key === 'name' ? 'justify-start pl-1' : 'justify-center'"
                 @click="sortBy(column.key)"
               >
                 <span class="min-[431px]:!text-inherit md:hidden" :class="!isSeason2025 && compactStatAccents[column.key]">{{ column.compactLabel }}</span>
                 <span class="hidden md:inline">{{ column.label }}</span>
-                <span v-if="sortKey === column.key" class="hidden text-[9px] md:inline md:text-xs" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
+                <span v-if="sortKey === column.key" class="hidden md:inline" aria-hidden="true">{{ ascending ? '↑' : '↓' }}</span>
               </button>
             </th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        <tbody class="divide-y divide-slate-200 dark:divide-slate-700/65">
           <tr
             v-for="row in visibleRows"
             :key="row.player.id"
-            class="cursor-pointer transition-colors even:bg-slate-50/60 hover:bg-brand-50 dark:even:bg-slate-900/50 dark:hover:bg-slate-800/70"
+            class="cursor-pointer transition-colors even:bg-slate-50/70 hover:bg-emerald-50 dark:even:bg-slate-800/40 dark:hover:bg-emerald-400/10"
             @click="openPlayer(row.player.id)"
           >
-            <td class="pl-2 text-center text-[10px] font-bold tabular-nums md:pl-0 md:text-xs">
-              <span class="inline-flex min-h-6 min-w-4 max-w-full items-center justify-center rounded-md md:min-w-6" :class="row.rank <= 3 ? 'bg-brand-100 text-brand-800 dark:bg-brand-950 dark:text-brand-200' : 'text-slate-500 dark:text-slate-400'">
+            <td class="text-center text-xs font-bold md:text-sm">
+              <span class="inline-flex min-h-6 min-w-5 max-w-full items-center justify-center rounded-md md:min-w-6" :class="row.rank <= 3 ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-300' : 'text-slate-600 dark:text-slate-300'">
                 <span class="whitespace-nowrap">{{ row.rank }}</span>
               </span>
             </td>
-            <th scope="row" class="min-w-0 text-left">
+            <th scope="row" class="max-w-0 text-left">
               <button
                 type="button"
-                class="flex min-h-12 w-full min-w-0 items-center gap-1 rounded-md px-0.5 text-left font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-100 md:gap-2 md:px-1"
+                class="flex min-h-12 w-full min-w-0 items-center gap-1.5 rounded-md py-2 text-left font-semibold text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:text-slate-100 md:gap-2 md:px-1"
                 :title="row.label"
                 aria-haspopup="dialog"
                 @click.stop="openPlayer(row.player.id)"
@@ -79,23 +62,26 @@
                   :fallback-name="row.label"
                   size="sm"
                   aria-hidden="true"
-                  class="!h-4 !w-4 shrink-0 md:!h-7 md:!w-7"
+                  class="!size-5 min-[375px]:!size-6 md:!size-7 max-[374px]:[&>span]:!text-[8px]"
                 />
-                <span class="min-w-0 truncate">{{ row.label }}</span>
+                <span
+                  class="min-w-0 text-[13px] leading-tight min-[375px]:text-sm"
+                  :class="row.label.includes(' ') ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate'"
+                >{{ row.label }}</span>
               </button>
             </th>
             <td
               v-for="stat in visibleStats"
               :key="stat.key"
-              class="whitespace-nowrap px-0.5 text-center text-[10px] tabular-nums md:px-px md:text-sm"
+              class="whitespace-nowrap text-center"
               :class="[rankingTableStatClass(stat.key), !isSeason2025 && extraStats.has(stat.key) && wideRankingColumnClass]"
             >
               <span
                 :class="!isSeason2025 && (!archive || row.player[stat.key] != null) && compactStatAccents[stat.key] && [compactStatAccents[stat.key], 'font-semibold min-[431px]:font-normal min-[431px]:!text-inherit']"
               >{{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}</span>
             </td>
-            <td class="pr-1.5 text-right text-[10px] tabular-nums md:pr-2 md:text-sm" :class="rankingTableStatClass('rating')">
-              <span class="inline-grid grid-cols-[auto_0.85em] items-center gap-1 whitespace-nowrap">
+            <td class="text-center" :class="rankingTableStatClass('rating')">
+              <span class="inline-grid items-center whitespace-nowrap" :class="!archive && 'grid-cols-[auto_0.85em] gap-0.5'">
                 <span>{{ ratingCellText(row.player.rating) }}</span>
                 <AtomsRatingTrend :trend="row.player.ratingTrend" />
               </span>
@@ -169,13 +155,6 @@ const visibleStats = computed(() => isSeason2025.value ? stats.filter(({ key }) 
 const sortOptions = computed(() => columns
   .filter(({ key }) => !unavailableColumns.value.has(key))
   .map(column => ({ value: column.key, label: column.title })))
-
-function columnClass(key: SortKey): string {
-  if (key === 'rank') return 'w-7 pl-2 md:w-12 md:pl-0'
-  if (key === 'name') return ''
-  if (key === 'rating') return 'w-12 pr-2 md:w-24 md:pr-0'
-  return 'w-6 md:w-14'
-}
 
 function numericValue(value: unknown): number {
   const number = Number(value)
