@@ -78,9 +78,9 @@
               >{{ archive && row.player[stat.key] == null ? '—' : numericValue(row.player[stat.key]) }}</span>
             </td>
             <td class="text-center" :class="rankingTableStatClass('rating')">
-              <span class="inline-grid items-center whitespace-nowrap" :class="!archive && 'grid-cols-[auto_0.85em] gap-0.5'">
-                <span>{{ ratingCellText(row.player.rating) }}</span>
-                <AtomsRatingTrend :trend="row.player.ratingTrend" />
+              <span class="inline-grid items-center whitespace-nowrap" :class="!archive && 'grid-cols-[0.85em_auto_0.85em] gap-0.5'">
+                <span :class="!archive && 'col-start-2'">{{ ratingCellText(row.player.rating) }}</span>
+                <AtomsRatingTrend v-if="!archive" :trend="row.player.ratingTrend" class="col-start-3" />
               </span>
             </td>
           </tr>
