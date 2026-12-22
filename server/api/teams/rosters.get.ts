@@ -3,17 +3,17 @@ import { isTemporaryTeamName } from '../../../app/utils/teamDisplayName'
 import { queryWithRetry } from '../../utils/db'
 import { ensurePlayerInjuryColumn } from '../../utils/playerInjury'
 import { getTeamPlayerMatchCount, isAutomaticMainPlayer, readTeamPlayerMatches } from '../../utils/teamPlayerMatches'
-import { rosterColumns, rosterMember, type PublicRosterRow } from '../../utils/teamRoster'
+import { ensureMainPlayerOverrideColumn, rosterColumns, rosterMember, type PublicRosterRow } from '../../utils/teamRoster'
 
 export default defineEventHandler(async () => {
-  await ensurePlayerInjuryColumn()
+  await Promise.all([ensurePlayerInjuryColumn(), ensureMainPlayerOverrideColumn()])
   const rows = await queryWithRetry<Array<PublicRosterRow & { teamName: string }>>(
     `SELECT tp.team_id AS teamId, t.name AS teamName, ${rosterColumns},
       COALESCE(NULLIF(p.name, ''), NULLIF(tp.name, ''), 'Игрок') AS name, p.username, p.photo, p.rating, p.is_injured AS injured
      FROM team_players tp
      INNER JOIN teams t ON t.id = tp.team_id
      LEFT JOIN players p ON p.id = tp.player_id
-     ORDER BY tp.is_captain DESC, tp.is_main_player DESC, tournaments DESC, name, id`,
+     ORDER BY tp.is_captain DESC, COALESCE(tp.main_player_override, tp.is_main_player) DESC, tournaments DESC, name, id`,
   )
   const matchCounts = rows.length
     ? await readTeamPlayerMatches().catch(error => {

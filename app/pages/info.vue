@@ -40,7 +40,7 @@ const defaultTopic = topics[0]
 const route = useRoute()
 const activeTopic = computed(() => topics.find(topic => topic.id === route.query.tab) ?? defaultTopic)
 
-const title = computed(() => activeTopic.value.id === 'football' ? `${activeTopic.value.heading} — запись на игры РФОИ` : activeTopic.value.heading)
+const title = computed(() => activeTopic.value.heading)
 const description = computed(() => activeTopic.value.description)
 usePublicPageSeo(title, description, () => activeTopic.value.id === defaultTopic.id ? '/info' : `/info?tab=${activeTopic.value.id}`)
 </script>

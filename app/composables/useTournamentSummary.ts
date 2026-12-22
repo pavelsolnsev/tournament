@@ -7,7 +7,8 @@ import type { PlayedMatch } from '~/composables/tournament-standings/types'
 import { round1 } from '~/composables/tournament-standings/ratingCalc'
 import { ATTENDANCE_BONUS, TEAM_MVP_BONUS, TOURNAMENT_MVP_BONUS } from '~/composables/tournament-standings/tournamentRatingBonus'
 import { normalizeTeamName } from '~/utils/teamNames'
-import { tournamentAchievements } from './tournament-summary/achievements'
+import { matchNominations } from './tournament-summary/achievements'
+import { buildTeamAchievements } from './tournament-summary/teamAchievements'
 import { buildHeadToHead } from './tournament-summary/headToHead'
 import { buildTitleRace } from './tournament-summary/titleRace'
 import { personalRecords, teamPersonalRecords } from './tournament-summary/personalRecords'
@@ -184,7 +185,8 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
 
   const matches = [...params.playedMatchesList].sort((a, b) => a.matchNumber - b.matchNumber)
   return {
-    ...tournamentAchievements(params, matches),
+    matchNominations: matchNominations(params, matches),
+    teamAchievements: buildTeamAchievements(params.standingsRows, matches),
     headToHead: buildHeadToHead(matches),
     personalRecords: personalRecords(params, mvp[0]?.playerId),
     teamPersonalRecords: teamPersonalRecords(params),

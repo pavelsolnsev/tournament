@@ -32,7 +32,7 @@
                 v-for="link in partner.links"
                 :key="link.url"
                 :href="link.url"
-                :aria-label="`${partner.name} — ${link.label}`"
+                :aria-label="`${partner.name}. ${link.label}`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-brand-700 transition-colors hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 dark:border-slate-700 dark:text-brand-300 dark:hover:bg-slate-800"
@@ -94,7 +94,7 @@ definePageMeta({ layout: 'landing' })
 
 const partners: Partner[] = []
 const singlePartner = partners.length === 1
-const title = 'Партнёры и сотрудничество — РФОИ Раменское'
+const title = 'Партнёры РФОИ и сотрудничество'
 const description = 'Реклама, спонсорство и партнёрство с футбольными турнирами РФОИ в Раменском. Свяжитесь с организаторами во ВКонтакте.'
 
 usePublicPageSeo(title, description, '/partners')

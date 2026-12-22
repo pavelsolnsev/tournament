@@ -21,8 +21,9 @@
               <p class="font-semibold">{{ winner.player ? getPlayerDisplayName(winner.player) : teamLabel(winner.teamName) }}</p>
               <p class="text-xs tabular-nums text-slate-600 dark:text-slate-300 sm:text-sm">
                 <span class="font-medium text-emerald-800 dark:text-emerald-300">{{ winner.result }}</span>
-                <span v-if="winner.opponent"> против «{{ teamLabel(winner.opponent) }}»</span>
-                <span v-if="winner.detail"> · {{ winner.detail }}</span>
+              </p>
+              <p v-for="match in winner.matches" :key="match.matchNumber" class="mt-1 text-xs leading-normal tabular-nums text-slate-600 dark:text-slate-300">
+                {{ formatAchievementMatch(match, teamLabel) }}
               </p>
             </div>
           </li>
@@ -34,7 +35,7 @@
 
 <script setup lang="ts">
 import type { RankingStatIcon } from '~/utils/rankingStats'
-import type { Achievement } from '~/composables/tournament-summary/achievements'
+import { formatAchievementMatch, type Achievement } from '~/composables/tournament-summary/achievements'
 import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 

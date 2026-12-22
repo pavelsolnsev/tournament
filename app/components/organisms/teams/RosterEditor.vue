@@ -42,7 +42,7 @@
       :class="inputClass"
     />
     <ul v-if="visibleMembers.length" class="divide-y divide-slate-200 rounded-xl border border-slate-200 dark:divide-slate-700 dark:border-slate-700">
-      <li v-for="{ player, label } in visibleMembers" :key="player.id" class="min-w-0">
+      <li v-for="{ player, label, isMain } in visibleMembers" :key="player.id" class="min-w-0">
         <div class="flex min-h-11 min-w-0 items-center gap-1 px-2 sm:gap-2 sm:px-3">
           <AtomsPlayerAvatar :photo="player.photo" :fallback-name="label" size="xs" aria-hidden="true" />
           <span
@@ -61,12 +61,12 @@
           ><AtomsTeamPlayerRoleIcon kind="captain" aria-hidden="true" /></button>
           <button
             type="button"
-            :class="[iconButtonClass, player.mainPlayer ? 'bg-brand-500/15 text-brand-800 dark:text-brand-200' : inactiveRoleClass]"
+            :class="[iconButtonClass, isMain ? 'bg-brand-500/15 text-brand-800 dark:text-brand-200' : inactiveRoleClass]"
             :aria-label="`Основной игрок — ${label}`"
-            :aria-pressed="player.mainPlayer"
+            :aria-pressed="isMain"
             :disabled="outgoing[player.id] !== undefined"
-            title="Основной игрок"
-            @click="player.mainPlayer = !player.mainPlayer"
+            :title="isMain ? 'Снять отметку основного игрока' : 'Отметить основным игроком'"
+            @click="toggleMainPlayer(player, !isMain)"
           ><AtomsTeamPlayerRoleIcon aria-hidden="true" /></button>
           <button
             type="button"
@@ -134,7 +134,7 @@
 import { displayPlayerLabelWithoutRating, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 import type { PlayerInjuryEdit, TeamRosterPlayer, TeamRosters } from '~/types/teamRoster'
 import type { Player, Team } from '~/types/tournament'
-import { compareTeamRosterPlayers } from '~/utils/teamRosterOrder'
+import { compareTeamRosterPlayers, isMainTeamPlayer } from '~/utils/teamRosterOrder'
 
 const props = defineProps<{
   teamId: number
@@ -162,7 +162,7 @@ const destinationTeams = computed(() => props.teams.filter(team => team.id !== p
 const visibleMembers = computed(() => members.value
   .filter(player => matchesPlayerSearch(player, memberSearch.value))
   .sort(compareTeamRosterPlayers)
-  .map(player => ({ player, label: displayPlayerLabelWithoutRating(player) })))
+  .map(player => ({ player, label: displayPlayerLabelWithoutRating(player), isMain: isMainTeamPlayer(player) })))
 
 const candidates = computed(() => {
   const added = new Set(members.value.map(player => player.id))
@@ -190,6 +190,11 @@ function destinationOptions(playerId: number) {
 
 function isInjured(player: TeamRosterPlayer): boolean {
   return injuries.value.get(player.id)?.value ?? player.injured ?? false
+}
+
+function toggleMainPlayer(player: TeamRosterPlayer, value: boolean) {
+  const original = props.original.find(member => member.id === player.id)
+  player.mainPlayerOverride = original && isMainTeamPlayer(original) === value ? original.mainPlayerOverride : value
 }
 
 function toggleInjury(player: TeamRosterPlayer) {

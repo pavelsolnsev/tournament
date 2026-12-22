@@ -159,8 +159,7 @@ const tournamentSummary = computed(() => {
   if (!t?.snapshot || t.snapshot.playedMatchesList.length === 0) return null
   return useTournamentSummary({
     players: players.value,
-    playerHistory: t.playerHistory,
-    teamHistory: t.teamHistory,
+    previousRecords: t.previousRecords,
     assignmentByPlayerId: assignmentByPlayerId.value,
     aggregatePlayerStats: t.snapshot.aggregatePlayerStats,
     playedMatchesList: t.snapshot.playedMatchesList,
@@ -171,13 +170,15 @@ const tournamentSummary = computed(() => {
   })
 })
 
+const tournamentPageTitle = computed(() => tournament.value?.tournamentName.replace(/\s*—\s*/g, ' ').trim() || 'Итоги турнира')
+
 // Текст для соцсетей и поиска: название, чемпион по таблице, сухие цифры.
 const tournamentSeoDescription = computed(() => {
   const t = tournament.value
-  if (!t) return 'Итоги турнира РФОИ — таблица, награды и матчи в архиве.'
+  if (!t) return 'Итоги турнира РФОИ. Таблица, награды и матчи в архиве.'
   const sum = tournamentSummary.value
   if (!sum) {
-    return `«${t.tournamentName}» — карточка турнира в архиве РФОИ.`
+    return `Карточка турнира «${tournamentPageTitle.value}» в архиве РФОИ.`
   }
   const sorted = [...sum.standingsRows].sort((a, b) => a.place - b.place)
   const champRaw = sorted[0]?.teamName ?? ''
@@ -190,14 +191,12 @@ const tournamentSeoDescription = computed(() => {
   const { totalMatches, totalGoals, avgGoalsPerMatch } = sum.stats
   const avg = Number.isInteger(avgGoalsPerMatch) ? String(avgGoalsPerMatch) : avgGoalsPerMatch.toFixed(1)
   const bits = [
-    `Итоги турнира «${t.tournamentName}».`,
+    `Итоги турнира «${tournamentPageTitle.value}».`,
     champ ? `Чемпион: ${champ}.` : '',
     `${totalMatches} матчей, ${totalGoals} голов, в среднем ${avg} за матч.`,
   ]
   return bits.filter(Boolean).join(' ')
 })
-
-const tournamentPageTitle = computed(() => tournament.value?.tournamentName || 'Итоги турнира')
 
 useSeoMeta({
   title: tournamentPageTitle,
@@ -250,7 +249,7 @@ const sportsEventSchema = computed(() => {
     },
     organizer: {
       '@type': 'SportsOrganization',
-      name: 'РФОИ — Раменское Футбол Открытые Игры',
+      name: 'Раменское Футбол Открытые Игры',
       url: SITE_ORIGIN,
     },
   })

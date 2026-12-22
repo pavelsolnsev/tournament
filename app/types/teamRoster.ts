@@ -5,6 +5,7 @@ export interface TeamMemberValues {
   tournaments: number
   captain: boolean
   mainPlayer: boolean
+  mainPlayerOverride?: boolean | null
 }
 
 export interface TeamRosterPlayer extends TeamMemberValues {
@@ -41,6 +42,6 @@ export interface TeamEdit {
   avatar?: { original: string | null; value: string | null; upload?: string }
 }
 
-export function teamMemberValues({ id, tournaments, captain, mainPlayer }: TeamMemberValues): TeamMemberValues {
-  return { id, tournaments, captain, mainPlayer }
+export function teamMemberValues({ id, tournaments, captain, mainPlayer, mainPlayerOverride }: TeamMemberValues): TeamMemberValues {
+  return { id, tournaments, captain, mainPlayer, mainPlayerOverride: mainPlayerOverride ?? null }
 }

@@ -10,7 +10,7 @@
           <MoleculesRankingLeaderCard
             v-for="leader in leaders"
             :key="leader.stat"
-            :stat="leader.stat"
+            :stat="leader.stat === 'goalContributions' ? 'points' : leader.stat"
             :title="leader.title"
             :name="leader.name"
             :value="leader.stat === 'rating' ? formatPlayerRatingDisplay(leader.total) : countFormatter.format(leader.total)"
@@ -70,6 +70,7 @@ const categories = [
   { stat: 'assists', title: 'Лучший ассистент', label: 'Ассисты' },
   { stat: 'saves', title: 'Лучший вратарь', label: 'Сейвы' },
   { stat: 'gamesPlayed', title: 'Больше всего игр', label: 'Игры' },
+  { stat: 'goalContributions', title: 'Лучший по результативности', label: 'Гол + пас' },
 ] as const
 
 const leaders = computed(() => categories.flatMap(category => {

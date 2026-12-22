@@ -5,7 +5,10 @@ import { useTeamColors } from '~/composables/useTeamColors'
 import type { ArchiveListRow } from '~/composables/tournamentsArchiveTypes'
 
 /** Логика списка архива турниров — вынесена из pages/tournaments/index.vue. */
-export function useTournamentsArchiveList(tournaments: Ref<ArchiveListRow[] | null | undefined>) {
+export function useTournamentsArchiveList(
+  tournaments: Ref<ArchiveListRow[] | null | undefined>,
+  refreshArchive: () => Promise<void>,
+) {
   const { getMarkerByIndex } = useTeamColors()
 
   const localTournaments = computed(() => tournaments.value ?? [])
@@ -29,6 +32,9 @@ export function useTournamentsArchiveList(tournaments: Ref<ArchiveListRow[] | nu
   function archiveCardAriaLabel(t: ArchiveListRow): string {
     const base = archiveCardTitle(t)
     const parts = [base]
+    for (const highlight of t.highlights ?? []) {
+      parts.push([highlight.label, highlight.detail].filter(Boolean).join('. '))
+    }
     const champ = championTeamLabel(t)
     if (champ) parts.push(`Чемпион: ${champ}`)
     const mvp = mvpPlayerLabel(t)
@@ -105,6 +111,7 @@ export function useTournamentsArchiveList(tournaments: Ref<ArchiveListRow[] | nu
         const found = tournaments.value.find((t) => t.id === row.id)
         if (found) found.tournament_date = next
       }
+      await refreshArchive()
     } catch {
       el.value = prev
       alert('Не удалось сохранить дату. Попробуйте ещё раз.')
@@ -124,6 +131,7 @@ export function useTournamentsArchiveList(tournaments: Ref<ArchiveListRow[] | nu
       if (tournaments.value) {
         tournaments.value = tournaments.value.filter(t => t.id !== id)
       }
+      await refreshArchive()
     } catch {
       alert('Не удалось удалить турнир. Попробуйте ещё раз.')
     } finally {

@@ -1,15 +1,14 @@
 <template>
-  <MoleculesSectionPanel v-if="records.length || teamRecords.length" id="summary-records" title="Личные рекорды" icon="trophy">
+  <MoleculesSectionPanel v-if="records.length || teamRecords.length" id="summary-records" title="Новые рекорды" icon="trophy">
     <div class="space-y-4">
       <div v-if="records.length">
         <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Игроки</h3>
         <ul class="grid items-start gap-2 sm:grid-cols-2">
           <MoleculesViewerPersonalRecordCard
-            v-for="{ player, improvements, milestones } in records"
+            v-for="{ player, improvements } in records"
             :key="player.id"
             :name="getPlayerDisplayName(player)"
             :improvements="improvements"
-            :milestones="milestones"
             :class="{ 'sm:col-span-2': records.length === 1 }"
           >
             <template #avatar>
@@ -22,11 +21,10 @@
         <h3 class="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Команды</h3>
         <ul class="grid items-start gap-2 sm:grid-cols-2">
           <MoleculesViewerPersonalRecordCard
-            v-for="{ teamName, improvements, milestones } in teamRecords"
+            v-for="{ teamName, improvements } in teamRecords"
             :key="teamName"
-            :name="teamName"
+            :name="teamDisplayNameByMarker(teamName, teamMarkerForRow(teamName))"
             :improvements="improvements"
-            :milestones="milestones"
             :class="{ 'sm:col-span-2': teamRecords.length === 1 }"
           >
             <template #avatar>
@@ -42,6 +40,7 @@
 <script setup lang="ts">
 import type { TournamentSummary } from '~/composables/useTournamentSummary'
 import { getPlayerDisplayName } from '~/composables/usePlayerDisplay'
+import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
 defineProps<{
   records: TournamentSummary['personalRecords']

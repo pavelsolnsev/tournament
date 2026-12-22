@@ -5,7 +5,7 @@ import { getPlayerDisplayName, stripRatingFromDisplayLabel } from '~/composables
 import type { Player } from '~/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { AwardWinner, TournamentSummary } from '~/composables/tournament-summary/types'
-import type { Achievement } from '~/composables/tournament-summary/achievements'
+import { formatAchievementMatch, type Achievement } from '~/composables/tournament-summary/achievements'
 import { withPlural } from '~/utils/tournamentSummaryPlurals'
 
 export type TournamentTextExportParams = {
@@ -268,14 +268,17 @@ function buildTopMatchBlock(p: TournamentTextExportParams): string[] {
 
 function buildRecordsBlock({ summary, teamMarker }: TournamentTextExportParams) {
   const playerRecords = summary.personalRecords.map(record => ({ ...record, name: playerLabel(record.player) }))
-  const teamRecords = summary.teamPersonalRecords.map(record => ({ ...record, name: `${teamMarker(record.teamName)} ${record.teamName}` }))
+  const teamRecords = summary.teamPersonalRecords.map(record => {
+    const marker = teamMarker(record.teamName)
+    return { ...record, name: `${marker} ${teamDisplayNameByMarker(record.teamName, marker)}` }
+  })
   const groups = [
-    { title: 'ЛИЧНЫЕ РЕКОРДЫ ИГРОКОВ', records: playerRecords },
-    { title: 'ЛИЧНЫЕ РЕКОРДЫ КОМАНД', records: teamRecords },
+    { title: 'НОВЫЕ РЕКОРДЫ ИГРОКОВ', records: playerRecords },
+    { title: 'НОВЫЕ РЕКОРДЫ КОМАНД', records: teamRecords },
   ]
   return groups.flatMap(({ title, records }) => records.length ? ['', title, '-'.repeat(40), ...records.map(record => {
     const changes = record.improvements.map(item => `${item.label} ${item.previous} → ${item.value}`)
-    return `${record.name} — ${[...record.milestones, ...changes].join(', ')}`
+    return `${record.name} — ${changes.join(', ')}`
   })] : [])
 }
 
@@ -295,9 +298,22 @@ function buildAchievementsBlock(title: string, awards: Achievement[], marker: (t
   for (const award of awards) {
     for (const winner of award.winners) {
       const name = winner.player ? playerLabel(winner.player) : teamLabel(winner.teamName)
-      const opponent = winner.opponent ? ` против «${teamLabel(winner.opponent)}»` : ''
-      const detail = winner.detail ? ` · ${winner.detail}` : ''
-      lines.push(`${award.title} — ${marker(winner.teamName)} ${name}, ${winner.result}${opponent}${detail}`)
+      lines.push(`${award.title} — ${marker(winner.teamName)} ${name}, ${winner.result}`)
+      for (const match of winner.matches ?? []) lines.push(`   ${formatAchievementMatch(match, teamLabel)}`)
+    }
+  }
+  return lines
+}
+
+function buildTeamAchievementsBlock({ summary, teamMarker }: TournamentTextExportParams): string[] {
+  if (!summary.teamAchievements.length) return []
+  const label = (team: string) => teamDisplayNameByMarker(team, teamMarker(team))
+  const lines = ['', 'КОМАНДНЫЕ ДОСТИЖЕНИЯ', '-'.repeat(40)]
+  for (const { teamName, achievements } of summary.teamAchievements) {
+    lines.push(`${teamMarker(teamName)} ${label(teamName)}`)
+    for (const achievement of achievements) {
+      lines.push(achievement.result ? `   ${achievement.title} · ${achievement.result}` : `   ${achievement.title}`)
+      for (const match of achievement.matches ?? []) lines.push(`      ${formatAchievementMatch(match, label)}`)
     }
   }
   return lines
@@ -312,7 +328,7 @@ export function buildTournamentSummaryText(params: TournamentTextExportParams): 
     buildStandingsBlock(params),
     buildAwardsBlock(params),
     buildAchievementsBlock('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ОДИН МАТЧ', params.summary.matchNominations, params.teamMarker),
-    buildAchievementsBlock('КОМАНДНЫЕ ДОСТИЖЕНИЯ', params.summary.teamAchievements, params.teamMarker),
+    buildTeamAchievementsBlock(params),
     buildRostersBlock(params),
     buildMatchesBlock(params),
     buildTopMatchBlock(params),

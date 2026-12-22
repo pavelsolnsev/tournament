@@ -4,11 +4,12 @@ import { useTournamentSummary } from '~/composables/useTournamentSummary'
 import type { SummaryParams } from '~/composables/tournament-summary/types'
 import { personalRecords } from '~/composables/tournament-summary/personalRecords'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
-import { playerResults, previousPlayerResults } from '../server/utils/tournamentPersonalHistory'
 import { buildTournamentSummaryText } from '~/utils/tournamentSummaryText'
 import TitleRaceSection from '~/components/organisms/viewer/tournament-summary/TitleRaceSection.vue'
 import PersonalRecordsSection from '~/components/organisms/viewer/tournament-summary/PersonalRecordsSection.vue'
 import HeadToHeadSection from '~/components/organisms/viewer/tournament-summary/HeadToHeadSection.vue'
+import AchievementsSection from '~/components/organisms/viewer/tournament-summary/AchievementsSection.vue'
+import TeamAchievementsSection from '~/components/organisms/viewer/tournament-summary/TeamAchievementsSection.vue'
 import MoleculesDropdownSelect from '~/components/molecules/DropdownSelect.vue'
 import MoleculesSectionPanel from '~/components/molecules/SectionPanel.vue'
 import MoleculesViewerPersonalRecordCard from '~/components/molecules/viewer/PersonalRecordCard.vue'
@@ -59,80 +60,120 @@ describe('Номинации и достижения', () => {
     const summary = useTournamentSummary(params)
     const results = Object.fromEntries(summary.matchNominations.map(item => [item.title, item.winners]))
     expect(summary.matchNominations.map(award => award.title)).toEqual(['Снайпер', 'Диспетчер', 'Стена', 'Хет-трик', 'Покер', 'Пента-трик'])
-    expect(results['Снайпер']).toMatchObject([{ player: { id: 1 }, detail: '№ 3' }])
-    expect(results['Диспетчер']).toMatchObject([{ player: { id: 4 }, detail: '№ 1, 3' }])
-    expect(results['Стена']).toMatchObject([{ player: { id: 2 }, detail: '№ 1' }])
-    expect(results['Хет-трик']).toMatchObject([{ player: { id: 1 }, detail: '№ 1' }])
+    expect(results['Снайпер']).toMatchObject([{ player: { id: 1 }, matches: [{ matchNumber: 3, homeTeam: west, awayTeam: north, homeGoals: 0, awayGoals: 5 }] }])
+    expect(results['Диспетчер']).toMatchObject([{ player: { id: 4 }, matches: [{ matchNumber: 1 }, { matchNumber: 3 }] }])
+    expect(results['Стена']).toMatchObject([{ player: { id: 2 }, matches: [{ matchNumber: 1 }] }])
+    expect(results['Хет-трик']).toMatchObject([{ player: { id: 1 }, matches: [{ matchNumber: 1 }] }])
     expect(results['Покер']).toMatchObject([{ player: { id: 2 } }, { player: { id: 3 } }])
-    expect(results['Пента-трик']).toMatchObject([{ player: { id: 1 }, detail: '№ 3' }])
+    expect(results['Пента-трик']).toMatchObject([{ player: { id: 1 }, matches: [{ matchNumber: 3 }] }])
     expect(params.playedMatchesList[0]?.matchNumber).toBe(6)
+
+    const page = mount(AchievementsSection, {
+      props: { title: 'Номинации', icon: 'star', awards: summary.matchNominations, teamMarkerForRow: () => '🔵' },
+      global: { ...global, stubs: { ...global.stubs, AtomsTeamMarkerOrLogo: true } },
+    })
+    expect(page.get('article').text()).toContain('Матч №3 · Запад — Север · 0:5')
+    page.unmount()
   })
 
-  it('выбирает победителей всех шести командных номинаций', () => {
+  it('собирает сильные результаты одной команды в одну карточку', () => {
     const summary = useTournamentSummary(fixture())
-    const results = Object.fromEntries(summary.teamAchievements.map(item => [item.title, item.winners]))
-    expect(summary.teamAchievements).toHaveLength(6)
-    expect(results['Лучшая атака']).toMatchObject([{ teamName: north, result: '10 голов' }])
-    expect(results['Лучшая оборона']).toMatchObject([{ teamName: north, result: expect.stringContaining('0,4') }])
-    expect(results['Победная серия']).toMatchObject([{ result: '2 победы подряд' }])
-    expect(results['Сухая серия']).toMatchObject([{ result: '3 матча подряд без пропущенных' }])
-    expect(results['Непобедимые']).toMatchObject([{ teamName: north }])
-    expect(results['Разгром турнира']).toMatchObject([{ teamName: north, opponent: west, result: '5:0', detail: '№ 3' }])
+    expect(summary.teamAchievements).toMatchObject([{
+      teamName: north,
+      achievements: [
+        { title: 'Лучшая атака', result: '10 голов' },
+        { title: 'Лучшая оборона', result: expect.stringContaining('0,4') },
+        { title: 'Непобедимые', result: '5 матчей без поражений' },
+        { title: 'Сухая серия', result: '3 матча подряд без пропущенных' },
+        { title: 'Разгром турнира', matches: [{ matchNumber: 3 }] },
+      ],
+    }])
   })
 
-  it('не выдаёт голевые награды при нулевом счёте, пропускает команды без игр', () => {
+  it('показывает реванш и сухую победу других команд, даже если чемпион выиграл все свои матчи', () => {
     const params = fixture()
-    params.playedMatchesList = [match(1, north, south, {}, {})]
+    params.playedMatchesList = [
+      match(1, north, south, { 1: stats(2) }, {}),
+      match(2, west, south, { 3: stats(1) }, {}),
+      match(3, north, west, { 1: stats(1) }, {}),
+      match(4, south, west, { 2: stats(2) }, { 3: stats(1) }),
+      match(5, north, south, { 1: stats(1) }, {}),
+      match(6, west, south, { 3: stats(2) }, {}),
+    ].reverse()
+    const { teamAchievements } = useTournamentSummary(params)
+    expect(teamAchievements.map(group => group.teamName)).toEqual([north, south, west])
+    expect(teamAchievements[0]?.achievements).toContainEqual(expect.objectContaining({ title: 'Выиграли все матчи' }))
+    expect(teamAchievements[1]?.achievements).toContainEqual(expect.objectContaining({
+      title: 'Реванш', matches: [expect.objectContaining({ matchNumber: 2 }), expect.objectContaining({ matchNumber: 4 })],
+    }))
+    expect(teamAchievements[2]?.achievements).toContainEqual(expect.objectContaining({
+      title: 'Сухая победа', matches: [expect.objectContaining({ matchNumber: 2 })],
+    }))
+
+    const section = mount(TeamAchievementsSection, {
+      props: { groups: teamAchievements, teamMarkerForRow: () => '🔵' },
+      global: { ...global, stubs: { ...global.stubs, AtomsTeamMarkerOrLogo: true } },
+    })
+    expect(section.findAll('article h3').map(heading => heading.text())).toEqual([north, south, west])
+    expect(section.text()).toContain('Матч №4 · Юг — Запад · 2:1')
+    section.unmount()
+  })
+
+  it('скрывает достижения при нулевом счёте и техническом результате без протокола', () => {
+    const params = fixture()
+    params.playedMatchesList = [
+      match(1, north, south, {}, {}),
+      { ...match(2, west, south, {}, {}), homeGoals: 3 },
+    ]
     params.aggregatePlayerStats = {}
     params.standingsRows = params.standingsRows.map(row => ({
       ...row, played: row.teamName === west ? 0 : 1, goalsFor: 0, goalsAgainst: 0, wins: 0, losses: 0,
     }))
     const summary = useTournamentSummary(params)
     expect(summary.matchNominations).toEqual([])
-    expect(summary.teamAchievements.map(award => award.title)).toEqual(['Лучшая оборона', 'Непобедимые'])
-    expect(summary.teamAchievements.every(award => award.winners.length === 2)).toBe(true)
+    expect(summary.teamAchievements).toEqual([])
+    const section = mount(TeamAchievementsSection, { props: { groups: [], teamMarkerForRow: () => '🔵' }, global })
+    expect(section.find('section').exists()).toBe(false)
+    section.unmount()
   })
 })
 
-describe('История и личные рекорды', () => {
-  it('не включает будущие результаты, текущий турнир и игроков вне состава, различает турниры за один день', () => {
-    const data = fixture()
-    const event = (id: string, goals: number, assists: number) => playerResults({
-      ...data, id, date: '2026-08-01', teamColors: {},
-      snapshot: { ...data, aggregatePlayerStats: { 1: stats(goals, assists), 2: stats(4), 5: stats(25) } },
-    })
-    const events = [event('next', 90, 5), event('today', 10, 0), event('older', 1, 5), event('first', 8, 1)]
-    const history = previousPlayerResults(events, { archiveId: 'today' })
-    expect(history[1]).toEqual({ goals: 8, assists: 5, goalContributions: 9, saves: 0, totalGoals: 9, tournaments: 2, wasMvp: true })
-    expect(history[5]).toBeUndefined()
-    expect(previousPlayerResults(events, { archiveId: 'first' })).toEqual({})
-    expect(previousPlayerResults(events, { archiveId: 'unknown' })).toEqual({})
-    expect(previousPlayerResults(events, { date: '2026-07-31', playerIds: [1] })).toEqual({})
-  })
-
-  it('выводит только улучшения, первое MVP и пересечение юбилейных отметок', () => {
+describe('Новые рекорды', () => {
+  it('показывает новый максимум турнира по каждой категории, включая суммарные награды MVP', () => {
     const data = fixture()
     expect(personalRecords(data)).toEqual([])
-    data.playerHistory = { 1: { goals: 9, assists: 1, goalContributions: 10, saves: 1, tournaments: 49, totalGoals: 97, wasMvp: false } }
+    data.aggregatePlayerStats = { 1: stats(6), 2: stats(7, 1, 4), 3: stats(5), 4: stats(0, 6) }
+    data.previousRecords = {
+      players: { goals: 5, assists: 6, saves: 3, goalContributions: 7 },
+      teams: {},
+      mvp: { best: 2, counts: { 2: 2, 3: 1 } },
+    }
     const summary = useTournamentSummary(data)
     expect(summary.personalRecords).toMatchObject([{
-      player: { id: 1 }, improvements: [{ label: 'Голы', previous: 9, value: 10 }],
-      milestones: ['Впервые MVP турнира', '100-й гол', '50-й турнир'],
+      player: { id: 2 },
+      improvements: [
+        { label: 'Голы', previous: 5, value: 7 },
+        { label: 'Сейвы', previous: 3, value: 4 },
+        { label: 'Гол + пас', previous: 7, value: 8 },
+        { label: 'Награды MVP', previous: 2, value: 3 },
+      ],
     }])
     const text = buildTournamentSummaryText({ ...data, summary, tournamentName: 'Кубок', teamMarker: () => '🔴' })
-    expect(text).toContain('Голы 9 → 10')
+    expect(text).toContain('Голы 5 → 7')
     expect(text).toContain('Пента-трик')
+    expect(text).toContain('Матч №3 · Запад — Север · 0:5')
     expect(text).toContain('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ОДИН МАТЧ')
     expect(text).not.toContain('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ТУРНИР')
     expect(text).toContain('ОЧНЫЕ ВСТРЕЧИ')
     expect(text).toContain('Север — 🔴 Юг · Голы 4:1 · Очки 5:2 · № 1, 4, 5')
     expect(text).toContain('Разгром турнира')
     expect(text).not.toContain('Fair Play')
-    data.playerHistory[1] = { ...data.playerHistory[1]!, tournaments: 50, goals: 10, totalGoals: 101, wasMvp: true }
+    data.previousRecords.players = { goals: 7, assists: 6, saves: 4, goalContributions: 8 }
+    data.previousRecords.mvp.best = 3
     expect(useTournamentSummary(data).personalRecords).toEqual([])
   })
 
-  it('скрывает пустую секцию и сразу показывает карточки всех рекордсменов', async () => {
+  it('показывает всех игроков, разделивших новый максимум, и скрывает блок без рекордов', async () => {
     const data = fixture()
     const page = mount(PersonalRecordsSection, {
       props: { records: [], teamRecords: [], teamMarkerForRow: () => '🔵' },
@@ -142,11 +183,14 @@ describe('История и личные рекорды', () => {
       },
     })
     expect(page.find('section').exists()).toBe(false)
-    data.teamHistory = {
-      север: { wins: 1, points: 9, goalsFor: 5, goalDiff: -1, wasChampion: false },
-      юг: { wins: 0, points: 3, goalsFor: 5, goalDiff: -3, wasChampion: false },
+    data.previousRecords = {
+      players: { goals: 6, assists: 5, saves: 3 },
+      teams: { wins: 1, points: 9, goalsFor: 5, goalDiff: -1 },
+      mvp: { best: 0, counts: {} },
     }
+    data.aggregatePlayerStats[3] = stats(10)
     const summary = useTournamentSummary(data)
+    expect(summary.personalRecords.map(({ player }) => player.id)).toEqual([1, 2, 3, 4])
     expect(summary.teamPersonalRecords).toEqual([{
       teamName: north,
       improvements: [
@@ -154,24 +198,16 @@ describe('История и личные рекорды', () => {
         { label: 'Голы', previous: 5, value: 10 },
         { label: 'Разница мячей', previous: -1, value: 8 },
       ],
-      milestones: ['Первое чемпионство'],
     }])
-    await page.setProps({ teamRecords: summary.teamPersonalRecords })
-    expect(page.findAll('h3').map(heading => heading.text())).toEqual(['Команды'])
-    expect(page.get('li').text()).toContain('Новые рекорды')
-    expect(page.get('li').text()).toContain('Первое чемпионство')
-    await page.setProps({ teamRecords: [{ teamName: north, improvements: [], milestones: ['Первое чемпионство'] }] })
-    expect(page.get('li').text()).toContain('Новое достижение')
-    const text = buildTournamentSummaryText({ ...data, summary, tournamentName: 'Кубок', teamMarker: () => '🔵' })
-    expect(text).toContain('ЛИЧНЫЕ РЕКОРДЫ КОМАНД')
-    expect(text).toContain('Голы 5 → 10')
-    const before = { goals: 1, assists: 0, goalContributions: 1, saves: 0, tournaments: 2, totalGoals: 1, wasMvp: true }
-    const records = personalRecords({ ...data, playerHistory: { 1: before, 2: before, 3: before } })
-    await page.setProps({ records })
+    await page.setProps({ records: summary.personalRecords, teamRecords: summary.teamPersonalRecords })
     expect(page.findAll('h3').map(heading => heading.text())).toEqual(['Игроки', 'Команды'])
-    expect(page.findAll('li')).toHaveLength(4)
+    expect(page.findAll('li')).toHaveLength(5)
     expect(page.findAll('li.hidden')).toHaveLength(0)
     expect(page.find('button').exists()).toBe(false)
+    expect(page.findAll('li').at(-1)?.text()).toContain('Новые рекорды')
+    const text = buildTournamentSummaryText({ ...data, summary, tournamentName: 'Кубок', teamMarker: () => '🔵' })
+    expect(text).toContain('НОВЫЕ РЕКОРДЫ КОМАНД')
+    expect(text).toContain('Голы 5 → 10')
     page.unmount()
   })
 })

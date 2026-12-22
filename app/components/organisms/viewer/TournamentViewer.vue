@@ -152,8 +152,7 @@ const tournamentSummary = computed(() => {
   if (matchStatus.value !== "finished" || !snap?.playedMatchesList?.length) return null;
   return useTournamentSummary({
     players: props.players,
-    playerHistory: props.state?.playerHistory,
-    teamHistory: props.state?.teamHistory,
+    previousRecords: props.state?.previousRecords,
     assignmentByPlayerId: assignmentByPlayerId.value,
     aggregatePlayerStats: snap.aggregatePlayerStats,
     playedMatchesList: snap.playedMatchesList,

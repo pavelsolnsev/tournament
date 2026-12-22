@@ -1,3 +1,9 @@
+export type ArchiveHighlight = {
+  kind: 'record' | 'title-tiebreak'
+  label: string
+  detail?: string
+}
+
 /** Строка списка архива — совпадает с ответом GET /api/tournaments. */
 export type ArchiveListRow = {
   id: string
@@ -13,4 +19,5 @@ export type ArchiveListRow = {
   mvp_photo: string | null
   mvp_team_name: string | null
   mvp_team_color: number | null
+  highlights: ArchiveHighlight[]
 }

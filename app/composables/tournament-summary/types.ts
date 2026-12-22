@@ -1,6 +1,7 @@
 import type { Player } from '~/types/tournament'
-import type { PlayerHistory, TeamHistory } from '~/types/tournamentRecords'
+import type { PreviousTournamentRecords } from '~/types/tournamentRecords'
 import type { Achievement } from './achievements'
+import type { TeamAchievementGroup } from './teamAchievements'
 import type { HeadToHeadPair } from './headToHead'
 import type { TitleRace } from './titleRace'
 import type { personalRecords, teamPersonalRecords } from './personalRecords'
@@ -52,7 +53,7 @@ export type TournamentSummary = {
   teamPersonalRecords: ReturnType<typeof teamPersonalRecords>
   matchNominations: Achievement[]
   headToHead: HeadToHeadPair[]
-  teamAchievements: Achievement[]
+  teamAchievements: TeamAchievementGroup[]
   titleRace: TitleRace
   mvp: AwardWinner[]
   topScorers: AwardWinner[]
@@ -70,8 +71,7 @@ export type TournamentSummary = {
 
 export type SummaryParams = {
   players: Player[]
-  playerHistory?: PlayerHistory
-  teamHistory?: TeamHistory
+  previousRecords?: PreviousTournamentRecords
   assignmentByPlayerId: Record<number, string>
   aggregatePlayerStats: Record<number, PlayerMatchStats>
   playedMatchesList: PlayedMatch[]

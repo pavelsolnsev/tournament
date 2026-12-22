@@ -4,14 +4,16 @@ import { createError } from 'h3'
 import { teamMemberValues, type PlayerInjuryEdit, type TeamMemberValues, type TeamRosterEdit, type TeamRosterPlayer } from '../../app/types/teamRoster'
 import type { Team } from '../../app/types/tournament'
 import { displayPlayerLabelWithoutRating } from '../../app/composables/usePlayerDisplay'
+import { queryWithRetry } from './db'
 import { isTeamCount, teamRecord } from './teamDirectory'
 
 export const rosterColumns = `tp.player_id AS id, COALESCE(tp.tournament_count, 0) AS tournaments,
-  tp.is_captain AS captain, tp.is_main_player AS mainPlayer`
+  tp.is_captain AS captain, tp.is_main_player AS mainPlayer, tp.main_player_override AS mainPlayerOverride`
 
-interface MemberRow extends RowDataPacket, Omit<TeamMemberValues, 'captain' | 'mainPlayer'> {
+interface MemberRow extends RowDataPacket, Omit<TeamMemberValues, 'captain' | 'mainPlayer' | 'mainPlayerOverride'> {
   captain: number | null
   mainPlayer: number | null
+  mainPlayerOverride: number | null
 }
 
 export interface PublicRosterRow extends MemberRow, Pick<TeamRosterPlayer, 'name' | 'username' | 'photo'> {
@@ -20,8 +22,30 @@ export interface PublicRosterRow extends MemberRow, Pick<TeamRosterPlayer, 'name
   injured: number | null
 }
 
-export function rosterMember(row: Pick<MemberRow, 'id' | 'tournaments' | 'captain' | 'mainPlayer'>): TeamMemberValues {
-  return { id: row.id, tournaments: row.tournaments, captain: Boolean(row.captain), mainPlayer: Boolean(row.mainPlayer) }
+let mainPlayerOverrideColumnReady: Promise<void> | undefined
+
+async function addMainPlayerOverrideColumn() {
+  const columns = await queryWithRetry<RowDataPacket[]>("SHOW COLUMNS FROM team_players WHERE Field = 'main_player_override'")
+  if (columns.length) return
+  try {
+    await queryWithRetry('ALTER TABLE team_players ADD COLUMN main_player_override TINYINT NULL DEFAULT NULL')
+  } catch (error) {
+    if ((error as { code?: string }).code !== 'ER_DUP_FIELDNAME') throw error
+  }
+}
+
+export function ensureMainPlayerOverrideColumn(): Promise<void> {
+  return mainPlayerOverrideColumnReady ??= addMainPlayerOverrideColumn().catch(error => {
+    mainPlayerOverrideColumnReady = undefined
+    throw error
+  })
+}
+
+export function rosterMember(row: Pick<MemberRow, 'id' | 'tournaments' | 'captain' | 'mainPlayer' | 'mainPlayerOverride'>): TeamMemberValues {
+  return teamMemberValues({
+    id: row.id, tournaments: row.tournaments, captain: Boolean(row.captain), mainPlayer: Boolean(row.mainPlayer),
+    mainPlayerOverride: row.mainPlayerOverride == null ? null : Boolean(row.mainPlayerOverride),
+  })
 }
 
 function validId(value: unknown): value is number {
@@ -33,12 +57,13 @@ function memberValues(values: unknown): TeamMemberValues[] {
   const ids = new Set<number>()
   return values.map(value => {
     if (!teamRecord(value) || !validId(value.id) || ids.has(value.id) || !isTeamCount(value.tournaments) ||
-      typeof value.captain !== 'boolean' || typeof value.mainPlayer !== 'boolean') {
+      typeof value.captain !== 'boolean' || typeof value.mainPlayer !== 'boolean' ||
+      (value.mainPlayerOverride != null && typeof value.mainPlayerOverride !== 'boolean')) {
       throw createError({ statusCode: 400, data: { message: 'Проверьте данные состава и число турниров.' } })
     }
-    const { id, tournaments, captain, mainPlayer } = value
+    const { id, tournaments, captain, mainPlayer, mainPlayerOverride } = value
     ids.add(id)
-    return { id, tournaments, captain, mainPlayer }
+    return teamMemberValues({ id, tournaments, captain, mainPlayer, mainPlayerOverride })
   }).sort((a, b) => a.id - b.id)
 }
 
@@ -145,21 +170,22 @@ export async function updateTeamRoster(
   }
   for (const previous of current.map(rosterMember)) {
     const member = desired.get(previous.id)
-    if (!member || (member.tournaments === previous.tournaments && member.captain === previous.captain && member.mainPlayer === previous.mainPlayer)) continue
+    if (!member || (member.tournaments === previous.tournaments && member.captain === previous.captain &&
+      member.mainPlayer === previous.mainPlayer && member.mainPlayerOverride === previous.mainPlayerOverride)) continue
     await conn.execute(
-      'UPDATE team_players SET tournament_count = ?, is_captain = ?, is_main_player = ? WHERE team_id = ? AND player_id = ?',
-      [member.tournaments, Number(member.captain), Number(member.mainPlayer), team.id, member.id],
+      'UPDATE team_players SET tournament_count = ?, is_captain = ?, is_main_player = ?, main_player_override = ? WHERE team_id = ? AND player_id = ?',
+      [member.tournaments, Number(member.captain), Number(member.mainPlayer), member.mainPlayerOverride ?? null, team.id, member.id],
     )
   }
   if (players.length) {
     const inserts = players.map(player => {
       const destination = destinations.get(edit.outgoing[player.id] ?? 0)
-      if (destination) return [destination.id, player.id, destination.name, player.name, player.username, 0, 0, 0]
+      if (destination) return [destination.id, player.id, destination.name, player.name, player.username, 0, 0, 0, null]
       const member = desired.get(player.id)!
-      return [team.id, member.id, team.name, player.name, player.username, member.tournaments, Number(member.captain), Number(member.mainPlayer)]
+      return [team.id, member.id, team.name, player.name, player.username, member.tournaments, Number(member.captain), Number(member.mainPlayer), member.mainPlayerOverride ?? null]
     })
     await conn.query(
-      `INSERT INTO team_players (team_id, player_id, team_name, name, username, tournament_count, is_captain, is_main_player)
+      `INSERT INTO team_players (team_id, player_id, team_name, name, username, tournament_count, is_captain, is_main_player, main_player_override)
        VALUES ?`, [inserts],
     )
   }

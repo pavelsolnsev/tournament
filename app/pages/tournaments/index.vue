@@ -60,11 +60,14 @@
       </div>
 
       <!-- Список турниров -->
-      <div v-else class="flex flex-col gap-3">
-        <div
+      <div v-else class="grid min-w-0 gap-4 sm:gap-5">
+        <article
           v-for="tournament in filteredTournaments"
           :key="tournament.id"
-          class="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-emerald-500 focus-within:border-emerald-500 dark:border-slate-700 dark:bg-slate-900/60 dark:hover:border-emerald-400/70"
+          class="group relative overflow-hidden rounded-2xl border bg-white shadow-sm transition-colors focus-within:border-emerald-500 hover:border-emerald-500 dark:bg-slate-800/50 dark:hover:border-emerald-400/70"
+          :class="tournament.highlights?.length
+            ? 'border-amber-400/80 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-20 before:w-1 before:bg-amber-500 dark:border-amber-400/60'
+            : 'border-slate-300 dark:border-slate-600'"
         >
           <!-- Ссылка на весь блок (кроме кнопки удаления) -->
           <NuxtLink
@@ -101,6 +104,20 @@
                 <span class="whitespace-nowrap tabular-nums">{{ formatDate(tournament.tournament_date) }}</span>
               </div>
             </div>
+
+            <ul v-if="tournament.highlights?.length" class="flex flex-wrap gap-x-3 gap-y-2 border-t border-amber-200/70 bg-amber-50/70 px-3 py-2 dark:border-amber-400/25 dark:bg-amber-400/10 sm:px-4">
+              <li
+                v-for="highlight in tournament.highlights"
+                :key="highlight.kind"
+                class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-normal text-amber-900 dark:text-amber-200"
+              >
+                <span class="inline-flex min-w-0 items-center gap-1.5 font-bold">
+                  <AtomsRankingStatIcon :icon="highlight.kind === 'record' ? 'star' : 'trophy'" class="size-4 shrink-0" />
+                  {{ highlight.label }}
+                </span>
+                <span v-if="highlight.detail" class="tabular-nums text-amber-800 dark:text-amber-100">{{ highlight.detail }}</span>
+              </li>
+            </ul>
 
             <!-- Чемпион и MVP: стек на узком экране, в ряд на sm+ -->
             <div
@@ -159,7 +176,7 @@
           <svg v-if="!isAdmin" class="absolute right-4 top-3.5 z-10 size-5 text-slate-500 transition-colors group-hover:text-emerald-500 dark:text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>
-        </div>
+        </article>
       </div>
 
     </main>
@@ -177,9 +194,9 @@ definePageMeta({ layout: 'landing' })
 
 // Мета-теги страницы — для SEO и вкладки браузера.
 useSeoMeta({
-  title: 'Архив турниров РФОИ — Раменское Футбол Открытые Игры',
-  description: 'Архив всех турниров РФОИ в Раменском — результаты, чемпионы, MVP и статистика прошедших турниров по любительскому футболу в Раменском (Московская область).',
-  ogTitle: 'Архив турниров РФОИ — Раменское Футбол Открытые Игры',
+  title: 'Архив турниров РФОИ',
+  description: 'Результаты, чемпионы, MVP и статистика всех турниров РФОИ по любительскому футболу в Раменском.',
+  ogTitle: 'Архив турниров РФОИ',
   ogDescription: 'Результаты, чемпионы и MVP всех турниров РФОИ по любительскому футболу в Раменском.',
   ogUrl: `${SITE_ORIGIN}/tournaments`,
   robots: 'index, follow',
@@ -201,7 +218,7 @@ useHead({
   }],
 })
 
-const { data: tournaments, status } = await useFetch<ArchiveListRow[]>('/api/tournaments')
+const { data: tournaments, status, refresh } = await useFetch<ArchiveListRow[]>('/api/tournaments')
 
 const {
   localTournaments,
@@ -219,7 +236,7 @@ const {
   onArchiveDateInputChange,
   deleteTournament,
   formatDate,
-} = useTournamentsArchiveList(tournaments)
+} = useTournamentsArchiveList(tournaments, refresh)
 
 // Табы по площадке — фильтрация по venue_label без изменений в БД.
 const activeTab = ref('krasnoe')

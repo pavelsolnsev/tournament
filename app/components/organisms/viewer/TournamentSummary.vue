@@ -2,16 +2,16 @@
   <!-- print: чёрный текст на белом — чтобы PDF не зависел от тёмной темы. -->
   <section class="flex flex-col gap-4 print:bg-white print:text-black">
 
-    <MoleculesViewerTournamentSummaryNavigation
-      v-if="showIntroBar"
-      :nav-items="summaryNavItems"
-    />
-
     <OrganismsViewerTournamentSummaryHeaderMeta
       :venue-label="props.venueLabel"
       :format-label="props.formatLabel"
       :header-date-label="headerDateLabel"
       :tournament-date-iso="tournamentDateIso"
+    />
+
+    <MoleculesViewerTournamentSummaryNavigation
+      v-if="showIntroBar"
+      :nav-items="summaryNavItems"
     />
 
     <OrganismsViewerTournamentSummaryPersonalRecordsSection
@@ -66,12 +66,9 @@
       :team-marker-for-row="teamMarkerForRow"
     />
 
-    <OrganismsViewerTournamentSummaryAchievementsSection
+    <OrganismsViewerTournamentSummaryTeamAchievementsSection
       v-if="props.summary.teamAchievements.length"
-      id="summary-team-achievements"
-      title="Командные достижения"
-      icon="trophy"
-      :awards="props.summary.teamAchievements"
+      :groups="props.summary.teamAchievements"
       :team-marker-for-row="teamMarkerForRow"
     />
 

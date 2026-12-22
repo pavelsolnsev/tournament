@@ -25,16 +25,14 @@ export type TeamRecord = TournamentRef & {
 export const recordStats = ['goals', 'assists', 'saves', 'goalContributions'] as const
 export type TournamentRecords = Record<typeof recordStats[number], PlayerRecord[]> & { teams: TeamRecord[] }
 
-export type PersonalBest = Record<typeof recordStats[number], number> & {
-  tournaments: number
-  totalGoals: number
-  wasMvp: boolean
-}
-
-export type PlayerHistory = Record<number, PersonalBest>
-
 export const teamRecordStats = ['wins', 'points', 'goalsFor', 'goalDiff'] as const
-export type TeamPersonalBest = Record<typeof teamRecordStats[number], number> & { wasChampion: boolean }
-export type TeamHistory = Record<string, TeamPersonalBest>
+export type PlayerRecordBests = Partial<Record<typeof recordStats[number], number>>
+export type TeamRecordBests = Partial<Record<typeof teamRecordStats[number], number>>
+
+export type PreviousTournamentRecords = {
+  players: PlayerRecordBests
+  teams: TeamRecordBests
+  mvp: { best: number; counts: Record<number, number> }
+}
 
 export type RecordImprovement = { label: string; previous: number; value: number }

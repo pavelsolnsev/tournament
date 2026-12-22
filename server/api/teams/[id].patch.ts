@@ -4,7 +4,7 @@ import type { TeamFields } from '../../../app/utils/teamStatFields'
 import { isTemporaryTeamName } from '../../../app/utils/teamDisplayName'
 import { getPool } from '../../utils/db'
 import { teamDirectoryEdits, teamEditorId, teamRecord, teamStatsColumns } from '../../utils/teamDirectory'
-import { lockRosterPlayers, readTeamRosterEdit, updateTeamRoster } from '../../utils/teamRoster'
+import { ensureMainPlayerOverrideColumn, lockRosterPlayers, readTeamRosterEdit, updateTeamRoster } from '../../utils/teamRoster'
 import { checkTeamAvatar, prepareTeamAvatar, saveTeamAvatar, uploadedTeamAvatarDirectory } from '../../utils/teamAvatar'
 import { readPlayerEditBody, storeAvatarPhoto } from '../../utils/uploadedPlayerPhoto'
 import { ensureTablesExist } from '../../utils/initDb'
@@ -15,6 +15,7 @@ export default defineEventHandler(async event => {
   const body = await readPlayerEditBody(event)
   if (!teamRecord(body)) throw createError({ statusCode: 400 })
   const roster = body.roster === undefined ? null : readTeamRosterEdit(body.roster, id)
+  if (roster) await ensureMainPlayerOverrideColumn()
   const injuries = roster?.injuries ?? {}
   if (Object.keys(injuries).length) await ensurePlayerInjuryColumn()
   const avatar = body.avatar === undefined ? null : await prepareTeamAvatar(event, body.avatar)

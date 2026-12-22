@@ -31,6 +31,16 @@ describe('findPlayerStatLeader', () => {
     expect(findPlayerStatLeader(totals, 'gamesPlayed')).toMatchObject({ player: { id: 3 }, total: 35 })
   })
 
+  it('суммирует голы и передачи и учитывает рейтинг при равной сумме', () => {
+    const totals = [
+      { ...players[0]!, goals: 15, assists: null },
+      { ...players[1]!, goals: null, assists: 10 },
+      { ...players[2]!, goals: 8, assists: 7 },
+    ]
+    expect(findPlayerStatLeader(totals, 'goalContributions')).toMatchObject({ player: { id: 3 }, total: 15 })
+    expect(findPlayerStatLeader(totals.slice(0, 2), 'goalContributions')).toMatchObject({ player: { id: 1 }, total: 15 })
+  })
+
   it('выбирает лидера рейтинга по тем же правилам, что и топ игроков', () => {
     const ratings = [
       { ...players[0]!, rating: 150, gamesPlayed: 0 },

@@ -1,10 +1,10 @@
 import type { TeamRosterPlayer } from '~/types/teamRoster'
 
-type TeamRosterRoles = Pick<TeamRosterPlayer, 'captain' | 'mainPlayer' | 'automaticMainPlayer'>
+type TeamRosterRoles = Pick<TeamRosterPlayer, 'captain' | 'mainPlayer' | 'mainPlayerOverride' | 'automaticMainPlayer'>
 type TeamRosterOrderFields = TeamRosterRoles & Pick<TeamRosterPlayer, 'teamMatches'>
 
 export function isMainTeamPlayer(player: TeamRosterRoles): boolean {
-  return player.mainPlayer || player.automaticMainPlayer === true
+  return player.mainPlayerOverride ?? (player.mainPlayer || player.automaticMainPlayer === true)
 }
 
 function rolePriority(player: TeamRosterRoles): number {

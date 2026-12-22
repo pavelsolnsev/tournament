@@ -3,7 +3,7 @@ import type { Player } from '~/types/tournament'
 
 const collator = new Intl.Collator('ru', { sensitivity: 'base', numeric: true })
 
-type PlayerLeaderStat = 'goals' | 'assists' | 'saves' | 'mvp' | 'gamesPlayed' | 'rating'
+type PlayerLeaderStat = 'goals' | 'assists' | 'saves' | 'mvp' | 'gamesPlayed' | 'rating' | 'goalContributions'
 
 export function rankPlayersByRating(players: readonly Player[]) {
   return players
@@ -12,7 +12,10 @@ export function rankPlayersByRating(players: readonly Player[]) {
 }
 
 function playerStatRow(player: Player, stat: PlayerLeaderStat) {
-  return { player, name: getPlayerDisplayName(player) || '—', total: Number(player[stat]) }
+  const total = stat === 'goalContributions'
+    ? Number(player.goals ?? 0) + Number(player.assists ?? 0)
+    : Number(player[stat])
+  return { player, name: getPlayerDisplayName(player) || '—', total }
 }
 
 export function findPlayerStatLeader(players: readonly Player[], stat: PlayerLeaderStat) {

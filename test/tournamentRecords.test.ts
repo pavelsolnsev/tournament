@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computeTournamentRecords, type RecordTournament } from '../server/utils/tournamentRecords'
-import { invalidateTournamentRecords, readPersonalHistory, readTournamentRecords } from '../server/utils/readTournamentRecords'
+import { invalidateTournamentRecords, readPreviousTournamentRecords, readTournamentRecords } from '../server/utils/readTournamentRecords'
 import { queryWithRetry } from '../server/utils/db'
+import { emptyTournamentRecords, includeTournamentRecords, tournamentRecordEntry } from '../server/utils/tournamentPersonalHistory'
+import { tournamentArchiveHighlights } from '../server/utils/tournamentArchiveHighlights'
 
 vi.mock('../server/utils/db', () => ({ queryWithRetry: vi.fn() }))
 
@@ -110,6 +112,38 @@ describe('Рекорды за один турнир', () => {
   })
 })
 
+describe('Отметки на карточках архива', () => {
+  it('выделяет турнир с новым максимумом, даже если его превзошли позже', () => {
+    const previous = emptyTournamentRecords()
+    const event = (id: string, goals: number) => tournamentRecordEntry(tournament(id, {
+      aggregatePlayerStats: { 1: stats(goals, 3, 2), 2: stats(0, 0, 8) },
+    }))
+    const baseline = event('old', 5)
+    expect(tournamentArchiveHighlights(baseline, previous, [])).toEqual([])
+    includeTournamentRecords(previous, baseline)
+    const current = { ...event('current', 6), mvpId: 2 }
+    expect(tournamentArchiveHighlights(current, previous, [])).toEqual([
+      { kind: 'record', label: '2 новых рекорда', detail: 'Голы 5 → 6' },
+    ])
+    includeTournamentRecords(previous, current)
+    expect(tournamentArchiveHighlights({ ...current, mvpId: undefined }, previous, [])).toEqual([])
+    expect(tournamentArchiveHighlights({ ...event('future', 7), mvpId: 2 }, previous, [])).toEqual([
+      { kind: 'record', label: '3 новых рекорда', detail: 'Голы 6 → 7' },
+    ])
+  })
+
+  it('отмечает равенство очков первых двух сыгравших команд', () => {
+    const previous = emptyTournamentRecords()
+    const standings = [row('Юг', 3, 8, 1), { ...row('Север', 3, 7, 2), place: 2 }]
+    const event = tournamentRecordEntry(tournament('equal', { standingsRows: standings }))
+    expect(tournamentArchiveHighlights(event, previous, standings)).toEqual([{
+      kind: 'title-tiebreak', label: 'Титул по дополнительным показателям', detail: 'У лидеров по 10 очков',
+    }])
+    const runnerUp = standings[1]!
+    expect(tournamentArchiveHighlights(event, previous, [standings[0]!, { ...runnerUp, played: 0 }])).toEqual([])
+  })
+})
+
 describe('Чтение рекордов из архива', () => {
   beforeEach(() => {
     invalidateTournamentRecords()
@@ -142,22 +176,30 @@ describe('Чтение рекордов из архива', () => {
     expect((await readTournamentRecords()).assists).toMatchObject([{ playerId: 2 }])
   })
 
-  it('сравнивает команду только с более ранними турнирами и исключает временные команды', async () => {
-    const archived = (id: string, date: string, standings: ReturnType<typeof row>[]) => ({
-      id, tournament_date: date, standings, stats: {}, players: [],
+  it('берёт общие максимумы и количество MVP из более ранних турниров, включая сыгранные в тот же день', async () => {
+    const archived = (id: string, date: string, standings: ReturnType<typeof row>[], goals: number, playerId: number) => ({
+      id, tournament_date: date, standings, stats: { [playerId]: stats(goals, 3, 2) },
+      players: players.filter(player => player.id === playerId),
     })
     vi.mocked(queryWithRetry).mockResolvedValueOnce([
-      archived('future', '2026-02-01', [row('Юг', 9, 38, 0)]),
-      archived('current', '2026-01-30', [row('Юг', 7, 30, 1), row('Синие', 3, 8, 0)]),
-      archived('earlier', '2026-01-30', [
-        { ...row(' ЮГ ', 4, 11, 15), place: 2 }, row('Синие', 2, 6, 1), row('Запад', 7, 12, 1),
-      ]),
-      archived('older', '2026-01-01', [{ ...row('юг', 3, 15, 12), place: 3 }]),
+      archived('future', '2026-02-01', [row('Юг', 9, 38, 0)], 9, 1),
+      archived('current', '2026-01-30', [row('Юг', 7, 30, 1)], 6, 2),
+      archived('earlier', '2026-01-30', [row('Запад', 7, 12, 1)], 5, 1),
+      archived('older', '2026-01-01', [row('Синие', 3, 15, 12)], 4, 1),
     ])
-    const { teamHistory } = await readPersonalHistory({ archiveId: 'current' })
-    expect(teamHistory).toEqual({ юг: { wins: 4, points: 13, goalsFor: 15, goalDiff: 3, wasChampion: false } })
-    const live = await readPersonalHistory({ date: '2026-01-01', playerIds: [], teamNames: ['Юг'] })
-    expect(live.teamHistory).toEqual({ юг: { wins: 3, points: 10, goalsFor: 15, goalDiff: 3, wasChampion: false } })
+    expect(await readPreviousTournamentRecords({ archiveId: 'current' })).toEqual({
+      players: { goals: 5, assists: 3, saves: 2, goalContributions: 8 },
+      teams: { wins: 7, points: 22, goalsFor: 15, goalDiff: 11 },
+      mvp: { best: 2, counts: { 1: 2 } },
+    })
+    expect(await readPreviousTournamentRecords({ date: '2026-01-01' })).toEqual({
+      players: { goals: 4, assists: 3, saves: 2, goalContributions: 7 },
+      teams: { wins: 3, points: 10, goalsFor: 15, goalDiff: 3 },
+      mvp: { best: 1, counts: { 1: 1 } },
+    })
+    expect(await readPreviousTournamentRecords({ archiveId: 'older' })).toEqual({
+      players: {}, teams: {}, mvp: { best: 0, counts: {} },
+    })
     expect(queryWithRetry).toHaveBeenCalledTimes(1)
   })
 

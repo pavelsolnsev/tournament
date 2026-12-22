@@ -2,15 +2,13 @@
 <template>
   <span
     v-if="parts"
-    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-1.5 py-0.5"
-    :class="variant === 'roster'
-      ? 'rounded-lg bg-cyan-50 text-sm font-bold text-cyan-800 ring-1 ring-inset ring-cyan-600/15 dark:bg-cyan-400/10 dark:text-cyan-200 dark:ring-cyan-300/15'
-      : 'rounded-md bg-slate-200/80 text-[11px] font-semibold text-slate-600 dark:bg-slate-700/50 dark:text-slate-300'"
+    class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-cyan-50 px-1.5 py-0.5 font-bold text-cyan-800 ring-1 ring-inset ring-cyan-600/20 dark:bg-cyan-400/10 dark:text-cyan-200 dark:ring-cyan-300/20"
+    :class="variant === 'roster' ? 'min-h-7 text-sm' : 'min-h-6 text-xs'"
     :title="`Рейтинг: ${parts.value}`"
   >
     <span v-if="variant === 'roster'" class="sr-only">Рейтинг на старте</span>
-    <span v-if="parts.tier" aria-hidden="true" class="rating-tier leading-none">{{ parts.tier }}</span>
-    <span class="min-w-[2rem] text-right tabular-nums">{{ parts.value }}</span>
+    <span v-if="parts.tier" aria-hidden="true" class="grid size-4 shrink-0 place-items-center rounded bg-cyan-100 text-[11px] leading-none dark:bg-slate-950/50">{{ parts.tier }}</span>
+    <span class="min-w-8 text-right tabular-nums">{{ parts.value }}</span>
     <slot />
   </span>
 </template>

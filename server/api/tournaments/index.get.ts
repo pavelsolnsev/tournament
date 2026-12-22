@@ -1,9 +1,13 @@
 import type { SavedStandingsSnapshot } from '../../../app/composables/useTournamentWizard'
 import type { Player } from '../../../app/types/tournament'
+import type { ArchiveListRow } from '../../../app/composables/tournamentsArchiveTypes'
 import { queryWithRetry } from '../../utils/db'
 import { computeArchiveTournamentMvp } from '../../utils/computeArchiveTournamentMvp'
 import { applyPlayerPhotosMap, fetchPlayerPhotosByIds } from '../../utils/mergePlayerPhotosFromDb'
 import { resolveTeamColorIndexFor } from '../../../app/utils/teamNames'
+import { parseArchiveJson } from '../../utils/parseArchiveJson'
+import { emptyTournamentRecords, includeTournamentRecords, tournamentRecordEntry } from '../../utils/tournamentPersonalHistory'
+import { tournamentArchiveHighlights } from '../../utils/tournamentArchiveHighlights'
 
 // Строка из БД до обогащения — подтягиваем JSON для расчёта MVP.
 type TournamentArchiveDbRow = {
@@ -18,36 +22,6 @@ type TournamentArchiveDbRow = {
   players: string | Buffer | object
   teams: string | Buffer | object
   team_colors: string | Buffer | object
-}
-
-// Что отдаём на страницу архива — карточка турнира.
-type TournamentArchiveListItem = {
-  id: string
-  tournament_name: string
-  tournament_date: string
-  venue_label: string
-  format_label: string
-  created_at: string
-  champion_team_name: string | null
-  champion_team_color: number | null
-  mvp_player_id: number | null
-  mvp_player_name: string | null
-  mvp_photo: string | null
-  mvp_team_name: string | null
-  mvp_team_color: number | null
-}
-
-// Парсим JSON из MySQL — приходит строкой или уже объектом.
-function parseJsonField<T>(raw: string | Buffer | object): T | null {
-  if (raw == null) return null
-  if (typeof raw === 'object' && !Buffer.isBuffer(raw)) return raw as T
-  const text = Buffer.isBuffer(raw) ? raw.toString('utf8') : String(raw)
-  if (!text.trim()) return null
-  try {
-    return JSON.parse(text) as T
-  } catch {
-    return null
-  }
 }
 
 // Возвращает список завершённых турниров для страницы архива.
@@ -79,17 +53,17 @@ export default defineEventHandler(async () => {
            LIMIT 1
          ) AS champion_team_name
        FROM tournament_archives a
-       ORDER BY a.tournament_date DESC`,
+       ORDER BY a.tournament_date DESC, a.created_at DESC, a.id`,
     )
 
     if (!Array.isArray(rows)) return []
 
     const parsed = rows.map((row) => ({
       row,
-      snapshot: parseJsonField<SavedStandingsSnapshot>(row.snapshot),
-      players: parseJsonField<Player[]>(row.players),
-      assignment: parseJsonField<Record<string, string>>(row.teams),
-      teamColors: parseJsonField<Record<string, number>>(row.team_colors),
+      snapshot: parseArchiveJson<SavedStandingsSnapshot>(row.snapshot),
+      players: parseArchiveJson<Player[]>(row.players),
+      assignment: parseArchiveJson<Record<string, string>>(row.teams),
+      teamColors: parseArchiveJson<Record<string, number>>(row.team_colors),
     }))
 
     const allPlayerIds: number[] = []
@@ -100,9 +74,10 @@ export default defineEventHandler(async () => {
     }
     const photoById = await fetchPlayerPhotosByIds(allPlayerIds)
 
-    const out: TournamentArchiveListItem[] = []
+    const out: ArchiveListRow[] = []
+    const previousRecords = emptyTournamentRecords()
 
-    for (const { row, snapshot, players: playersRaw, assignment, teamColors } of parsed) {
+    for (const { row, snapshot, players: playersRaw, assignment, teamColors } of parsed.reverse()) {
       let mvp_player_id: number | null = null
       let mvp_player_name: string | null = null
       let mvp_photo: string | null = null
@@ -111,6 +86,19 @@ export default defineEventHandler(async () => {
       let champion_team_color: number | null = null
 
       const players = playersRaw?.length ? applyPlayerPhotosMap(playersRaw, photoById) : (playersRaw ?? [])
+      let highlights: ArchiveListRow['highlights'] = []
+      if (snapshot) {
+        const entry = tournamentRecordEntry({
+          id: row.id,
+          date: row.tournament_date,
+          players,
+          snapshot,
+          assignmentByPlayerId: assignment ?? {},
+          teamColors: teamColors ?? {},
+        })
+        highlights = tournamentArchiveHighlights(entry, previousRecords, snapshot.standingsRows ?? [])
+        includeTournamentRecords(previousRecords, entry)
+      }
 
       if (snapshot && players?.length && assignment && typeof assignment === 'object') {
         const mvp = computeArchiveTournamentMvp(snapshot, players, assignment, teamColors)
@@ -148,10 +136,11 @@ export default defineEventHandler(async () => {
         mvp_photo,
         mvp_team_name,
         mvp_team_color,
+        highlights,
       })
     }
 
-    return out
+    return out.reverse()
   } catch (err) {
     console.error('[tournaments/index] error:', err)
     throw createError({ statusCode: 500, statusMessage: 'Failed to fetch tournament archives' })

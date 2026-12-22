@@ -1,8 +1,9 @@
 import { SITE_ORIGIN } from './app/utils/siteOrigin'
 import { HOME_DESCRIPTION, HOME_TITLE } from './app/utils/footballCommunity'
 
-const socialPreviewUrl = `${SITE_ORIGIN}/seo-preview.png?v=2`
-const socialPreviewAlt = 'РФОИ — футбол в Раменском. Турниры, рейтинги и онлайн-табло.'
+const socialPreviewUrl = `${SITE_ORIGIN}/social-rfoi-wide.jpg`
+const squareSocialPreviewUrl = `${SITE_ORIGIN}/social-rfoi-square.jpg`
+const socialPreviewAlt = 'Эмблема РФОИ на фоне футбольного поля'
 
 export default defineNuxtConfig({
   // Локалка: дефолтный peer_id беседы ВК в админке; на проде — базовый runtimeConfig ниже.
@@ -66,20 +67,23 @@ export default defineNuxtConfig({
       meta: [
         { name: 'description', content: HOME_DESCRIPTION },
         { name: 'robots', content: 'index, follow' },
-        { name: 'author', content: 'РФОИ — Раменское Футбол Открытые Игры' },
+        { name: 'author', content: 'РФОИ' },
         // OG-теги для социальных сетей и мессенджеров.
         { property: 'og:title', content: HOME_TITLE },
         { property: 'og:description', content: HOME_DESCRIPTION },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'ru_RU' },
-        { property: 'og:site_name', content: 'РФОИ — Раменское Футбол Открытые Игры' },
-        // Большая картинка нужна, чтобы превью ссылки в соцсетях выглядело чётко и одинаково.
-        { property: 'og:image', content: socialPreviewUrl },
-        { property: 'og:image:secure_url', content: socialPreviewUrl },
-        { property: 'og:image:type', content: 'image/png' },
-        { property: 'og:image:width', content: '1200' },
-        { property: 'og:image:height', content: '630' },
-        { property: 'og:image:alt', content: socialPreviewAlt },
+        { property: 'og:site_name', content: 'РФОИ' },
+        ...[
+          { url: socialPreviewUrl, width: '1200', key: 'wide' },
+          { url: squareSocialPreviewUrl, width: '630', key: 'square' },
+        ].flatMap(({ url, width, key }) => [
+          { key: `social-image-${key}`, property: 'og:image', content: url },
+          { key: `social-type-${key}`, property: 'og:image:type', content: 'image/jpeg' },
+          { key: `social-width-${key}`, property: 'og:image:width', content: width },
+          { key: `social-height-${key}`, property: 'og:image:height', content: '630' },
+          { key: `social-alt-${key}`, property: 'og:image:alt', content: socialPreviewAlt },
+        ]),
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:image', content: socialPreviewUrl },
         { name: 'twitter:image:alt', content: socialPreviewAlt },
@@ -113,7 +117,7 @@ export default defineNuxtConfig({
           innerHTML: JSON.stringify({
             '@context': 'https://schema.org',
             '@type': 'SportsOrganization',
-            name: 'РФОИ — Раменское Футбол Открытые Игры',
+            name: 'Раменское Футбол Открытые Игры',
             alternateName: 'РФОИ',
             description: 'РФОИ организует открытые игры и турниры по любительскому футболу в Раменском Московской области.',
             url: SITE_ORIGIN,

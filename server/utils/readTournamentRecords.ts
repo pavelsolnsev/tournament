@@ -3,8 +3,8 @@ import type { TournamentArchiveSnapshot } from '../../app/types/tournamentArchiv
 import type { TournamentRecords } from '../../app/types/tournamentRecords'
 import { queryWithRetry } from './db'
 import { parseArchiveJson } from './parseArchiveJson'
-import { computeTournamentRecords, tournamentTable, type RecordTournament } from './tournamentRecords'
-import { playerResults, previousPlayerResults, previousTeamResults, type HistoryTarget, type TournamentHistoryEntry } from './tournamentPersonalHistory'
+import { computeTournamentRecords, type RecordTournament } from './tournamentRecords'
+import { tournamentRecordEntry, previousTournamentRecords, type HistoryTarget, type TournamentHistoryEntry } from './tournamentPersonalHistory'
 
 type ArchiveJson = string | Buffer | object | null
 type ArchiveRow = {
@@ -39,7 +39,7 @@ function *parseTournaments(rows: ArchiveRow[], history: RecordsData['history']):
         playedMatchesList: parseArchiveJson<TournamentArchiveSnapshot['playedMatchesList']>(row.matches) ?? [],
       },
     }
-    history.push({ ...playerResults(tournament), teamRows: tournamentTable(tournament.snapshot) })
+    history.push(tournamentRecordEntry(tournament))
     yield tournament
   }
 }
@@ -79,12 +79,12 @@ export async function readTournamentRecords(): Promise<TournamentRecords> {
   return (await readArchiveRecords()).records
 }
 
-export async function readPersonalHistory(target: HistoryTarget) {
+export async function readPreviousTournamentRecords(target: HistoryTarget) {
   try {
     const { history } = await readArchiveRecords()
-    return { playerHistory: previousPlayerResults(history, target), teamHistory: previousTeamResults(history, target) }
+    return previousTournamentRecords(history, target)
   } catch (error) {
-    console.error('[tournament/personal-history]', error)
-    return { playerHistory: {}, teamHistory: {} }
+    console.error('[tournament/previous-records]', error)
+    return undefined
   }
 }
