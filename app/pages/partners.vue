@@ -3,10 +3,10 @@
     <MoleculesSiteBreadcrumbs class="mb-5" />
     <h1 id="partners-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Партнёры</h1>
 
-    <ul v-if="partners.length" class="mb-6 grid gap-4 md:grid-cols-2 md:gap-6">
+    <ul v-if="partners.length" class="mb-6 grid items-start gap-4 md:grid-cols-2 md:gap-6">
       <li v-for="partner in partners" :key="partner.id" class="min-w-0 md:only:col-span-2">
         <article
-          class="grid h-full min-w-0 grid-rows-[auto_1fr] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
+          class="grid min-w-0 grid-rows-[auto_1fr] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900"
           :class="{ 'md:grid-cols-2 md:grid-rows-1': singlePartner }"
           :aria-labelledby="`partner-${partner.id}`"
         >

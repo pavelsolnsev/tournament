@@ -1,6 +1,6 @@
 <template>
   <MoleculesSectionPanel id="summary-team-mvps" title="MVP команд" icon="star">
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid items-start gap-3 sm:grid-cols-2">
       <div
         v-for="teamMvp in teamMvps"
         :key="teamMvp.teamName"

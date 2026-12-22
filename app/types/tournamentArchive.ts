@@ -1,6 +1,7 @@
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { Player } from '~/types/tournament'
+import type { PlayerHistory, TeamHistory } from '~/types/tournamentRecords'
 
 /** Снимок турнира из tournament_archives.snapshot (после JSON.parse на сервере). */
 export type TournamentArchiveSnapshot = {
@@ -21,6 +22,8 @@ export type TournamentArchiveApiResponse = {
   formatLabel: string
   createdAt: string
   players: Player[]
+  playerHistory?: PlayerHistory
+  teamHistory?: TeamHistory
   snapshot: TournamentArchiveSnapshot
   /** Ключи из JSON могут быть строками — страница нормализует в Record<number, string>. */
   assignmentByPlayerId: Record<string, string | number>

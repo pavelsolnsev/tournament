@@ -17,7 +17,7 @@ export type RecordTournament = {
   snapshot: Partial<TournamentArchiveSnapshot>
 }
 
-function tournamentTable(snapshot: RecordTournament['snapshot']) {
+export function tournamentTable(snapshot: RecordTournament['snapshot']) {
   if (Array.isArray(snapshot.standingsRows) && snapshot.standingsRows.length) return snapshot.standingsRows
   const matches = snapshot.playedMatchesList
   if (!Array.isArray(matches)) return []

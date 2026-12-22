@@ -1,4 +1,9 @@
 import type { Player } from '~/types/tournament'
+import type { PlayerHistory, TeamHistory } from '~/types/tournamentRecords'
+import type { Achievement } from './achievements'
+import type { HeadToHeadPair } from './headToHead'
+import type { TitleRace } from './titleRace'
+import type { personalRecords, teamPersonalRecords } from './personalRecords'
 import type { RatingChanges } from '~/composables/tournament-summary/ratingAndGoalPlusAssist'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
@@ -43,6 +48,12 @@ export type YellowCardPlayer = {
 }
 
 export type TournamentSummary = {
+  personalRecords: ReturnType<typeof personalRecords>
+  teamPersonalRecords: ReturnType<typeof teamPersonalRecords>
+  matchNominations: Achievement[]
+  headToHead: HeadToHeadPair[]
+  teamAchievements: Achievement[]
+  titleRace: TitleRace
   mvp: AwardWinner[]
   topScorers: AwardWinner[]
   topAssisters: AwardWinner[]
@@ -59,6 +70,8 @@ export type TournamentSummary = {
 
 export type SummaryParams = {
   players: Player[]
+  playerHistory?: PlayerHistory
+  teamHistory?: TeamHistory
   assignmentByPlayerId: Record<number, string>
   aggregatePlayerStats: Record<number, PlayerMatchStats>
   playedMatchesList: PlayedMatch[]

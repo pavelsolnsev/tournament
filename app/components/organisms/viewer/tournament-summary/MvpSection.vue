@@ -1,12 +1,16 @@
 <template>
-  <MoleculesSectionPanel id="summary-mvp" title="MVP турнира" icon="star">
-    <div class="grid gap-3">
+  <div id="summary-mvp" class="relative isolate overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-400/15 to-white p-3 dark:to-slate-800/70 sm:p-4">
+    <AtomsPitchDecoration class="pointer-events-none absolute -right-8 top-0 -z-10 w-56 -rotate-12 text-emerald-600/10 dark:text-emerald-300/10" />
+    <h3 class="flex items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+      <AtomsRankingStatIcon icon="star" class="size-4" />
+      MVP турнира
+    </h3>
+    <div class="mt-3 grid gap-3">
       <div
         v-for="player in mvp"
         :key="player.playerId"
-        class="relative isolate flex flex-wrap items-center gap-3 overflow-hidden rounded-xl border border-emerald-500/30 bg-gradient-to-r from-emerald-400/15 to-white p-3 dark:to-slate-800/70 sm:p-4"
+        class="flex flex-wrap items-center gap-3"
       >
-        <AtomsPitchDecoration class="pointer-events-none absolute -right-8 -z-10 w-56 -rotate-12 text-emerald-600/10 dark:text-emerald-300/10" />
         <AtomsPlayerAvatar
           :photo="player.photo"
           :fallback-name="player.name"
@@ -30,7 +34,7 @@
         />
       </div>
     </div>
-  </MoleculesSectionPanel>
+  </div>
 </template>
 
 <script setup lang="ts">

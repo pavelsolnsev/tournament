@@ -78,25 +78,13 @@ export function findTeamMvp(
   }, null)
 }
 
-export function findTournamentMvp(
+export function selectSummaryMvp(
   players: Player[],
   assignmentByPlayerId: Record<number, string>,
   aggregateStats: Record<number, PlayerMatchStats>,
   playerRatingDeltas: Record<number, number>,
   standingsRows: StandingsRow[],
-  effectiveTeamColors: Record<string, number>,
-  getMarkerByIndex: (i: number) => string,
-): AwardWinner[] {
-  if (players.length === 0) return []
-
-  const teamStats = standingsRows.map((row) => ({
-    teamName: row.teamName,
-    wins: row.wins,
-    draws: row.draws,
-    goalsFor: row.goalsFor,
-    goalsAgainst: row.goalsAgainst,
-  }))
-
+) {
   const candidates = players.map((p) => {
     const s = aggregateStats[p.id] ?? { goals: 0, assists: 0, saves: 0, yellows: 0, reds: 0 }
     return {
@@ -111,7 +99,19 @@ export function findTournamentMvp(
     }
   })
 
-  const winner = selectMvp(candidates, { assignmentByPlayerId, teamStats })
+  return selectMvp(candidates, { assignmentByPlayerId, teamStats: standingsRows })
+}
+
+export function findTournamentMvp(
+  players: Player[],
+  assignmentByPlayerId: Record<number, string>,
+  aggregateStats: Record<number, PlayerMatchStats>,
+  playerRatingDeltas: Record<number, number>,
+  standingsRows: StandingsRow[],
+  effectiveTeamColors: Record<string, number>,
+  getMarkerByIndex: (i: number) => string,
+): AwardWinner[] {
+  const winner = selectSummaryMvp(players, assignmentByPlayerId, aggregateStats, playerRatingDeltas, standingsRows)
   if (!winner) return []
 
   const winnerPlayer = players.find((p) => p.id === winner.id)

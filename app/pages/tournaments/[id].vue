@@ -159,6 +159,8 @@ const tournamentSummary = computed(() => {
   if (!t?.snapshot || t.snapshot.playedMatchesList.length === 0) return null
   return useTournamentSummary({
     players: players.value,
+    playerHistory: t.playerHistory,
+    teamHistory: t.teamHistory,
     assignmentByPlayerId: assignmentByPlayerId.value,
     aggregatePlayerStats: t.snapshot.aggregatePlayerStats,
     playedMatchesList: t.snapshot.playedMatchesList,

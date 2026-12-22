@@ -3,7 +3,7 @@
     <h2 id="tournament-records-title" class="text-xl font-bold leading-tight text-slate-900 dark:text-white sm:text-2xl">
       Рекорды за один турнир
     </h2>
-    <div v-if="categories.length" class="grid min-w-0 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+    <div v-if="categories.length" class="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
       <article
         v-for="category in categories"
         :key="category.stat"

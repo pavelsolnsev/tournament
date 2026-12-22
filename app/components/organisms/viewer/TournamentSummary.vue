@@ -2,6 +2,11 @@
   <!-- print: чёрный текст на белом — чтобы PDF не зависел от тёмной темы. -->
   <section class="flex flex-col gap-4 print:bg-white print:text-black">
 
+    <MoleculesViewerTournamentSummaryNavigation
+      v-if="showIntroBar"
+      :nav-items="summaryNavItems"
+    />
+
     <OrganismsViewerTournamentSummaryHeaderMeta
       :venue-label="props.venueLabel"
       :format-label="props.formatLabel"
@@ -9,12 +14,18 @@
       :tournament-date-iso="tournamentDateIso"
     />
 
+    <OrganismsViewerTournamentSummaryPersonalRecordsSection
+      v-if="hasPersonalRecords"
+      :records="props.summary.personalRecords"
+      :team-records="props.summary.teamPersonalRecords"
+      :team-marker-for-row="teamMarkerForRow"
+    />
+
     <MoleculesViewerTournamentSummaryIntroBar
       v-if="showIntroBar"
       :stats="props.summary.stats"
       :champion="championStandingsRow"
       :champion-marker="championTeamMarker"
-      :nav-items="summaryNavItems"
     />
 
     <MoleculesSectionPanel
@@ -30,17 +41,38 @@
       />
     </MoleculesSectionPanel>
 
-    <OrganismsViewerTournamentSummaryMvpSection
-      v-if="props.summary.mvp.length > 0"
-      :mvp="props.summary.mvp"
+    <OrganismsViewerTournamentSummaryTitleRaceSection
+      v-if="props.summary.titleRace.length"
+      :race="props.summary.titleRace"
+      :team-marker-for-row="teamMarkerForRow"
     />
 
     <OrganismsViewerTournamentSummaryAwardsSection
-      v-if="hasAnyStats"
+      v-if="showAwards"
+      :mvp="props.summary.mvp"
+      :show-stat-awards="hasAnyStats"
       :top-scorers="props.summary.topScorers"
       :top-assisters="props.summary.topAssisters"
       :top-goalkeepers="props.summary.topGoalkeepers"
       :top-goal-plus-assist="props.summary.topGoalPlusAssist"
+    />
+
+    <OrganismsViewerTournamentSummaryAchievementsSection
+      v-if="props.summary.matchNominations.length"
+      id="summary-nominations"
+      title="Дополнительные номинации за один матч"
+      icon="star"
+      :awards="props.summary.matchNominations"
+      :team-marker-for-row="teamMarkerForRow"
+    />
+
+    <OrganismsViewerTournamentSummaryAchievementsSection
+      v-if="props.summary.teamAchievements.length"
+      id="summary-team-achievements"
+      title="Командные достижения"
+      icon="trophy"
+      :awards="props.summary.teamAchievements"
+      :team-marker-for-row="teamMarkerForRow"
     />
 
     <!-- Рейтинг за турнир: показываем, если хоть у кого-то рейтинг изменился. -->
@@ -62,9 +94,17 @@
     <OrganismsViewerTournamentSummaryTopMatchSection
       v-if="props.summary.stats.topScoringMatch"
       :match="props.summary.stats.topScoringMatch"
-      :pill-class="topScoringMatchPillClass"
+      :pill-class="scorePillClass(props.summary.stats.topScoringMatch)"
       :totals="topScoringMatchTotals"
       :team-marker-for-row="teamMarkerForRow"
+      :player-avatars-by-id="playerAvatarsById"
+    />
+
+    <OrganismsViewerTournamentSummaryHeadToHeadSection
+      v-if="props.summary.headToHead.length"
+      :pairs="props.summary.headToHead"
+      :team-marker-for-row="teamMarkerForRow"
+      :score-pill-class="scorePillClass"
       :player-avatars-by-id="playerAvatarsById"
     />
 
@@ -171,9 +211,7 @@ function scorePillColorIndexForTeam(teamName: string): number {
   return resolveTeamColorIndex(teamName, effectiveTeamColors.value, idx >= 0 ? idx : 0)
 }
 
-const topScoringMatchPillClass = computed(() => {
-  const m = props.summary.stats.topScoringMatch
-  if (!m) return 'bg-slate-100 text-slate-800 ring-slate-300/90 dark:bg-slate-800/90 dark:text-slate-400 dark:ring-slate-600/40'
+function scorePillClass(m: PlayedMatch): string {
   return getMatchScorePillClass(
     m.homeGoals,
     m.awayGoals,
@@ -181,7 +219,7 @@ const topScoringMatchPillClass = computed(() => {
     m.awayTeam,
     scorePillColorIndexForTeam,
   )
-})
+}
 
 const topScoringMatchTotals = computed(() => {
   const m = props.summary.stats.topScoringMatch
@@ -238,18 +276,24 @@ const hasAnyStats = computed(() =>
   props.summary.topGoalkeepers.length > 0 ||
   props.summary.yellowCards.length > 0,
 )
+const showAwards = computed(() => props.summary.mvp.length > 0 || hasAnyStats.value)
+const hasPersonalRecords = computed(() => props.summary.personalRecords.length > 0 || props.summary.teamPersonalRecords.length > 0)
 
 const summaryNavItems = computed(() => {
   const items: { href: string; label: string }[] = []
+  if (hasPersonalRecords.value) items.push({ href: '#summary-records', label: 'Рекорды' })
   if (props.summary.standingsRows.length > 0) items.push({ href: '#summary-standings', label: 'Таблица' })
-  if (props.summary.mvp.length > 0) items.push({ href: '#summary-mvp', label: 'MVP' })
-  if (hasAnyStats.value) items.push({ href: '#summary-awards', label: 'Награды' })
+  if (props.summary.titleRace.length) items.push({ href: '#summary-race', label: 'График' })
+  if (showAwards.value) items.push({ href: '#summary-awards', label: 'Награды' })
+  if (props.summary.matchNominations.length) items.push({ href: '#summary-nominations', label: 'Номинации' })
+  if (props.summary.teamAchievements.length) items.push({ href: '#summary-team-achievements', label: 'Достижения команд' })
   if (hasRatingChanges.value) items.push({ href: '#summary-rating', label: 'Рейтинг' })
   if (props.summary.yellowCards.length > 0) items.push({ href: '#summary-yellows', label: 'Карточки' })
   if (hasRosterData.value) items.push({ href: '#summary-rosters', label: 'Составы' })
   if (props.summary.teamMvps.length > 0) items.push({ href: '#summary-team-mvps', label: 'MVP команд' })
   if (hasPlayedMatches.value) items.push({ href: '#summary-results', label: 'Матчи' })
   if (props.summary.stats.topScoringMatch) items.push({ href: '#summary-top-match', label: 'Топ-матч' })
+  if (props.summary.headToHead.length) items.push({ href: '#summary-head-to-head', label: 'Очные встречи' })
   items.push({ href: '#summary-links', label: 'Ссылки' })
   return items
 })

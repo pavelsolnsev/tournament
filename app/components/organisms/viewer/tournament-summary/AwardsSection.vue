@@ -1,7 +1,12 @@
 <template>
   <!-- Simple10: Четыре карточки наград (бомбардир, ассистент, вратарь, гол + пас) или заглушки, если статистики не было. -->
   <MoleculesSectionPanel id="summary-awards" title="Индивидуальные награды" icon="trophy">
-    <div class="grid gap-3 sm:grid-cols-2">
+    <OrganismsViewerTournamentSummaryMvpSection
+      v-if="mvp.length"
+      :mvp="mvp"
+      :class="{ 'mb-3': showStatAwards }"
+    />
+    <div v-if="showStatAwards" class="grid items-start gap-3 sm:grid-cols-2">
       <AtomsAwardCard
         v-if="topScorers.length > 0"
         icon="ball"
@@ -53,6 +58,8 @@ import type { AwardWinner } from '~/composables/useTournamentSummary'
 import { pluralAssists, pluralGoals, pluralSaves } from '~/utils/tournamentSummaryPlurals'
 
 const props = defineProps<{
+  mvp: AwardWinner[]
+  showStatAwards: boolean
   topScorers: AwardWinner[]
   topAssisters: AwardWinner[]
   topGoalkeepers: AwardWinner[]

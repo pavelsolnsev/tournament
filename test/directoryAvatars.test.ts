@@ -2,7 +2,6 @@ import { mount } from '@vue/test-utils'
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import PlayerAvatar from '~/components/atoms/PlayerAvatar.vue'
-import TeamKit from '~/components/atoms/TeamKit.vue'
 import TeamMarkerOrLogo from '~/components/atoms/TeamMarkerOrLogo.vue'
 
 describe('Аватары игроков и эмблемы команд', () => {
@@ -32,26 +31,28 @@ describe('Аватары игроков и эмблемы команд', () => {
     avatar.unmount()
   })
 
-  it('сохраняет размер при замене эмблемы на форму и при смене команды', async () => {
+  it('сохраняет размер и цвет щита при ошибке загрузки эмблемы и сбрасывает цвет без маркера', async () => {
     const logo = ref({ src: '/team-photos/team.webp' as string | null, fallback: null })
     vi.stubGlobal('useTeamAvatar', () => logo)
     const team = mount(TeamMarkerOrLogo, {
       props: { teamName: 'Север', size: 'lg', marker: '🔵' },
-      global: { components: { AtomsTeamKit: TeamKit } },
     })
     const box = team.classes()
     expect(team.get('img').classes()).toContain('size-full')
     await team.get('img').trigger('error')
     expect(team.classes()).toEqual(box)
-    expect(team.get('svg').classes()).toContain('size-full')
-    expect(team.getComponent(TeamKit).props('marker')).toBe('🔵')
+    const shield = team.get('[aria-hidden="true"]')
+    expect(shield.classes()).toContain('size-full')
+    expect(shield.attributes('style')).toContain('rgb(59, 130, 246)')
+    expect(shield.find('.bg-current').exists()).toBe(true)
     logo.value.src = '/team-photos/other.webp'
     await team.setProps({ teamName: 'Юг' })
     expect(team.get('img').attributes('alt')).toBe('Юг')
     logo.value.src = null
     await team.setProps({ marker: '' })
     expect(team.find('img').exists()).toBe(false)
-    expect(team.get('svg').classes()).toContain('size-full')
+    expect(team.classes()).toEqual(box)
+    expect(team.get('[aria-hidden="true"]').attributes('style')).toBeFalsy()
     team.unmount()
   })
 })

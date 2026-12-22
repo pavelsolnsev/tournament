@@ -7,6 +7,10 @@ import type { PlayedMatch } from '~/composables/tournament-standings/types'
 import { round1 } from '~/composables/tournament-standings/ratingCalc'
 import { ATTENDANCE_BONUS, TEAM_MVP_BONUS, TOURNAMENT_MVP_BONUS } from '~/composables/tournament-standings/tournamentRatingBonus'
 import { normalizeTeamName } from '~/utils/teamNames'
+import { tournamentAchievements } from './tournament-summary/achievements'
+import { buildHeadToHead } from './tournament-summary/headToHead'
+import { buildTitleRace } from './tournament-summary/titleRace'
+import { personalRecords, teamPersonalRecords } from './tournament-summary/personalRecords'
 import {
   buildEffectiveTeamColors,
   findTeamMvp,
@@ -178,7 +182,13 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
     })
     .sort((a, b) => b.count - a.count)
 
+  const matches = [...params.playedMatchesList].sort((a, b) => a.matchNumber - b.matchNumber)
   return {
+    ...tournamentAchievements(params, matches),
+    headToHead: buildHeadToHead(matches),
+    personalRecords: personalRecords(params, mvp[0]?.playerId),
+    teamPersonalRecords: teamPersonalRecords(params),
+    titleRace: buildTitleRace(params.standingsRows, matches),
     mvp,
     topScorers,
     topAssisters,

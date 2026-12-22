@@ -3,7 +3,7 @@
     <template #icon>
       <span class="h-5 w-3.5 -rotate-6 rounded-sm bg-yellow-400 ring-1 ring-inset ring-black/10" aria-hidden="true" />
     </template>
-    <div class="grid gap-2 sm:grid-cols-2">
+    <div class="grid items-start gap-2 sm:grid-cols-2">
       <div
         v-for="player in yellowCards"
         :key="player.playerId"

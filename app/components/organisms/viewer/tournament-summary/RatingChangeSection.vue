@@ -3,7 +3,7 @@
     <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">
       {{ ratingChanges.withTournamentBonus ? 'С бонусами за явку и звания' : 'Изменение за матчи, без бонусов за турнир' }}
     </p>
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid items-start gap-3 sm:grid-cols-2">
       <div v-for="col in columns" :key="col.key" class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/40">
         <h3 class="px-3 py-2 text-sm font-bold" :class="col.labelClass">{{ col.title }}</h3>
         <p v-if="!col.rows.length" class="p-3 text-sm text-slate-600 dark:text-slate-300">{{ col.empty }}</p>

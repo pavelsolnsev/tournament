@@ -1,4 +1,5 @@
 import type { MatchStatus } from '~/types/tournament'
+import type { PlayerHistory, TeamHistory } from '~/types/tournamentRecords'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
 
@@ -38,6 +39,8 @@ export type SavedStandingsSnapshot = {
 
 /** Полный контекст мастера — сериализуется в БД. */
 export type SavedTournamentContext = {
+  playerHistory?: PlayerHistory
+  teamHistory?: TeamHistory
   tournamentGeneration?: number
   step: number
   tournamentName: string

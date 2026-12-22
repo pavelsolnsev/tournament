@@ -33,7 +33,7 @@ export function updateStandingsForTeam(
 }
 
 // Очки и голы только в матчах пары teamA vs teamB (все очные встречи).
-function aggregateHeadToHeadPair(
+export function aggregateHeadToHeadPair(
   teamA: string,
   teamB: string,
   matches: readonly PlayedMatch[],

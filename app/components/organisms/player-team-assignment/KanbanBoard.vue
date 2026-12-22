@@ -27,7 +27,7 @@
 
       <!-- Подтверждённые команды: адаптивная сетка без горизонтального скролла -->
       <div class="min-w-0">
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="teamsGridClass">
+        <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2" :class="teamsGridClass">
           <OrganismsPlayerTeamAssignmentKanbanColumn
             v-for="team in confirmedTeams"
             :key="team"

@@ -6,7 +6,7 @@
     <div class="space-y-4">
       <section v-if="leaders.length" aria-labelledby="rfoi-player-leaders-title">
         <h3 id="rfoi-player-leaders-title" class="mb-2 text-sm font-bold text-slate-900 dark:text-slate-100">Игроки</h3>
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 sm:gap-4">
           <MoleculesRankingLeaderCard
             v-for="leader in leaders"
             :key="leader.stat"

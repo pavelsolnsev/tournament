@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { computeTournamentRecords, type RecordTournament } from '../server/utils/tournamentRecords'
-import { invalidateTournamentRecords, readTournamentRecords } from '../server/utils/readTournamentRecords'
+import { invalidateTournamentRecords, readPersonalHistory, readTournamentRecords } from '../server/utils/readTournamentRecords'
 import { queryWithRetry } from '../server/utils/db'
 
 vi.mock('../server/utils/db', () => ({ queryWithRetry: vi.fn() }))
@@ -140,6 +140,25 @@ describe('Чтение рекордов из архива', () => {
       standings: [row('Север', 4, 8, 5), { ...row('Юг', 3, 8, 5), place: 2 }],
     }])
     expect((await readTournamentRecords()).assists).toMatchObject([{ playerId: 2 }])
+  })
+
+  it('сравнивает команду только с более ранними турнирами и исключает временные команды', async () => {
+    const archived = (id: string, date: string, standings: ReturnType<typeof row>[]) => ({
+      id, tournament_date: date, standings, stats: {}, players: [],
+    })
+    vi.mocked(queryWithRetry).mockResolvedValueOnce([
+      archived('future', '2026-02-01', [row('Юг', 9, 38, 0)]),
+      archived('current', '2026-01-30', [row('Юг', 7, 30, 1), row('Синие', 3, 8, 0)]),
+      archived('earlier', '2026-01-30', [
+        { ...row(' ЮГ ', 4, 11, 15), place: 2 }, row('Синие', 2, 6, 1), row('Запад', 7, 12, 1),
+      ]),
+      archived('older', '2026-01-01', [{ ...row('юг', 3, 15, 12), place: 3 }]),
+    ])
+    const { teamHistory } = await readPersonalHistory({ archiveId: 'current' })
+    expect(teamHistory).toEqual({ юг: { wins: 4, points: 13, goalsFor: 15, goalDiff: 3, wasChampion: false } })
+    const live = await readPersonalHistory({ date: '2026-01-01', playerIds: [], teamNames: ['Юг'] })
+    expect(live.teamHistory).toEqual({ юг: { wins: 3, points: 10, goalsFor: 15, goalDiff: 3, wasChampion: false } })
+    expect(queryWithRetry).toHaveBeenCalledTimes(1)
   })
 
   it('не кэширует ошибку соединения', async () => {

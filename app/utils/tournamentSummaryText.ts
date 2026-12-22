@@ -5,6 +5,8 @@ import { getPlayerDisplayName, stripRatingFromDisplayLabel } from '~/composables
 import type { Player } from '~/types/tournament'
 import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { AwardWinner, TournamentSummary } from '~/composables/tournament-summary/types'
+import type { Achievement } from '~/composables/tournament-summary/achievements'
+import { withPlural } from '~/utils/tournamentSummaryPlurals'
 
 export type TournamentTextExportParams = {
   tournamentName: string
@@ -44,21 +46,6 @@ function formatDelta(value: number): string {
   if (!value) return '0'
   const num = formatNumber(Math.abs(value))
   return value > 0 ? `+${num}` : `−${num}`
-}
-
-// Русское склонение после числа: 1 гол, 2 гола, 5 голов.
-function plural(n: number, one: string, few: string, many: string): string {
-  const mod100 = Math.abs(n) % 100
-  const mod10 = mod100 % 10
-  if (mod100 >= 11 && mod100 <= 14) return many
-  if (mod10 === 1) return one
-  if (mod10 >= 2 && mod10 <= 4) return few
-  return many
-}
-
-// Число вместе со склонённым словом — «3 гола», «15 очков».
-function withPlural(n: number, one: string, few: string, many: string): string {
-  return `${n} ${plural(n, one, few, many)}`
 }
 
 // Короткая строка статистики игрока — показываем только ненулевые показатели.
@@ -279,16 +266,57 @@ function buildTopMatchBlock(p: TournamentTextExportParams): string[] {
   ]
 }
 
+function buildRecordsBlock({ summary, teamMarker }: TournamentTextExportParams) {
+  const playerRecords = summary.personalRecords.map(record => ({ ...record, name: playerLabel(record.player) }))
+  const teamRecords = summary.teamPersonalRecords.map(record => ({ ...record, name: `${teamMarker(record.teamName)} ${record.teamName}` }))
+  const groups = [
+    { title: 'ЛИЧНЫЕ РЕКОРДЫ ИГРОКОВ', records: playerRecords },
+    { title: 'ЛИЧНЫЕ РЕКОРДЫ КОМАНД', records: teamRecords },
+  ]
+  return groups.flatMap(({ title, records }) => records.length ? ['', title, '-'.repeat(40), ...records.map(record => {
+    const changes = record.improvements.map(item => `${item.label} ${item.previous} → ${item.value}`)
+    return `${record.name} — ${[...record.milestones, ...changes].join(', ')}`
+  })] : [])
+}
+
+function buildHeadToHeadBlock({ summary, teamMarker }: TournamentTextExportParams): string[] {
+  if (!summary.headToHead.length) return []
+  const label = (team: string) => `${teamMarker(team)} ${teamDisplayNameByMarker(team, teamMarker(team))}`
+  return ['', 'ОЧНЫЕ ВСТРЕЧИ', '-'.repeat(40), ...summary.headToHead.map(pair => {
+    const numbers = pair.matches.map(match => match.matchNumber).join(', ')
+    return `${label(pair.teamA)} — ${label(pair.teamB)} · Голы ${pair.gfA}:${pair.gfB} · Очки ${pair.ptsA}:${pair.ptsB} · № ${numbers}`
+  })]
+}
+
+function buildAchievementsBlock(title: string, awards: Achievement[], marker: (team: string) => string) {
+  if (!awards.length) return []
+  const teamLabel = (team: string) => teamDisplayNameByMarker(team, marker(team))
+  const lines = ['', title, '-'.repeat(40)]
+  for (const award of awards) {
+    for (const winner of award.winners) {
+      const name = winner.player ? playerLabel(winner.player) : teamLabel(winner.teamName)
+      const opponent = winner.opponent ? ` против «${teamLabel(winner.opponent)}»` : ''
+      const detail = winner.detail ? ` · ${winner.detail}` : ''
+      lines.push(`${award.title} — ${marker(winner.teamName)} ${name}, ${winner.result}${opponent}${detail}`)
+    }
+  }
+  return lines
+}
+
 /** Полные итоги турнира одним текстом — без HTML, готово к копированию. */
 export function buildTournamentSummaryText(params: TournamentTextExportParams): string {
   const blocks = [
     buildHeaderBlock(params),
+    buildRecordsBlock(params),
     buildStatsBlock(params),
     buildStandingsBlock(params),
     buildAwardsBlock(params),
+    buildAchievementsBlock('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ОДИН МАТЧ', params.summary.matchNominations, params.teamMarker),
+    buildAchievementsBlock('КОМАНДНЫЕ ДОСТИЖЕНИЯ', params.summary.teamAchievements, params.teamMarker),
     buildRostersBlock(params),
     buildMatchesBlock(params),
     buildTopMatchBlock(params),
+    buildHeadToHeadBlock(params),
   ]
   return blocks.flat().join('\n').trim()
 }

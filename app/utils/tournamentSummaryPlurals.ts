@@ -1,20 +1,21 @@
+export function withPlural(n: number, one: string, few: string, many: string): string {
+  const last = n % 10
+  const teens = n % 100 >= 11 && n % 100 <= 14
+  const label = teens ? many : last === 1 ? one : last >= 2 && last <= 4 ? few : many
+  return `${n} ${label}`
+}
+
 /** Simple10: Подпись количества голов для карточки «Бомбардир». */
 export function pluralGoals(n: number): string {
-  if (n === 1) return '1 гол'
-  if (n >= 2 && n <= 4) return `${n} гола`
-  return `${n} голов`
+  return withPlural(n, 'гол', 'гола', 'голов')
 }
 
 /** Simple10: Подпись для «Ассистент». */
 export function pluralAssists(n: number): string {
-  if (n === 1) return '1 передача'
-  if (n >= 2 && n <= 4) return `${n} передачи`
-  return `${n} передач`
+  return withPlural(n, 'передача', 'передачи', 'передач')
 }
 
 /** Simple10: Подпись для «Вратарь». */
 export function pluralSaves(n: number): string {
-  if (n === 1) return '1 сейв'
-  if (n >= 2 && n <= 4) return `${n} сейва`
-  return `${n} сейвов`
+  return withPlural(n, 'сейв', 'сейва', 'сейвов')
 }

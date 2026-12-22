@@ -1,6 +1,7 @@
 import type { Player } from '../../../app/types/tournament'
 import { queryWithRetry } from '../../utils/db'
 import { mergePlayerPhotosFromDb } from '../../utils/mergePlayerPhotosFromDb'
+import { readPersonalHistory } from '../../utils/readTournamentRecords'
 
 // Полная запись турнира из БД — с JSON-полями для восстановления итогов.
 type TournamentArchiveFull = {
@@ -46,7 +47,10 @@ export default defineEventHandler(async (event) => {
     // MySQL возвращает JSON-поля как строки — парсим их перед отдачей клиенту.
     const rawPlayers = typeof row.players === 'string' ? JSON.parse(row.players) : row.players
     const playersList: Player[] = Array.isArray(rawPlayers) ? rawPlayers : []
-    const playersWithPhotos = await mergePlayerPhotosFromDb(playersList)
+    const [playersWithPhotos, personalHistory] = await Promise.all([
+      mergePlayerPhotosFromDb(playersList),
+      readPersonalHistory({ archiveId: row.id }),
+    ])
 
     return {
       id: row.id,
@@ -56,6 +60,7 @@ export default defineEventHandler(async (event) => {
       formatLabel: row.format_label ?? '',
       snapshot: typeof row.snapshot === 'string' ? JSON.parse(row.snapshot) : row.snapshot,
       players: playersWithPhotos,
+      ...personalHistory,
       assignmentByPlayerId: typeof row.teams === 'string' ? JSON.parse(row.teams) : row.teams,
       teamColors: typeof row.team_colors === 'string' ? JSON.parse(row.team_colors) : row.team_colors,
       createdAt: row.created_at,

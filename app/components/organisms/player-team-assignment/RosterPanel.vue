@@ -34,11 +34,10 @@
         </span>
       </div>
 
-      <!-- Два столбца: на lg тянутся по высоте, списки скроллятся внутри -->
-      <div class="grid min-h-0 gap-3 sm:grid-cols-2">
+      <div class="grid min-h-0 items-start gap-3 sm:grid-cols-2">
 
         <!-- Левый блок: игроки в команде -->
-        <div class="flex min-h-[12rem] flex-col gap-2">
+        <div class="flex flex-col gap-2">
           <!-- Заголовок блока с цифрой -->
           <div class="flex shrink-0 items-center justify-between gap-2 px-0.5">
             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">В команде</h3>
@@ -63,7 +62,7 @@
         </div>
 
         <!-- Правый блок: нераспределённые игроки с поиском -->
-        <div class="flex min-h-[12rem] flex-col gap-2">
+        <div class="flex flex-col gap-2">
           <!-- Заголовок блока с цифрой -->
           <div class="flex shrink-0 items-center justify-between gap-2 px-0.5">
             <h3 class="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-400">Свободные</h3>
