@@ -10,6 +10,7 @@ type TournamentArchiveFull = {
   tournament_date: string
   venue_label: string
   format_label: string
+  same_day_number: number
   snapshot: string
   players: string
   teams: string
@@ -31,8 +32,14 @@ export default defineEventHandler(async (event) => {
     const rows = await queryWithRetry<TournamentArchiveFull[]>(
       `SELECT id, tournament_name,
               DATE_FORMAT(tournament_date, '%Y-%m-%d') AS tournament_date,
-              venue_label, format_label, snapshot, players, teams, team_colors, created_at
-       FROM tournament_archives
+              venue_label, format_label, snapshot, players, teams, team_colors, created_at,
+              (SELECT COUNT(*) + 1 FROM tournament_archives earlier
+               WHERE earlier.tournament_date = a.tournament_date
+                 AND earlier.venue_label <=> a.venue_label
+                 AND earlier.format_label <=> a.format_label
+                 AND (earlier.created_at, earlier.id) < (a.created_at, a.id)
+              ) AS same_day_number
+       FROM tournament_archives a
        WHERE id = ?
        LIMIT 1`,
       [id],
@@ -58,6 +65,7 @@ export default defineEventHandler(async (event) => {
       tournamentDate: row.tournament_date,
       venueLabel: row.venue_label ?? '',
       formatLabel: row.format_label ?? '',
+      sameDayNumber: row.same_day_number,
       snapshot: typeof row.snapshot === 'string' ? JSON.parse(row.snapshot) : row.snapshot,
       players: playersWithPhotos,
       previousRecords,

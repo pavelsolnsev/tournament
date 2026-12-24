@@ -1,10 +1,10 @@
 <template>
   <div class="flex min-h-full flex-col bg-slate-100 dark:bg-slate-900 text-slate-900 dark:text-slate-100">
     <main class="mx-auto w-full min-w-0 max-w-4xl flex-1 px-4 pb-8 pt-4 sm:px-6 print:max-w-none print:!px-0 print:!pt-6">
-      <MoleculesSiteBreadcrumbs :current-label="tournament?.tournamentName || 'Турнир'" class="mb-5 print:hidden" />
+      <MoleculesSiteBreadcrumbs :current-label="seo?.breadcrumb || 'Турнир'" class="mb-5 print:hidden" />
 
       <div v-if="tournament" class="mb-4 flex items-center justify-between gap-2 print:hidden">
-        <h1 class="min-w-0 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{{ tournament.tournamentName || 'Турнир' }}</h1>
+        <h1 class="min-w-0 break-words text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">{{ seo?.heading || tournament.tournamentName || 'Турнир' }}</h1>
         <div class="flex shrink-0 gap-1">
           <button
             type="button"
@@ -121,7 +121,8 @@ import { normalizeTeamColorsMap, normalizeTeamName, resolveTeamColorIndexFor } f
 import { teamDisplayName } from '~/utils/teamDisplayName'
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import { archiveMatchVersion, type UpdateArchiveMatch } from '~/utils/archiveMatchStats'
-import { SITE_ORIGIN } from '~/utils/siteOrigin'
+import { tournamentUrl } from '~/utils/siteOrigin'
+import { tournamentArchiveSeo } from '~/utils/tournamentArchiveSeo'
 
 definePageMeta({ layout: 'landing' })
 
@@ -129,10 +130,11 @@ const route = useRoute()
 const id = route.params.id as string
 
 // Загружаем данные турнира по id из URL.
-const { data: tournament, error } = await useFetch<TournamentArchiveApiResponse>(`/api/tournaments/${id}`)
-
-// Абсолютный URL страницы — для canonical и текстового превью в соцсетях.
-const pageCanonical = computed(() => `${SITE_ORIGIN}/tournaments/${id}`)
+const { data: tournament, error } = await useFetch<TournamentArchiveApiResponse>(`/api/tournaments/${encodeURIComponent(id)}`)
+const event = useRequestEvent()
+if (event && error.value) {
+  setResponseStatus(event, error.value.statusCode === 404 ? 404 : 503)
+}
 
 // Нормализуем цвета команд — как в TournamentViewer.
 const teamColors = computed(() =>
@@ -156,7 +158,7 @@ const players = computed(() => tournament.value?.players ?? [])
 // Вычисляем итоги — те же вычисления что и у зрителя на главной.
 const tournamentSummary = computed(() => {
   const t = tournament.value
-  if (!t?.snapshot || t.snapshot.playedMatchesList.length === 0) return null
+  if (!t?.snapshot?.playedMatchesList?.length || !Array.isArray(t.snapshot.standingsRows)) return null
   return useTournamentSummary({
     players: players.value,
     previousRecords: t.previousRecords,
@@ -170,98 +172,41 @@ const tournamentSummary = computed(() => {
   })
 })
 
-const tournamentPageTitle = computed(() => tournament.value?.tournamentName.replace(/\s*—\s*/g, ' ').trim() || 'Итоги турнира')
-
-// Текст для соцсетей и поиска: название, чемпион по таблице, сухие цифры.
-const tournamentSeoDescription = computed(() => {
+const seo = computed(() => {
   const t = tournament.value
-  if (!t) return 'Итоги турнира РФОИ. Таблица, награды и матчи в архиве.'
-  const sum = tournamentSummary.value
-  if (!sum) {
-    return `Карточка турнира «${tournamentPageTitle.value}» в архиве РФОИ.`
-  }
-  const sorted = [...sum.standingsRows].sort((a, b) => a.place - b.place)
-  const champRaw = sorted[0]?.teamName ?? ''
-  const champ = champRaw
-    ? teamDisplayName(
-        champRaw,
-        resolveTeamColorIndexFor(champRaw, teamColors.value, sum.standingsRows, t.snapshot.playedMatchesList),
-      )
+  const summary = tournamentSummary.value
+  if (!t || !summary?.standingsRows.length) return null
+  const { standingsRows, stats } = summary
+  const winner = standingsRows.find(row => row.place === 1)?.teamName
+  const champion = winner
+    ? teamDisplayName(winner, resolveTeamColorIndexFor(winner, teamColors.value, standingsRows, t.snapshot.playedMatchesList))
     : ''
-  const { totalMatches, totalGoals, avgGoalsPerMatch } = sum.stats
-  const avg = Number.isInteger(avgGoalsPerMatch) ? String(avgGoalsPerMatch) : avgGoalsPerMatch.toFixed(1)
-  const bits = [
-    `Итоги турнира «${tournamentPageTitle.value}».`,
-    champ ? `Чемпион: ${champ}.` : '',
-    `${totalMatches} матчей, ${totalGoals} голов, в среднем ${avg} за матч.`,
-  ]
-  return bits.filter(Boolean).join(' ')
+  return tournamentArchiveSeo(t, { champion, totalMatches: stats.totalMatches, totalGoals: stats.totalGoals })
 })
 
+const pageTitle = computed(() => seo.value?.title ?? (error.value?.statusCode === 404 ? 'Турнир не найден' : 'Архив турниров РФОИ'))
+const description = computed(() => seo.value?.description ?? 'Архив турниров РФОИ по футболу в Раменском.')
+const pageCanonical = computed(() => seo.value?.url ?? tournamentUrl(id))
+
 useSeoMeta({
-  title: tournamentPageTitle,
-  description: tournamentSeoDescription,
+  title: pageTitle,
+  description,
   ogSiteName: 'РФОИ',
-  ogTitle: tournamentPageTitle,
-  ogDescription: tournamentSeoDescription,
+  ogTitle: pageTitle,
+  ogDescription: description,
   ogType: 'article',
   ogUrl: pageCanonical,
   ogLocale: 'ru_RU',
   twitterCard: 'summary_large_image',
-  twitterTitle: tournamentPageTitle,
-  twitterDescription: tournamentSeoDescription,
-  robots: 'index, follow',
+  twitterTitle: pageTitle,
+  twitterDescription: description,
+  robots: () => seo.value ? 'index, follow' : 'noindex, follow',
 })
 
-// Breadcrumbs для поисковиков — улучшает сниппет в выдаче.
-const breadcrumbSchema = computed(() =>
-  JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Главная', item: `${SITE_ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: 'Архив турниров', item: `${SITE_ORIGIN}/tournaments` },
-      { '@type': 'ListItem', position: 3, name: tournament.value?.tournamentName || 'Турнир', item: pageCanonical.value },
-    ],
-  }),
-)
-
-// SportsEvent — поисковик понимает что это спортивное событие с датой и местом.
-const sportsEventSchema = computed(() => {
-  const t = tournament.value
-  if (!t) return null
-  return JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'SportsEvent',
-    name: t.tournamentName,
-    ...(t.tournamentDate ? { startDate: t.tournamentDate } : {}),
-    url: pageCanonical.value,
-    sport: 'Футбол',
-    location: {
-      '@type': 'Place',
-      name: t.venueLabel || 'Раменское',
-      address: {
-        '@type': 'PostalAddress',
-        addressLocality: 'Раменское',
-        addressRegion: 'Московская область',
-        addressCountry: 'RU',
-      },
-    },
-    organizer: {
-      '@type': 'SportsOrganization',
-      name: 'Раменское Футбол Открытые Игры',
-      url: SITE_ORIGIN,
-    },
-  })
-})
-
-useHead({
-  link: [{ rel: 'canonical', href: pageCanonical }],
-  script: [
-    { type: 'application/ld+json', innerHTML: breadcrumbSchema },
-    { type: 'application/ld+json', innerHTML: sportsEventSchema },
-  ],
-})
+useHead(() => ({
+  link: seo.value ? [{ rel: 'canonical', href: seo.value.url }] : [],
+  script: seo.value?.scripts ?? [],
+}))
 
 // Состояние кнопки «Копировать ссылку» — на 2 секунды меняет иконку на галочку.
 const copied = ref(false)

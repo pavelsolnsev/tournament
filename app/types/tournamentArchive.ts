@@ -20,6 +20,7 @@ export type TournamentArchiveApiResponse = {
   tournamentDate: string
   venueLabel: string
   formatLabel: string
+  sameDayNumber?: number
   createdAt: string
   players: Player[]
   previousRecords?: PreviousTournamentRecords
