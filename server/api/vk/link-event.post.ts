@@ -9,6 +9,8 @@ import { writeTournamentStateCas } from '../../utils/tournamentStateCas'
 import { reserveFitsTeamSlots } from '../../utils/tournamentReservePolicy'
 import { readTournamentReserves } from '../../../app/utils/tournamentReserves'
 import { readVkListLink } from '../../utils/readVkListLink'
+import { readVkStartListPending } from '../../utils/vkStartListRequest'
+import { confirmedOpenGame } from '../../utils/openGame'
 
 const LINK_KEY = 'tournament_vk_link'
 
@@ -39,7 +41,9 @@ export default defineEventHandler(async (event) => {
 
   const updateSlots = body.update_team_slots === true
   if (!updateSlots) {
-    const payload = JSON.stringify({ peerId, gameEventId })
+    const request = body.vk_list_tournament === false ? await readVkStartListPending() : null
+    const openGame = confirmedOpenGame(request, peerId, Date.now())
+    const payload = JSON.stringify({ peerId, gameEventId, openGame })
     await queryWithRetry(
       `INSERT INTO app_state (key_name, value) VALUES (?, ?)
        ON DUPLICATE KEY UPDATE value = VALUES(value)`,

@@ -2,16 +2,11 @@
   <div class="space-y-4">
     <MoleculesSectionPanel title="Открытые игры РФОИ" icon="ball">
       <div class="space-y-4">
+        <MoleculesNextOpenGame
+          chat-url="https://vk.me/join/D/st103iIqXvHn2Y2tU1H1mHa2tomwwydbw="
+          community-url="https://vk.com/rmsfootball"
+        />
         <div class="space-y-2">
-          <p>На поле «Профилакторий» может сыграть любой желающий. На «Красном Знамени» проходят рейтинговые игры и турниры. Площадку и время ближайшей встречи организатор указывает в анонсе.</p>
-        </div>
-        <div class="space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/70 sm:p-4">
-          <h3 class="font-bold text-slate-950 dark:text-white">Сообщество и чат ВКонтакте</h3>
-          <p>Подпишись на сообщество и вступи в чат — там анонсы игр и турниров, запись и общение участников.</p>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <a href="https://vk.com/rmsfootball" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-3 text-sm font-semibold text-white hover:bg-emerald-600">Подписаться — РФОИ</a>
-            <a href="https://vk.me/join/D/st103iIqXvHn2Y2tU1H1mHa2tomwwydbw=" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-600 px-3 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-950">Вступить в чат</a>
-          </div>
           <p>Есть вопрос перед первой игрой? <a :href="VK_ORGANIZER_URL" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 underline dark:text-emerald-300">Напиши организатору в ВКонтакте</a>.</p>
         </div>
         <div class="space-y-2">
