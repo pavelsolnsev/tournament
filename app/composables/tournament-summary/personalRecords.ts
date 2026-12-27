@@ -1,4 +1,4 @@
-import { recordStats, teamRecordStats, type RecordImprovement } from '~/types/tournamentRecords'
+import { recordStats, teamRecordStats, type RecordHolders, type RecordImprovement } from '~/types/tournamentRecords'
 import type { SummaryParams } from './types'
 
 export const playerRecordLabels = { goals: 'Голы', assists: 'Передачи', saves: 'Сейвы', goalContributions: 'Гол + пас' }
@@ -11,14 +11,15 @@ export function recordImprovement(label: string, previous?: number, value?: numb
 
 export function mvpRecordImprovement(mvpId: number | undefined, { best, counts }: NonNullable<SummaryParams['previousRecords']>['mvp']) {
   if (mvpId === undefined || best <= 0) return
-  return recordImprovement('Награды MVP', best, (counts[mvpId] ?? 0) + 1)
+  return recordImprovement('MVP', best, (counts[mvpId] ?? 0) + 1)
 }
 
-function recordImprovements<Id, Stat extends string>(
+function recordImprovements<Id, Stat extends keyof RecordHolders>(
   rows: readonly { id: Id; values: Record<Stat, number> }[],
   stats: readonly Stat[],
   previous: Partial<Record<Stat, number>>,
   labels: Record<Stat, string>,
+  holders?: RecordHolders,
 ) {
   const records = new Map<Id, RecordImprovement[]>()
   for (const stat of stats) {
@@ -30,6 +31,7 @@ function recordImprovements<Id, Stat extends string>(
     }, before)
     const improvement = recordImprovement(labels[stat], before, best)
     if (!improvement) continue
+    if (holders?.[stat]?.length) improvement.previousHolders = holders[stat]
     for (const row of rows) {
       if (row.values[stat] !== best) continue
       const improvements = records.get(row.id) ?? []
@@ -48,10 +50,11 @@ export function personalRecords({ players, aggregatePlayerStats, previousRecords
     const { goals = 0, assists = 0, saves = 0 } = stats
     return [{ id: player.id, values: { goals, assists, saves, goalContributions: goals + assists } }]
   })
-  const records = recordImprovements(rows, recordStats, previousRecords.players, playerRecordLabels)
+  const records = recordImprovements(rows, recordStats, previousRecords.players, playerRecordLabels, previousRecords.holders)
 
   const mvp = mvpRecordImprovement(mvpId, previousRecords.mvp)
   if (mvp && mvpId !== undefined) {
+    if (previousRecords.holders?.mvp?.length) mvp.previousHolders = previousRecords.holders.mvp
     const improvements = records.get(mvpId) ?? []
     improvements.push(mvp)
     records.set(mvpId, improvements)
@@ -66,6 +69,9 @@ export function personalRecords({ players, aggregatePlayerStats, previousRecords
 export function teamPersonalRecords({ standingsRows, previousRecords }: SummaryParams) {
   if (!previousRecords) return []
   const rows = standingsRows.filter(row => row.played > 0 && row.teamName.trim())
-  const records = recordImprovements(rows.map(row => ({ id: row.teamName, values: row })), teamRecordStats, previousRecords.teams, teamRecordLabels)
+  const records = recordImprovements(
+    rows.map(row => ({ id: row.teamName, values: row })), teamRecordStats,
+    previousRecords.teams, teamRecordLabels, previousRecords.holders,
+  )
   return [...records].map(([teamName, improvements]) => ({ teamName, improvements }))
 }

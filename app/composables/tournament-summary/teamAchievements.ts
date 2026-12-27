@@ -73,7 +73,7 @@ export function buildTeamAchievements(standings: readonly StandingsRow[], matche
   const rows = [...gamesByTeam].map(([teamName, games]) => {
     const goalsFor = games.reduce((sum, game) => sum + game.scored, 0)
     const goalsAgainst = games.reduce((sum, game) => sum + game.conceded, 0)
-    return { teamName, games, goalsFor, average: goalsAgainst / games.length }
+    return { teamName, games, goalsFor, goalsAgainst, average: goalsAgainst / games.length }
   })
   const topGoals = Math.max(...rows.map(row => row.goalsFor))
   const lowAverage = Math.min(...rows.map(row => row.average))
@@ -82,27 +82,24 @@ export function buildTeamAchievements(standings: readonly StandingsRow[], matche
   const champion = standings.find(row => row.place === 1)?.teamName
   const places = new Map(standings.map(row => [row.teamName, row.place]))
 
-  return rows.flatMap(({ teamName, games, goalsFor, average }) => {
+  return rows.flatMap(({ teamName, games, goalsFor, goalsAgainst, average }) => {
     const achievements: TeamAchievement[] = []
     if (hasAttackLeader && goalsFor === topGoals) {
       achievements.push({ title: 'Лучшая атака', icon: 'ball', result: pluralGoals(goalsFor) })
     }
     if (hasDefenceLeader && average === lowAverage) {
-      achievements.push({
-        title: 'Лучшая оборона', icon: 'shield',
-        result: `Пропущено за матч · ${average.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}`,
-      })
+      achievements.push({ title: 'Лучшая оборона', icon: 'shield', result: pluralGoals(goalsAgainst) })
     }
 
     const winStreak = longestRun(games, won)
     if (games.length >= 2 && winStreak === games.length) {
-      achievements.push({ title: 'Выиграли все матчи', icon: 'trophy', result: `${matchCount(games.length)} подряд` })
+      achievements.push({ title: 'Выиграли все матчи', icon: 'trophy', result: matchCount(games.length) })
     } else if (games.length >= 2 && games.some(won) && !games.some(lost)) {
-      achievements.push({ title: 'Непобедимые', icon: 'trophy', result: `${matchCount(games.length)} без поражений` })
+      achievements.push({ title: 'Непобедимые', icon: 'trophy', result: matchCount(games.length) })
     } else if (winStreak >= 2) {
       achievements.push({
         title: 'Победная серия', icon: 'chart',
-        result: `${withPlural(winStreak, 'победа', 'победы', 'побед')} подряд`,
+        result: withPlural(winStreak, 'победа', 'победы', 'побед'),
       })
     }
 
@@ -114,7 +111,7 @@ export function buildTeamAchievements(standings: readonly StandingsRow[], matche
     )
     const cleanStreak = longestRun(games, game => game.conceded === 0)
     if (cleanStreak >= 2) {
-      achievements.push({ title: 'Сухая серия', icon: 'conceded', result: `${matchCount(cleanStreak)} подряд без пропущенных` })
+      achievements.push({ title: 'Сухая серия', icon: 'conceded', result: matchCount(cleanStreak) })
     } else {
       const cleanWin = games.find(game =>
         game.conceded === 0 && won(game) && game !== rout && game !== beatChampion && game !== recovered && !revenge?.includes(game.match),

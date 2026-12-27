@@ -121,15 +121,53 @@ describe('Отметки на карточках архива', () => {
     const baseline = event('old', 5)
     expect(tournamentArchiveHighlights(baseline, previous, [])).toEqual([])
     includeTournamentRecords(previous, baseline)
-    const current = { ...event('current', 6), mvpId: 2 }
+    const current = tournamentRecordEntry(tournament('current', {
+      aggregatePlayerStats: { 1: stats(0, 3, 2), 2: stats(6, 3, 8) },
+    }))
     expect(tournamentArchiveHighlights(current, previous, [])).toEqual([
-      { kind: 'record', label: '2 новых рекорда', detail: 'Голы 5 → 6' },
+      { kind: 'record', label: '2 рекорда', record: {
+        label: 'Голы', previous: 5, previousHolders: ['Иван'], value: 6, holders: ['Петя'],
+      } },
     ])
     includeTournamentRecords(previous, current)
-    expect(tournamentArchiveHighlights({ ...current, mvpId: undefined }, previous, [])).toEqual([])
-    expect(tournamentArchiveHighlights({ ...event('future', 7), mvpId: 2 }, previous, [])).toEqual([
-      { kind: 'record', label: '3 новых рекорда', detail: 'Голы 6 → 7' },
+    expect(tournamentArchiveHighlights(current, previous, [])).toEqual([
+      { kind: 'record', label: 'Рекорд', record: {
+        label: 'MVP', previous: 1, previousHolders: ['Иван', 'Петя'], value: 2, holders: ['Петя'],
+      } },
     ])
+    expect(tournamentArchiveHighlights({ ...current, mvpId: undefined }, previous, [])).toEqual([])
+    expect(tournamentArchiveHighlights(event('future', 7), previous, [])).toEqual([
+      { kind: 'record', label: '3 рекорда', record: {
+        label: 'Голы', previous: 6, previousHolders: ['Петя'], value: 7, holders: ['Иван'],
+      } },
+    ])
+  })
+
+  it('показывает всех владельцев прежнего и нового рекорда по сейвам', () => {
+    const previous = emptyTournamentRecords()
+    const event = (id: string, a: number, b: number) => tournamentRecordEntry(tournament(id, {
+      aggregatePlayerStats: { 1: stats(0, 0, a), 2: stats(0, 0, b) },
+    }))
+    includeTournamentRecords(previous, event('first', 13, 5))
+    includeTournamentRecords(previous, event('tie', 10, 13))
+    const next = event('new', 19, 19)
+    const highlights = tournamentArchiveHighlights(next, previous, [])
+    includeTournamentRecords(previous, next)
+    expect(highlights[0]?.record).toEqual({
+      label: 'Сейвы', previous: 13, previousHolders: ['Иван', 'Петя'], value: 19, holders: ['Иван', 'Петя'],
+    })
+  })
+
+  it('показывает названия команд при смене рекордсмена', () => {
+    const previous = emptyTournamentRecords()
+    const teamEvent = (id: string, name: string, wins: number) => tournamentRecordEntry({
+      ...tournament(id, { standingsRows: [row(name, wins, 4, 1)] }), players: [],
+    })
+    includeTournamentRecords(previous, teamEvent('old', 'Юг', 2))
+    const event = teamEvent('new', 'Север', 3)
+    expect(tournamentArchiveHighlights(event, previous, [])[0]?.record).toEqual({
+      label: 'Победы', previous: 2, previousHolders: ['Юг'], value: 3, holders: ['Север'],
+    })
   })
 
   it('отмечает равенство очков первых двух сыгравших команд', () => {
@@ -137,9 +175,22 @@ describe('Отметки на карточках архива', () => {
     const standings = [row('Юг', 3, 8, 1), { ...row('Север', 3, 7, 2), place: 2 }]
     const event = tournamentRecordEntry(tournament('equal', { standingsRows: standings }))
     expect(tournamentArchiveHighlights(event, previous, standings)).toEqual([{
-      kind: 'title-tiebreak', label: 'Титул по дополнительным показателям', detail: 'У лидеров по 10 очков',
+      kind: 'title-tiebreak', label: '«Юг» и «Север» набрали по 10 очков.',
+      detail: '«Юг» на первом месте по разнице мячей (+7 против +5).',
     }])
     const runnerUp = standings[1]!
+    const meeting = {
+      matchNumber: 1, homeTeam: 'Север', awayTeam: 'Юг', homeGoals: 1, awayGoals: 2,
+      homePlayers: [], awayPlayers: [], homeStats: {}, awayStats: {},
+    }
+    expect(tournamentArchiveHighlights(event, previous, standings, [meeting])[0]?.detail)
+      .toBe('«Юг» на первом месте по очкам в личных встречах (3 против 0).')
+    const reverse = { ...meeting, matchNumber: 2, homeGoals: 1, awayGoals: 0 }
+    expect(tournamentArchiveHighlights(event, previous, standings, [meeting, reverse])[0]?.detail)
+      .toContain('по разнице мячей')
+    expect(tournamentArchiveHighlights(event, previous, [standings[0]!, { ...runnerUp, goalDiff: 7 }])[0]?.detail)
+      .toContain('по забитым мячам (8 против 7)')
+    expect(tournamentArchiveHighlights(event, previous, standings, [reverse])[0]?.detail).toBe('Чемпион «Юг».')
     expect(tournamentArchiveHighlights(event, previous, [standings[0]!, { ...runnerUp, played: 0 }])).toEqual([])
   })
 })
@@ -187,12 +238,14 @@ describe('Чтение рекордов из архива', () => {
       archived('earlier', '2026-01-30', [row('Запад', 7, 12, 1)], 5, 1),
       archived('older', '2026-01-01', [row('Синие', 3, 15, 12)], 4, 1),
     ])
-    expect(await readPreviousTournamentRecords({ archiveId: 'current' })).toEqual({
+    expect(await readPreviousTournamentRecords({ archiveId: 'current' })).toMatchObject({
+      holders: { goals: ['Иван'], goalsFor: ['Синие'], wins: ['Запад'], mvp: ['Иван'] },
       players: { goals: 5, assists: 3, saves: 2, goalContributions: 8 },
       teams: { wins: 7, points: 22, goalsFor: 15, goalDiff: 11 },
       mvp: { best: 2, counts: { 1: 2 } },
     })
-    expect(await readPreviousTournamentRecords({ date: '2026-01-01' })).toEqual({
+    expect(await readPreviousTournamentRecords({ date: '2026-01-01' })).toMatchObject({
+      holders: { goals: ['Иван'], wins: ['Синие'], mvp: ['Иван'] },
       players: { goals: 4, assists: 3, saves: 2, goalContributions: 7 },
       teams: { wins: 3, points: 10, goalsFor: 15, goalDiff: 3 },
       mvp: { best: 1, counts: { 1: 1 } },

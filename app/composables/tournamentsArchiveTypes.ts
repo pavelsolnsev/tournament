@@ -1,7 +1,10 @@
+import type { RecordImprovement } from '~/types/tournamentRecords'
+
 export type ArchiveHighlight = {
   kind: 'record' | 'title-tiebreak'
   label: string
   detail?: string
+  record?: RecordImprovement & { holders: string[] }
 }
 
 /** Строка списка архива — совпадает с ответом GET /api/tournaments. */

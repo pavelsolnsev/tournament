@@ -1,10 +1,10 @@
 <template>
   <MoleculesSectionPanel id="summary-team-mvps" title="MVP команд" icon="star">
-    <div class="grid items-start gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 sm:grid-cols-2">
       <div
         v-for="teamMvp in teamMvps"
         :key="teamMvp.teamName"
-        class="min-w-0 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/50"
+        class="min-w-0 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/50 sm:last:odd:col-span-2"
       >
         <h3 class="flex items-center gap-2 text-sm font-bold [overflow-wrap:anywhere]">
           <AtomsTeamMarkerOrLogo :team-name="teamMvp.teamName" :marker="teamMvp.teamMarker" size="md" />

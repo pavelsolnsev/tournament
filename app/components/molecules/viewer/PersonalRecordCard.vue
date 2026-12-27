@@ -5,17 +5,14 @@
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
         <h4 class="min-w-0 text-sm font-bold leading-tight [overflow-wrap:anywhere]">{{ name }}</h4>
         <span class="inline-flex rounded-md bg-emerald-100 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300">
-          {{ improvements.length === 1 ? 'Новый рекорд' : 'Новые рекорды' }}
+          {{ recordCountLabel(improvements.length) }}
         </span>
       </div>
       <dl class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs leading-normal text-slate-600 dark:text-slate-300 sm:text-sm">
-        <div v-for="record in improvements" :key="record.label" class="inline-flex flex-wrap gap-x-1.5">
+        <div v-for="record in improvements" :key="record.label" class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5">
           <dt>{{ record.label }}</dt>
-          <dd class="whitespace-nowrap tabular-nums">
-            <span class="sr-only">Было </span>{{ record.previous }}
-            <span aria-hidden="true"> → </span>
-            <span class="sr-only">Стало </span>
-            <strong class="text-emerald-800 dark:text-emerald-300">{{ record.value }}</strong>
+          <dd class="min-w-0">
+            <MoleculesViewerRecordChange :record="record" />
           </dd>
         </div>
       </dl>
@@ -25,6 +22,7 @@
 
 <script setup lang="ts">
 import type { RecordImprovement } from '~/types/tournamentRecords'
+import { recordCountLabel } from '~/utils/tournamentSummaryPlurals'
 
 defineProps<{ name: string; improvements: RecordImprovement[] }>()
 </script>

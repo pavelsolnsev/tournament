@@ -159,6 +159,7 @@ const tournamentSummary = computed(() => {
     standingsRows: snap.standingsRows,
     playerRatingDeltas: snap.playerRatingDeltas,
     tournamentRatingDeltas: snap.tournamentRatingDeltas,
+    previewMvpBonuses: true,
     teamColors: teamColors.value,
   });
 });

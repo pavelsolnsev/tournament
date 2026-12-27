@@ -6,7 +6,7 @@
       :mvp="mvp"
       :class="{ 'mb-3': showStatAwards }"
     />
-    <div v-if="showStatAwards" class="grid items-start gap-3 sm:grid-cols-2">
+    <div v-if="showStatAwards" class="grid gap-3 sm:grid-cols-2">
       <AtomsAwardCard
         v-if="topScorers.length > 0"
         icon="ball"

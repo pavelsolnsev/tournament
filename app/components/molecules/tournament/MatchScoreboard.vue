@@ -21,7 +21,7 @@
       <AtomsTeamMarkerOrLogo :team-name="side.name" :marker="side.marker" :size="featured ? 'xl' : compact ? 'md' : 'lg'" aria-hidden="true" />
       <span class="max-w-full text-sm font-bold leading-tight [overflow-wrap:anywhere]">{{ side.label }}</span>
     </span>
-    <span class="col-start-2 row-start-1 flex flex-col items-center gap-1">
+    <span class="col-start-2 row-span-2 row-start-1 grid grid-rows-subgrid items-center justify-items-center gap-1">
       <span
         class="score grid min-w-16 items-center gap-1 rounded-lg px-2 py-1 text-xl font-extrabold leading-tight tabular-nums ring-1 ring-inset"
         :class="[scoreClass, { 'score-draw': match.homeGoals === match.awayGoals }]"
@@ -78,7 +78,7 @@ const sides = computed(() => [sideInfo('home'), sideInfo('away')] as const)
 }
 
 .team {
-  grid-row: 1;
+  grid-row: 1 / span 2;
 }
 
 .home {
@@ -111,10 +111,11 @@ div.scoreboard .score {
 
 @container (min-width: 29rem) {
   .scoreboard {
-    @apply gap-5 px-4;
+    @apply gap-x-5 gap-y-1 px-4;
   }
 
   .team {
+    grid-row: 1;
     @apply flex-row justify-start gap-3 text-left;
   }
 
@@ -135,10 +136,11 @@ div.scoreboard .score {
 }
 
 .compact.scoreboard {
-  @apply gap-2 px-2 py-2;
+  @apply gap-x-2 gap-y-1 p-2;
 }
 
 .compact .team {
+  grid-row: 1;
   @apply gap-1.5;
 }
 
@@ -151,11 +153,11 @@ div.scoreboard .score {
 }
 
 .compact .team > span:last-child {
-  @apply text-xs sm:text-sm;
+  @apply text-xs leading-4 sm:text-sm sm:leading-5;
 }
 
 .compact.scoreboard .score {
-  @apply min-w-14 gap-1 py-0.5 text-lg;
+  @apply min-w-14 gap-1 py-1 text-lg leading-6;
 }
 
 .featured.scoreboard {
@@ -170,6 +172,7 @@ div.scoreboard .score {
 }
 
 .featured .team {
+  grid-row: 1 / span 2;
   @apply flex-col justify-center gap-2 text-center;
 }
 

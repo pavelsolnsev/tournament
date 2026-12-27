@@ -109,13 +109,15 @@
               <li
                 v-for="highlight in tournament.highlights"
                 :key="highlight.kind"
-                class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs leading-normal text-amber-900 dark:text-amber-200"
+                class="flex min-w-0 flex-wrap items-center gap-1.5 text-xs leading-normal text-amber-900 dark:text-amber-200"
               >
                 <span class="inline-flex min-w-0 items-center gap-1.5 font-bold">
                   <AtomsRankingStatIcon :icon="highlight.kind === 'record' ? 'star' : 'trophy'" class="size-4 shrink-0" />
                   {{ highlight.label }}
+                  <span v-if="highlight.record" class="font-medium">{{ highlight.record.label }}</span>
                 </span>
-                <span v-if="highlight.detail" class="tabular-nums text-amber-800 dark:text-amber-100">{{ highlight.detail }}</span>
+                <MoleculesViewerRecordChange v-if="highlight.record" :record="highlight.record" :holders="highlight.record.holders" />
+                <span v-else-if="highlight.detail" class="tabular-nums text-amber-800 dark:text-amber-100">{{ highlight.detail }}</span>
               </li>
             </ul>
 

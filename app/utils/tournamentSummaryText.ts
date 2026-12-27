@@ -165,17 +165,17 @@ function buildAwardsBlock(p: TournamentTextExportParams): string[] {
   const rc = p.summary.ratingChanges
   if (rc.up.length > 0 || rc.down.length > 0) {
     lines.push('', 'РЕЙТИНГ ЗА ТУРНИР', '-'.repeat(40))
-    if (!rc.withTournamentBonus) lines.push('(изменение за матчи, без бонусов за турнир)')
+    if (!rc.withTournamentBonus) lines.push('(только за матчи)')
     const ratingLine = (w: AwardWinner) => {
       const team = w.teamName ? ` (${marker(w.teamName)} ${teamDisplayNameByMarker(w.teamName, marker(w.teamName))})` : ''
       return `${nameById[w.playerId] ?? w.name}${team} — ${formatDelta(w.value)}`
     }
     if (rc.up.length > 0) {
-      lines.push('Больше всех прибавили:')
+      lines.push('Рост:')
       for (const w of rc.up) lines.push(`   ${ratingLine(w)}`)
     }
     if (rc.down.length > 0) {
-      lines.push('Больше всех потеряли:')
+      lines.push('Снижение:')
       for (const w of rc.down) lines.push(`   ${ratingLine(w)}`)
     }
   }
@@ -277,7 +277,10 @@ function buildRecordsBlock({ summary, teamMarker }: TournamentTextExportParams) 
     { title: 'НОВЫЕ РЕКОРДЫ КОМАНД', records: teamRecords },
   ]
   return groups.flatMap(({ title, records }) => records.length ? ['', title, '-'.repeat(40), ...records.map(record => {
-    const changes = record.improvements.map(item => `${item.label} ${item.previous} → ${item.value}`)
+    const changes = record.improvements.map(item => {
+      const before = item.previousHolders?.length ? `${item.previousHolders.join(', ')} ${item.previous}` : item.previous
+      return `${item.label} ${before} → ${item.value}`
+    })
     return `${record.name} — ${changes.join(', ')}`
   })] : [])
 }
@@ -327,7 +330,7 @@ export function buildTournamentSummaryText(params: TournamentTextExportParams): 
     buildStatsBlock(params),
     buildStandingsBlock(params),
     buildAwardsBlock(params),
-    buildAchievementsBlock('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ОДИН МАТЧ', params.summary.matchNominations, params.teamMarker),
+    buildAchievementsBlock('НОМИНАЦИИ ЗА ОДИН МАТЧ', params.summary.matchNominations, params.teamMarker),
     buildTeamAchievementsBlock(params),
     buildRostersBlock(params),
     buildMatchesBlock(params),

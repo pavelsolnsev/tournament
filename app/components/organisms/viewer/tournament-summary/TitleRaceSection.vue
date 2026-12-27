@@ -1,7 +1,7 @@
 <template>
   <MoleculesSectionPanel v-if="frame" id="summary-race" title="Борьба за чемпионство" icon="chart">
     <div class="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-800/50 sm:p-4">
-      <div class="flex items-center justify-between gap-2">
+      <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
         <button
           type="button"
           class="grid size-10 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 transition-colors duration-200 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:opacity-30 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-700 print:hidden"
@@ -11,13 +11,15 @@
         >
           <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
         </button>
-        <div class="min-w-0 flex-1 text-center" aria-live="polite">
+        <div class="contents text-center sm:block" aria-live="polite">
           <p class="text-xs font-medium text-slate-600 dark:text-slate-300">После матча № {{ frame.match.matchNumber }}</p>
-          <div class="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-sm font-bold leading-tight [overflow-wrap:anywhere] sm:text-base">
-            <span>{{ label(frame.match.homeTeam) }}</span>
-            <span class="rounded-md bg-slate-100 px-2 py-1 tabular-nums dark:bg-slate-700">{{ frame.match.homeGoals }}:{{ frame.match.awayGoals }}</span>
-            <span>{{ label(frame.match.awayTeam) }}</span>
-          </div>
+          <MoleculesViewerSummaryMatchLine
+            :match="frame.match"
+            :team-marker-for-row="teamMarkerForRow"
+            :score-pill-class="scorePillClass"
+            :show-number="false"
+            class="col-span-3 row-start-2 font-semibold sm:mt-1 sm:text-sm"
+          />
         </div>
         <button
           type="button"
@@ -89,7 +91,7 @@
     </div>
 
     <p class="my-3 text-xs leading-normal text-slate-600 dark:text-slate-300 print:hidden">
-      Выберите матч на графике или нажмите на команду, чтобы выделить её линию.
+      Выберите матч на графике или команду в таблице.
     </p>
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white text-xs tabular-nums dark:border-slate-700 dark:bg-slate-800/50 sm:text-sm print:mt-3">
       <div class="flex items-center gap-2 px-2 py-2 font-medium text-slate-600 dark:text-slate-300 sm:px-3">
@@ -121,17 +123,22 @@
         </span>
       </button>
     </div>
-    <p class="mt-2 text-xs text-slate-600 dark:text-slate-300">Последние 5 игр команды. Самая свежая справа.</p>
+    <p class="mt-2 text-xs text-slate-600 dark:text-slate-300">5 игр. Последняя справа.</p>
   </MoleculesSectionPanel>
 </template>
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import type { TitleRace } from '~/composables/tournament-summary/titleRace'
+import type { PlayedMatch } from '~/composables/tournament-standings/types'
 import { teamMarkerRgb } from '~/composables/useTeamColors'
 import { teamDisplayNameByMarker } from '~/utils/teamDisplayName'
 
-const props = defineProps<{ race: TitleRace, teamMarkerForRow: (name: string) => string }>()
+const props = defineProps<{
+  race: TitleRace
+  teamMarkerForRow: (name: string) => string
+  scorePillClass: (match: PlayedMatch) => string
+}>()
 const selected = ref(props.race.length - 1)
 const highlight = ref('')
 const frame = computed(() => props.race[selected.value])

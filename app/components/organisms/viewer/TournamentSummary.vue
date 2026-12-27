@@ -44,6 +44,7 @@
     <OrganismsViewerTournamentSummaryTitleRaceSection
       v-if="props.summary.titleRace.length"
       :race="props.summary.titleRace"
+      :score-pill-class="scorePillClass"
       :team-marker-for-row="teamMarkerForRow"
     />
 
@@ -60,15 +61,17 @@
     <OrganismsViewerTournamentSummaryAchievementsSection
       v-if="props.summary.matchNominations.length"
       id="summary-nominations"
-      title="Дополнительные номинации за один матч"
+      title="Номинации за один матч"
       icon="star"
       :awards="props.summary.matchNominations"
+      :score-pill-class="scorePillClass"
       :team-marker-for-row="teamMarkerForRow"
     />
 
     <OrganismsViewerTournamentSummaryTeamAchievementsSection
       v-if="props.summary.teamAchievements.length"
       :groups="props.summary.teamAchievements"
+      :score-pill-class="scorePillClass"
       :team-marker-for-row="teamMarkerForRow"
     />
 
@@ -286,11 +289,11 @@ const summaryNavItems = computed(() => {
   if (props.summary.teamAchievements.length) items.push({ href: '#summary-team-achievements', label: 'Достижения команд' })
   if (hasRatingChanges.value) items.push({ href: '#summary-rating', label: 'Рейтинг' })
   if (props.summary.yellowCards.length > 0) items.push({ href: '#summary-yellows', label: 'Карточки' })
-  if (hasRosterData.value) items.push({ href: '#summary-rosters', label: 'Составы' })
   if (props.summary.teamMvps.length > 0) items.push({ href: '#summary-team-mvps', label: 'MVP команд' })
-  if (hasPlayedMatches.value) items.push({ href: '#summary-results', label: 'Матчи' })
   if (props.summary.stats.topScoringMatch) items.push({ href: '#summary-top-match', label: 'Топ-матч' })
   if (props.summary.headToHead.length) items.push({ href: '#summary-head-to-head', label: 'Очные встречи' })
+  if (hasPlayedMatches.value) items.push({ href: '#summary-results', label: 'Матчи' })
+  if (hasRosterData.value) items.push({ href: '#summary-rosters', label: 'Составы' })
   items.push({ href: '#summary-links', label: 'Ссылки' })
   return items
 })

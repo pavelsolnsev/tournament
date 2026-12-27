@@ -5,6 +5,10 @@ export function withPlural(n: number, one: string, few: string, many: string): s
   return `${n} ${label}`
 }
 
+export function recordCountLabel(count: number) {
+  return count === 1 ? 'Рекорд' : withPlural(count, 'рекорд', 'рекорда', 'рекордов')
+}
+
 /** Simple10: Подпись количества голов для карточки «Бомбардир». */
 export function pluralGoals(n: number): string {
   return withPlural(n, 'гол', 'гола', 'голов')

@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { useId, useTemplateRef } from 'vue'
 import { useTournamentSummary } from '~/composables/useTournamentSummary'
 import type { SummaryParams } from '~/composables/tournament-summary/types'
 import { personalRecords } from '~/composables/tournament-summary/personalRecords'
@@ -13,11 +14,19 @@ import TeamAchievementsSection from '~/components/organisms/viewer/tournament-su
 import MoleculesDropdownSelect from '~/components/molecules/DropdownSelect.vue'
 import MoleculesSectionPanel from '~/components/molecules/SectionPanel.vue'
 import MoleculesViewerPersonalRecordCard from '~/components/molecules/viewer/PersonalRecordCard.vue'
+import MoleculesViewerRecordChange from '~/components/molecules/viewer/RecordChange.vue'
+import MoleculesViewerSummaryMatchLine from '~/components/molecules/viewer/SummaryMatchLine.vue'
+import MoleculesViewerTeamPairLabel from '~/components/molecules/viewer/TeamPairLabel.vue'
+import TournamentSummaryNavigation from '~/components/molecules/viewer/TournamentSummaryNavigation.vue'
 import MoleculesTournamentMatchScoreboard from '~/components/molecules/tournament/MatchScoreboard.vue'
 
 const players = ['Иван', 'Пётр', 'Максим', 'Виктор', 'Алексей'].map((name, index) => ({ id: index + 1, name, username: null }))
 const [north, south, west] = ['Север', 'Юг', 'Запад'] as const
-const global = { components: { MoleculesSectionPanel }, stubs: { AtomsRankingStatIcon: true, AtomsPlayerAvatar: true } }
+const global = {
+  components: { MoleculesSectionPanel, MoleculesViewerSummaryMatchLine },
+  stubs: { AtomsRankingStatIcon: true, AtomsPlayerAvatar: true, AtomsTeamMarkerOrLogo: true },
+}
+const matchProps = { teamMarkerForRow: () => '🔵', scorePillClass: () => 'score-test' }
 
 function stats(goals = 0, assists = 0, saves = 0, yellows = 0, reds = 0): PlayerMatchStats {
   return { goals, assists, saves, yellows, reds }
@@ -53,6 +62,43 @@ function fixture(): SummaryParams {
   }
 }
 
+describe('Итоги до сохранения турнира', () => {
+  it('показывает бонусы MVP при показе итогов, исключая двойное начисление', () => {
+    const data = fixture()
+    const preview = useTournamentSummary({ ...data, previewMvpBonuses: true })
+    expect(preview.mvp[0]).toMatchObject({ playerId: 1, mvpRatingBonus: 2 })
+    expect(preview.teamMvps.find(row => row.teamName === north)?.players[0]?.mvpRatingBonus).toBeUndefined()
+    expect(preview.teamMvps.find(row => row.teamName === south)?.players[0]).toMatchObject({ playerId: 2, mvpRatingBonus: 1 })
+    expect(data.playerRatingDeltas).toEqual({})
+    expect(useTournamentSummary(data).mvp[0]?.mvpRatingBonus).toBeUndefined()
+    const archive = useTournamentSummary({ ...data, tournamentRatingDeltas: { 1: 2.2, 2: 1.2, 3: 0.2 } })
+    expect(archive.mvp[0]?.mvpRatingBonus).toBe(2)
+    expect(archive.teamMvps.find(row => row.teamName === south)?.players[0]?.mvpRatingBonus).toBe(1)
+    expect(archive.teamMvps.find(row => row.teamName === west)?.players[0]?.mvpRatingBonus).toBeUndefined()
+  })
+
+  it('учитывает жёлтые карточки и победы при равных результатах MVP', () => {
+    const data = fixture()
+    data.players = [players[0]!, players[3]!]
+    data.aggregatePlayerStats = { 1: stats(1, 0, 0, 1), 4: stats(1) }
+    data.previewMvpBonuses = true
+    expect(useTournamentSummary(data).mvp[0]?.playerId).toBe(4)
+    data.aggregatePlayerStats[1] = stats(1)
+    data.playedMatchesList = [match(1, north, south, { 4: stats(1) }, {})]
+    expect(useTournamentSummary(data).mvp[0]?.playerId).toBe(4)
+  })
+
+  it('сворачивает навигацию в одну строку и сохраняет ссылки разделов', async () => {
+    const navItems = [{ href: '#summary-awards', label: 'Награды' }, { href: '#summary-rating', label: 'Рейтинг' }]
+    const page = mount(TournamentSummaryNavigation, { props: { navItems } })
+    expect(page.get('details').attributes('open')).toBeUndefined()
+    await page.get('summary').trigger('click')
+    expect(page.get('details').attributes('open')).toBeDefined()
+    expect(page.findAll('a').map(link => link.attributes('href'))).toEqual(navItems.map(item => item.href))
+    page.unmount()
+  })
+})
+
 describe('Номинации и достижения', () => {
   it('учитывает обе стороны, равные результаты и разные голевые достижения за один матч', () => {
     const params = fixture()
@@ -69,10 +115,12 @@ describe('Номинации и достижения', () => {
     expect(params.playedMatchesList[0]?.matchNumber).toBe(6)
 
     const page = mount(AchievementsSection, {
-      props: { title: 'Номинации', icon: 'star', awards: summary.matchNominations, teamMarkerForRow: () => '🔵' },
+      props: { title: 'Номинации', icon: 'star', awards: summary.matchNominations, ...matchProps },
       global: { ...global, stubs: { ...global.stubs, AtomsTeamMarkerOrLogo: true } },
     })
-    expect(page.get('article').text()).toContain('Матч №3 · Запад — Север · 0:5')
+    const scoreboard = page.getComponent(MoleculesViewerSummaryMatchLine)
+    expect(scoreboard.text()).toMatch(/Матч №3\s*Запад\s*0:5\s*Север/)
+    expect(scoreboard.get('strong').classes()).toContain('score-test')
     page.unmount()
   })
 
@@ -82,9 +130,9 @@ describe('Номинации и достижения', () => {
       teamName: north,
       achievements: [
         { title: 'Лучшая атака', result: '10 голов' },
-        { title: 'Лучшая оборона', result: expect.stringContaining('0,4') },
-        { title: 'Непобедимые', result: '5 матчей без поражений' },
-        { title: 'Сухая серия', result: '3 матча подряд без пропущенных' },
+        { title: 'Лучшая оборона', result: '2 гола' },
+        { title: 'Непобедимые', result: '5 матчей' },
+        { title: 'Сухая серия', result: '3 матча' },
         { title: 'Разгром турнира', matches: [{ matchNumber: 3 }] },
       ],
     }])
@@ -111,11 +159,15 @@ describe('Номинации и достижения', () => {
     }))
 
     const section = mount(TeamAchievementsSection, {
-      props: { groups: teamAchievements, teamMarkerForRow: () => '🔵' },
+      props: { groups: teamAchievements, ...matchProps },
       global: { ...global, stubs: { ...global.stubs, AtomsTeamMarkerOrLogo: true } },
     })
     expect(section.findAll('article h3').map(heading => heading.text())).toEqual([north, south, west])
-    expect(section.text()).toContain('Матч №4 · Юг — Запад · 2:1')
+    const revenge = section.findAll('li').find(row => row.text().includes('Реванш'))!
+    expect(revenge.findAllComponents(MoleculesViewerSummaryMatchLine).map(row => row.text())).toEqual([
+      expect.stringMatching(/Матч №2\s*Запад\s*1:0\s*Юг/),
+      expect.stringMatching(/Матч №4\s*Юг\s*2:1\s*Запад/),
+    ])
     section.unmount()
   })
 
@@ -132,7 +184,7 @@ describe('Номинации и достижения', () => {
     const summary = useTournamentSummary(params)
     expect(summary.matchNominations).toEqual([])
     expect(summary.teamAchievements).toEqual([])
-    const section = mount(TeamAchievementsSection, { props: { groups: [], teamMarkerForRow: () => '🔵' }, global })
+    const section = mount(TeamAchievementsSection, { props: { groups: [], ...matchProps }, global })
     expect(section.find('section').exists()).toBe(false)
     section.unmount()
   })
@@ -155,14 +207,14 @@ describe('Новые рекорды', () => {
         { label: 'Голы', previous: 5, value: 7 },
         { label: 'Сейвы', previous: 3, value: 4 },
         { label: 'Гол + пас', previous: 7, value: 8 },
-        { label: 'Награды MVP', previous: 2, value: 3 },
+        { label: 'MVP', previous: 2, value: 3 },
       ],
     }])
     const text = buildTournamentSummaryText({ ...data, summary, tournamentName: 'Кубок', teamMarker: () => '🔴' })
     expect(text).toContain('Голы 5 → 7')
     expect(text).toContain('Пента-трик')
     expect(text).toContain('Матч №3 · Запад — Север · 0:5')
-    expect(text).toContain('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ОДИН МАТЧ')
+    expect(text).toContain('НОМИНАЦИИ ЗА ОДИН МАТЧ')
     expect(text).not.toContain('ДОПОЛНИТЕЛЬНЫЕ НОМИНАЦИИ ЗА ТУРНИР')
     expect(text).toContain('ОЧНЫЕ ВСТРЕЧИ')
     expect(text).toContain('Север — 🔴 Юг · Голы 4:1 · Очки 5:2 · № 1, 4, 5')
@@ -178,13 +230,14 @@ describe('Новые рекорды', () => {
     const page = mount(PersonalRecordsSection, {
       props: { records: [], teamRecords: [], teamMarkerForRow: () => '🔵' },
       global: {
-        components: { ...global.components, MoleculesViewerPersonalRecordCard },
+        components: { ...global.components, MoleculesViewerPersonalRecordCard, MoleculesViewerRecordChange },
         stubs: { ...global.stubs, AtomsTeamMarkerOrLogo: true },
       },
     })
     expect(page.find('section').exists()).toBe(false)
     data.previousRecords = {
       players: { goals: 6, assists: 5, saves: 3 },
+      holders: { saves: ['Олег'] },
       teams: { wins: 1, points: 9, goalsFor: 5, goalDiff: -1 },
       mvp: { best: 0, counts: {} },
     }
@@ -202,9 +255,11 @@ describe('Новые рекорды', () => {
     await page.setProps({ records: summary.personalRecords, teamRecords: summary.teamPersonalRecords })
     expect(page.findAll('h3').map(heading => heading.text())).toEqual(['Игроки', 'Команды'])
     expect(page.findAll('li')).toHaveLength(5)
+    expect(page.text()).toContain('Олег')
+    expect(page.findAll('strong').map(value => value.text())).toContain('4')
     expect(page.findAll('li.hidden')).toHaveLength(0)
     expect(page.find('button').exists()).toBe(false)
-    expect(page.findAll('li').at(-1)?.text()).toContain('Новые рекорды')
+    expect(page.findAll('li').at(-1)?.text()).toContain('3 рекорда')
     const text = buildTournamentSummaryText({ ...data, summary, tournamentName: 'Кубок', teamMarker: () => '🔵' })
     expect(text).toContain('НОВЫЕ РЕКОРДЫ КОМАНД')
     expect(text).toContain('Голы 5 → 10')
@@ -223,15 +278,18 @@ describe('Очные встречи', () => {
     expect(headToHead[2]).toMatchObject({ teamA: west, teamB: north, gfA: 1, gfB: 6, ptsA: 1, ptsB: 4 })
   })
 
-  it('показывает встречи выбранной пары и раскрывает протокол', async () => {
+  it('показывает встречи выбранной пары и раскрывает протокол', async ({ onTestFinished }) => {
+    vi.stubGlobal('useId', useId)
+    vi.stubGlobal('useTemplateRef', useTemplateRef)
+    onTestFinished(() => { vi.unstubAllGlobals() })
     const { headToHead } = useTournamentSummary(fixture())
     const page = mount(HeadToHeadSection, {
       props: { pairs: headToHead, teamMarkerForRow: () => '🔵', scorePillClass: () => '', playerAvatarsById: {} },
       global: {
-        components: { ...global.components, MoleculesTournamentMatchScoreboard, MoleculesDropdownSelect },
+        components: { ...global.components, MoleculesTournamentMatchScoreboard, MoleculesDropdownSelect, MoleculesViewerTeamPairLabel },
         stubs: {
           ...global.stubs, AtomsPitchDecoration: true, AtomsTeamMarkerOrLogo: true,
-          MoleculesDropdownSelect: true,
+          teleport: true,
           OrganismsTournamentPlayedMatchesPlayedMatchDetails: { template: '<div>Протокол</div>' },
         },
       },
@@ -240,9 +298,16 @@ describe('Очные встречи', () => {
     await page.get('li button').trigger('click')
     expect(page.text()).toContain('Протокол')
     const select = page.getComponent(MoleculesDropdownSelect)
-    expect(select.props('modelValue')).toBe(headToHead[0]!.id)
-    select.vm.$emit('update:modelValue', headToHead[1]!.id)
-    await page.vm.$nextTick()
+    const trigger = select.get('button')
+    select.element.getBoundingClientRect = () => new DOMRect(10, 10, 300, 48)
+    expect(trigger.attributes('aria-label')).toBe('Пара команд: Север против Юг')
+    expect(trigger.findAll('atoms-team-marker-or-logo-stub')).toHaveLength(2)
+    await trigger.trigger('click')
+    const options = select.findAll('[role="option"]')
+    expect(options).toHaveLength(3)
+    expect(options[1]?.text()).toContain('VS')
+    await options[1]!.trigger('click')
+    expect(trigger.attributes('aria-label')).toBe('Пара команд: Юг против Запад')
     expect(select.props('modelValue')).toBe(headToHead[1]!.id)
     expect(page.get('table').text()).toContain(west)
     expect(page.findAll('li')).toHaveLength(1)
@@ -272,7 +337,7 @@ describe('Борьба за чемпионство', () => {
     data.playedMatchesList.push(match(7, north, west, {}, { 3: stats(1) }))
     const race = useTournamentSummary(data).titleRace
     expect(race.at(-1)?.table[0]?.form).toEqual(['В', 'Н', 'Н', 'Н', 'П'])
-    const page = mount(TitleRaceSection, { props: { race, teamMarkerForRow: () => '🔵' }, global })
+    const page = mount(TitleRaceSection, { props: { race, ...matchProps }, global })
     expect(page.get('[aria-live]').text()).toContain('№ 7')
     expect(page.findAll('polyline')).toHaveLength(3)
     await page.get('[aria-label="Предыдущий матч"]').trigger('click')

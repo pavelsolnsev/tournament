@@ -96,7 +96,9 @@ export default defineEventHandler(async () => {
           assignmentByPlayerId: assignment ?? {},
           teamColors: teamColors ?? {},
         })
-        highlights = tournamentArchiveHighlights(entry, previousRecords, snapshot.standingsRows ?? [])
+        highlights = tournamentArchiveHighlights(
+          entry, previousRecords, snapshot.standingsRows ?? [], snapshot.playedMatchesList ?? [], teamColors ?? {},
+        )
         includeTournamentRecords(previousRecords, entry)
       }
 

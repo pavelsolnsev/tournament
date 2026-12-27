@@ -79,5 +79,6 @@ export type SummaryParams = {
   playerRatingDeltas: Record<number, number>
   /** Полное изменение рейтинга за турнир (с бонусами) — есть только в архивах после этой правки. */
   tournamentRatingDeltas?: Record<number, number>
+  previewMvpBonuses?: boolean
   teamColors?: Record<string, number>
 }

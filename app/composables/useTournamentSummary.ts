@@ -14,7 +14,7 @@ import { buildTitleRace } from './tournament-summary/titleRace'
 import { personalRecords, teamPersonalRecords } from './tournament-summary/personalRecords'
 import {
   buildEffectiveTeamColors,
-  findTeamMvp,
+  buildSummaryMvpCandidates,
   findTopPlayers,
   findTournamentMvp,
   resolveTeamMarker,
@@ -24,6 +24,7 @@ import {
   findTopGoalPlusAssist,
   makeRowFactory,
 } from '~/composables/tournament-summary/ratingAndGoalPlusAssist'
+import { selectMvp } from '~/composables/tournament-standings/mvp'
 
 export type {
   AwardWinner,
@@ -41,21 +42,26 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
     params.playedMatchesList,
   )
 
-  function savedMvpBonus(playerId: number, awardBonus: number) {
+  function mvpBonus(playerId: number, awardBonus: number) {
+    if (!params.assignmentByPlayerId[playerId]) return
     const matchDelta = params.playerRatingDeltas[playerId] ?? 0
     const tournamentDelta = params.tournamentRatingDeltas?.[playerId]
+    if (params.previewMvpBonuses && tournamentDelta === undefined) return awardBonus
     if (tournamentDelta === round1(matchDelta + ATTENDANCE_BONUS + awardBonus)) return awardBonus
   }
 
+  const candidates = buildSummaryMvpCandidates(
+    params.players, params.aggregatePlayerStats, params.playerRatingDeltas, params.playedMatchesList,
+  )
   const mvp = findTournamentMvp(
     params.players,
     params.assignmentByPlayerId,
     params.aggregatePlayerStats,
-    params.playerRatingDeltas,
+    candidates,
     params.standingsRows,
     effectiveTeamColors,
     getMarkerByIndex,
-  ).map(player => ({ ...player, mvpRatingBonus: savedMvpBonus(player.playerId, TOURNAMENT_MVP_BONUS) }))
+  ).map(player => ({ ...player, mvpRatingBonus: mvpBonus(player.playerId, TOURNAMENT_MVP_BONUS) }))
 
   const topScorers = findTopPlayers(
     params.players,
@@ -110,10 +116,8 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
   const uniqueTeams = [...new Set(Object.values(params.assignmentByPlayerId))]
     .filter((teamName) => participatingTeamKeys.has(normalizeTeamName(teamName)))
   const teamMvps = uniqueTeams.map((teamName) => {
-    const teamPlayers = params.players.filter(
-      (p) => params.assignmentByPlayerId[p.id] === teamName,
-    )
-    const mvpPlayer = findTeamMvp(teamPlayers, params.aggregatePlayerStats, params.playerRatingDeltas)
+    const winner = selectMvp(candidates.filter(candidate => params.assignmentByPlayerId[candidate.id] === teamName))
+    const mvpPlayer = winner ? params.players.find(player => player.id === winner.id) : undefined
     const stats = mvpPlayer
       ? (params.aggregatePlayerStats[mvpPlayer.id] ?? { goals: 0, assists: 0, saves: 0, yellows: 0 })
       : { goals: 0, assists: 0, saves: 0, yellows: 0 }
@@ -128,7 +132,7 @@ export function useTournamentSummary(params: SummaryParams): TournamentSummary {
           teamName,
           teamMarker: marker,
           value: stats.goals,
-          mvpRatingBonus: savedMvpBonus(mvpPlayer.id, TEAM_MVP_BONUS),
+          mvpRatingBonus: mvpPlayer.id === mvp[0]?.playerId ? undefined : mvpBonus(mvpPlayer.id, TEAM_MVP_BONUS),
         }]
       : []
 

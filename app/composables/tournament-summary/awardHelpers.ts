@@ -1,10 +1,10 @@
 import type { Player } from '~/types/tournament'
-import type { PlayerMatchStats } from '~/composables/tournament-standings/types'
+import type { PlayedMatch, PlayerMatchStats } from '~/composables/tournament-standings/types'
 import type { StandingsRow } from '~/components/organisms/standings/Table.vue'
 import { displayPlayerLabelWithoutRating } from '~/composables/usePlayerDisplay'
 import { topPlayerIdsByStat } from '~/composables/tournament-standings/tournamentRatingBonus'
 import { normalizeTeamName, resolveTeamColorIndex } from '~/utils/teamNames'
-import { selectMvp } from '~/composables/tournament-standings/mvp'
+import { selectMvp, type MvpCandidate } from '~/composables/tournament-standings/mvp'
 import type { AwardWinner } from './types'
 
 // Единый источник правды для цветов команд — в utils/teamNames (использует и сервер архива).
@@ -48,34 +48,32 @@ export function findTopPlayers(
   return withValue.filter((p) => winners.has(p.playerId))
 }
 
-export function findTeamMvp(
-  teamPlayers: Player[],
+export function buildSummaryMvpCandidates(
+  players: Player[],
   aggregateStats: Record<number, PlayerMatchStats>,
   playerRatingDeltas: Record<number, number>,
-): Player | null {
-  if (teamPlayers.length === 0) return null
+  matches: readonly PlayedMatch[],
+) {
+  const wins = new Map<number, number>()
+  for (const match of matches) {
+    if (match.homeGoals === match.awayGoals) continue
+    const winners = match.homeGoals > match.awayGoals ? match.homeStats : match.awayStats
+    for (const id of Object.keys(winners ?? {}).map(Number)) wins.set(id, (wins.get(id) ?? 0) + 1)
+  }
 
-  return teamPlayers.reduce<Player | null>((best, p) => {
-    if (!best) return p
-    const pStats = aggregateStats[p.id] ?? { goals: 0, assists: 0, saves: 0, yellows: 0, reds: 0 }
-    const bStats = aggregateStats[best.id] ?? { goals: 0, assists: 0, saves: 0, yellows: 0, reds: 0 }
-
-    const pMark = pStats.goals + pStats.assists + pStats.saves * 0.5
-    const bMark = bStats.goals + bStats.assists + bStats.saves * 0.5
-
-    if (pMark > bMark) return p
-    if (pMark < bMark) return best
-
-    if (pStats.goals > bStats.goals) return p
-    if (pStats.goals < bStats.goals) return best
-
-    const pDelta = playerRatingDeltas[p.id] ?? 0
-    const bDelta = playerRatingDeltas[best.id] ?? 0
-    if (pDelta > bDelta) return p
-    if (pDelta < bDelta) return best
-
-    return p.id < best.id ? p : best
-  }, null)
+  return players.map(player => {
+    const stats = aggregateStats[player.id]
+    return {
+      id: player.id,
+      goals: stats?.goals ?? 0,
+      assists: stats?.assists ?? 0,
+      saves: stats?.saves ?? 0,
+      wins: wins.get(player.id) ?? 0,
+      yellows: stats?.yellows ?? 0,
+      ratingDelta: playerRatingDeltas[player.id] ?? 0,
+      baseRating: Number(player.rating ?? 0),
+    }
+  })
 }
 
 export function selectSummaryMvp(
@@ -84,21 +82,9 @@ export function selectSummaryMvp(
   aggregateStats: Record<number, PlayerMatchStats>,
   playerRatingDeltas: Record<number, number>,
   standingsRows: StandingsRow[],
+  matches: readonly PlayedMatch[] = [],
 ) {
-  const candidates = players.map((p) => {
-    const s = aggregateStats[p.id] ?? { goals: 0, assists: 0, saves: 0, yellows: 0, reds: 0 }
-    return {
-      id: p.id,
-      goals: s.goals,
-      assists: s.assists,
-      saves: s.saves,
-      wins: 0,
-      yellows: s.yellows,
-      ratingDelta: playerRatingDeltas[p.id] ?? 0,
-      baseRating: Number(p.rating ?? 0),
-    }
-  })
-
+  const candidates = buildSummaryMvpCandidates(players, aggregateStats, playerRatingDeltas, matches)
   return selectMvp(candidates, { assignmentByPlayerId, teamStats: standingsRows })
 }
 
@@ -106,12 +92,12 @@ export function findTournamentMvp(
   players: Player[],
   assignmentByPlayerId: Record<number, string>,
   aggregateStats: Record<number, PlayerMatchStats>,
-  playerRatingDeltas: Record<number, number>,
+  candidates: MvpCandidate[],
   standingsRows: StandingsRow[],
   effectiveTeamColors: Record<string, number>,
   getMarkerByIndex: (i: number) => string,
 ): AwardWinner[] {
-  const winner = selectSummaryMvp(players, assignmentByPlayerId, aggregateStats, playerRatingDeltas, standingsRows)
+  const winner = selectMvp(candidates, { assignmentByPlayerId, teamStats: standingsRows })
   if (!winner) return []
 
   const winnerPlayer = players.find((p) => p.id === winner.id)

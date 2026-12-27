@@ -6,9 +6,21 @@
         :model-value="pair.id"
         :options="pairOptions"
         variant="field"
+        trigger-class="!h-auto min-h-12 dark:!bg-slate-800/60"
         title="Пара команд"
         @update:model-value="selectPair"
-      />
+      >
+        <template #selection>
+          <MoleculesViewerTeamPairLabel :pair="pair" :team-marker-for-row="teamMarkerForRow" class="pl-6" />
+        </template>
+        <template #option="{ option }">
+          <MoleculesViewerTeamPairLabel
+            :pair="pairsById.get(String(option.value)) ?? pair"
+            :team-marker-for-row="teamMarkerForRow"
+            :class="{ 'pr-6': option.value !== pair.id }"
+          />
+        </template>
+      </MoleculesDropdownSelect>
     </div>
 
     <div class="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/60">
@@ -81,10 +93,11 @@ const props = defineProps<{
 
 const pairId = ref('')
 const openMatch = ref<number | null>(null)
-const pair = computed(() => props.pairs.find(item => item.id === pairId.value) ?? props.pairs[0])
+const pairsById = computed(() => new Map(props.pairs.map(item => [item.id, item])))
+const pair = computed(() => pairsById.value.get(pairId.value) ?? props.pairs[0])
 const pairOptions = computed(() => props.pairs.map(({ id, teamA, teamB }) => ({
   value: id,
-  label: `${teamLabel(teamA)} — ${teamLabel(teamB)}`,
+  label: `${teamLabel(teamA)} против ${teamLabel(teamB)}`,
 })))
 
 function teamLabel(teamName: string) {

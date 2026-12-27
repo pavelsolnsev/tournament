@@ -1,9 +1,9 @@
 <template>
   <MoleculesSectionPanel id="summary-rating" title="Рейтинг за турнир" icon="chart">
     <p class="mb-3 text-sm text-slate-600 dark:text-slate-300">
-      {{ ratingChanges.withTournamentBonus ? 'С бонусами за явку и звания' : 'Изменение за матчи, без бонусов за турнир' }}
+      {{ ratingChanges.withTournamentBonus ? 'С бонусами' : 'Только за матчи' }}
     </p>
-    <div class="grid items-start gap-3 sm:grid-cols-2">
+    <div class="grid gap-3 sm:grid-cols-2">
       <div v-for="col in columns" :key="col.key" class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800/40">
         <h3 class="px-3 py-2 text-sm font-bold" :class="col.labelClass">{{ col.title }}</h3>
         <p v-if="!col.rows.length" class="p-3 text-sm text-slate-600 dark:text-slate-300">{{ col.empty }}</p>
@@ -30,15 +30,15 @@ const props = defineProps<{
 const columns = computed(() => [
   {
     key: 'up',
-    title: 'Больше всех прибавили',
-    empty: 'Никто не прибавил',
+    title: 'Рост',
+    empty: 'Без роста',
     rows: props.ratingChanges.up,
     labelClass: 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
   },
   {
     key: 'down',
-    title: 'Больше всех потеряли',
-    empty: 'Никто не потерял',
+    title: 'Снижение',
+    empty: 'Без снижения',
     rows: props.ratingChanges.down,
     labelClass: 'bg-red-500/10 text-red-800 dark:text-red-300',
   },

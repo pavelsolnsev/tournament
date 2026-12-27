@@ -33,7 +33,12 @@ export function useTournamentsArchiveList(
     const base = archiveCardTitle(t)
     const parts = [base]
     for (const highlight of t.highlights ?? []) {
-      parts.push([highlight.label, highlight.detail].filter(Boolean).join('. '))
+      const { record } = highlight
+      if (record) {
+        parts.push(`${highlight.label}. ${record.label}. Было ${record.previousHolders?.join(', ') ?? ''} ${record.previous}. Стало ${record.holders.join(', ')} ${record.value}`)
+      } else {
+        parts.push([highlight.label, highlight.detail].filter(Boolean).join('. '))
+      }
     }
     const champ = championTeamLabel(t)
     if (champ) parts.push(`Чемпион: ${champ}`)
