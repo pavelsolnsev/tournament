@@ -124,7 +124,8 @@ const roster = computed<TeamRosterListMember[]>(() => {
       username: player?.username ?? null,
       photo: member.photo,
       captain: member.captain,
-      mainPlayer: false,
+      mainPlayer: member.mainPlayer ?? false,
+      teamMatches: member.teamMatches,
       rating: player?.rating ?? null,
     }
   })

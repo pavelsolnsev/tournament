@@ -88,7 +88,7 @@
       </table>
     </div>
     <p v-else role="status" class="p-6 text-center text-sm text-slate-600 dark:text-slate-300">
-      {{ rankedRows.length ? 'Игроки не найдены.' : 'Пока нет игроков со статистикой.' }}
+      {{ rankedRows.length ? 'Игроки не найдены.' : archive ? 'Пока нет игроков со статистикой.' : `Старт сезона — ${currentSeasonStartLabel}` }}
     </p>
   </div>
 
@@ -106,7 +106,7 @@
 import { displayPlayerLabelWithoutRating, formatPlayerRatingDisplay, matchesPlayerSearch } from '~/composables/usePlayerDisplay'
 import type { RankingSeasonData } from '~/types/rankingSeason'
 import type { Player } from '~/types/tournament'
-import { rankingSeasonQuery } from '~/utils/rankingSeasons'
+import { currentSeasonStartLabel, rankingSeasonQuery } from '~/utils/rankingSeasons'
 import { rankingStatAppearance, rankingTableStatClass, wideRankingColumnClass } from '~/utils/rankingStats'
 
 const stats = [

@@ -11,6 +11,8 @@ export interface RankingArchiveTeam extends TeamRankingRow {
     name: string
     photo: string | null
     captain: boolean
+    mainPlayer?: boolean
+    teamMatches?: number
   }[]
 }
 

@@ -1,5 +1,6 @@
 import type { PlayedMatch } from '../../app/composables/tournament-standings/types'
 import { normalizeTeamName } from '../../app/utils/teamNames'
+import { currentSeasonStart } from '../../app/utils/rankingSeasons'
 import { queryWithRetry } from './db'
 import { parseArchiveJson } from './parseArchiveJson'
 
@@ -64,7 +65,8 @@ export function readTeamPlayerMatches(): Promise<MatchCountsByTeam> {
 
   const counts = queryWithRetry<{ playedMatches: string | Buffer | object | null }[]>(
     `SELECT CASE WHEN JSON_VALID(snapshot) THEN JSON_EXTRACT(snapshot, '$.playedMatchesList') END AS playedMatches
-     FROM tournament_archives`,
+     FROM tournament_archives WHERE tournament_date >= ?`,
+    [currentSeasonStart],
   )
     .then(rows => countTeamPlayerMatches(rows.map(row => parseArchiveJson<ArchivedMatch[]>(row.playedMatches))))
     .catch(error => {

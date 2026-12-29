@@ -13,7 +13,7 @@
     </div>
     <OrganismsTeamsRankingTable v-else-if="teams.length" :key="season ?? 'current'" :teams="teams" :season="season" @open-team="openTeam" />
     <AtomsEmptyStateBox v-else size="sm" root-class="border border-dashed border-slate-300 py-12 dark:border-slate-700 dark:text-slate-300">
-      Список команд пока пуст.
+      {{ season ? 'Список команд пока пуст.' : `Старт сезона — ${currentSeasonStartLabel}` }}
     </AtomsEmptyStateBox>
     <OrganismsTeamsDetailsDialog
       v-if="activeTeam"
@@ -31,7 +31,7 @@
 </template>
 
 <script setup lang="ts">
-import { rankingSeasonQuery } from '~/utils/rankingSeasons'
+import { currentSeasonStartLabel, rankingSeasonQuery } from '~/utils/rankingSeasons'
 
 definePageMeta({ layout: 'landing' })
 
@@ -44,7 +44,11 @@ const { season, archive, archiveStatus, refreshArchive } = useRankingSeason()
 usePublicPageSeo(pageTitle, description, () => season.value ? `/teams?season=${season.value}` : '/teams')
 const canManage = computed(() => !season.value && adminRole.value === 'full')
 const current = useTeamDirectory()
-const teams = computed(() => season.value ? archive.value?.teams ?? [] : current.data.value)
+const teams = computed(() => {
+  if (season.value) return archive.value?.teams ?? []
+  if (canManage.value) return current.data.value
+  return current.data.value.filter(team => team.tournament_count > 0 || team.points > 0 || team.trophies > 0)
+})
 const status = computed(() => season.value ? archiveStatus.value : current.status.value)
 const activeTeamId = ref<number | null>(null)
 const activeTeam = computed(() => teams.value.find(team => team.id === activeTeamId.value) ?? null)

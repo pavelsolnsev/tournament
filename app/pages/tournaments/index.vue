@@ -4,7 +4,13 @@
       <MoleculesSiteBreadcrumbs class="mb-5" />
       <h1 id="tournaments-title" class="mb-6 text-3xl font-extrabold leading-tight tracking-tight text-slate-950 dark:text-white sm:text-4xl">Архив турниров</h1>
 
-      <!-- Табы: Красное Знамя / Профилакторий -->
+      <MoleculesRankingSeasonTabs
+        v-if="seasons.length"
+        :season="season"
+        :seasons="seasons"
+        class="mb-4"
+      />
+
       <div v-if="status !== 'pending'" class="section-tabs mb-4 grid-cols-2">
         <button
           v-for="tab in tabs"
@@ -38,12 +44,12 @@
 
       <!-- Пустой архив -->
       <div
-        v-else-if="!tournaments || tournaments.length === 0"
+        v-else-if="!seasonTournaments.length"
         class="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700/60 px-6 py-16 text-center"
       >
         <span class="text-amber-500"><AtomsRankingStatIcon icon="trophy" class="size-10" /></span>
         <div class="flex flex-col gap-1.5">
-          <p class="text-base font-semibold text-slate-700 dark:text-slate-300">Архив пока пуст</p>
+          <p class="text-base font-semibold text-slate-700 dark:text-slate-300">{{ season ? 'Архив пока пуст' : `Старт сезона — ${currentSeasonStartLabel}` }}</p>
           <p class="text-sm text-slate-500 dark:text-slate-500 leading-relaxed">
             После завершения первого турнира его итоги появятся здесь.
           </p>
@@ -190,6 +196,7 @@
 import { useAdminAuth } from '~/composables/useAdminAuth'
 import type { ArchiveListRow } from '~/composables/tournamentsArchiveTypes'
 import { useTournamentsArchiveList } from '~/composables/useTournamentsArchiveList'
+import { currentSeasonStartLabel, tournamentArchiveSeason } from '~/utils/rankingSeasons'
 import { SITE_ORIGIN } from '~/utils/siteOrigin'
 
 definePageMeta({ layout: 'landing' })
@@ -240,7 +247,16 @@ const {
   formatDate,
 } = useTournamentsArchiveList(tournaments, refresh)
 
-// Табы по площадке — фильтрация по venue_label без изменений в БД.
+const route = useRoute()
+const seasons = computed(() => {
+  const archived = localTournaments.value.map(tournament => tournamentArchiveSeason(tournament.tournament_date))
+  return [...new Set(archived.filter(year => year !== null))].sort().reverse()
+})
+const season = computed(() => seasons.value.find(year => year === route.query.season) ?? null)
+const seasonTournaments = computed(() => localTournaments.value.filter(tournament =>
+  tournament.tournament_date && tournamentArchiveSeason(tournament.tournament_date) === season.value,
+))
+
 const activeTab = ref('krasnoe')
 
 const TABS = [
@@ -250,12 +266,12 @@ const TABS = [
 
 const tabs = computed(() => TABS.map(t => ({
   ...t,
-  count: localTournaments.value?.filter(x => (x.venue_label ?? '').toLowerCase().includes(t.keyword)).length ?? 0,
+  count: seasonTournaments.value.filter(x => (x.venue_label ?? '').toLowerCase().includes(t.keyword)).length,
 })))
 
 const filteredTournaments = computed(() => {
   const keyword = TABS.find(t => t.id === activeTab.value)?.keyword ?? ''
-  return (localTournaments.value ?? []).filter(x => (x.venue_label ?? '').toLowerCase().includes(keyword))
+  return seasonTournaments.value.filter(x => (x.venue_label ?? '').toLowerCase().includes(keyword))
 })
 
 const { isAdmin } = useAdminAuth()
