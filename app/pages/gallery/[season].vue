@@ -7,7 +7,8 @@
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="size-4"><path d="M20 12H4m7-7-7 7 7 7" /></svg>
       {{ backLabel }}
     </NuxtLink>
-    <AtomsSeasonGalleryCover :season="season">
+    <MoleculesSeasonAwardsCover v-if="season === '2026'" :season="season" />
+    <AtomsSeasonGalleryCover v-else :season="season">
       <h1 id="gallery-title" class="max-w-[65%] text-2xl font-extrabold leading-tight tracking-tight min-[360px]:text-3xl sm:text-4xl">
         Галерея номинантов
       </h1>
