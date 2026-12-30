@@ -1,6 +1,7 @@
 import type { Player } from '../../app/types/tournament'
 import type { TournamentArchiveSnapshot } from '../../app/types/tournamentArchive'
 import type { TournamentRecords } from '../../app/types/tournamentRecords'
+import { currentSeasonStart } from '../../app/utils/rankingSeasons'
 import { queryWithRetry } from './db'
 import { parseArchiveJson } from './parseArchiveJson'
 import { computeTournamentRecords, type RecordTournament } from './tournamentRecords'
@@ -40,7 +41,7 @@ function *parseTournaments(rows: ArchiveRow[], history: RecordsData['history']):
       },
     }
     history.push(tournamentRecordEntry(tournament))
-    yield tournament
+    if (tournament.date >= currentSeasonStart) yield tournament
   }
 }
 

@@ -1,7 +1,7 @@
 <template>
   <section v-if="leaders.length || trophyLeader" aria-labelledby="rfoi-stat-leaders-title">
     <h2 id="rfoi-stat-leaders-title" class="mb-2 text-sm font-semibold text-slate-900 dark:text-slate-300 sm:text-slate-600">
-      Лидеры за всё время
+      Лидеры текущего сезона
     </h2>
     <div class="space-y-4">
       <section v-if="leaders.length" aria-labelledby="rfoi-player-leaders-title">

@@ -1,8 +1,9 @@
 export const rankingArchiveSeasons = ['2026', '2025'] as const
 export const currentSeasonStart = '2027-01-08'
-export const currentSeasonStartLabel = new Intl.DateTimeFormat('ru-RU', {
+const seasonDateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow',
-}).format(new Date(currentSeasonStart))
+})
+export const currentSeasonStartLabel = seasonDateFormatter.format(new Date(currentSeasonStart))
 
 export function tournamentArchiveSeason(date: string | null | undefined) {
   if (!date) return null

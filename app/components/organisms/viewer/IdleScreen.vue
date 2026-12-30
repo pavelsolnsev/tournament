@@ -1,4 +1,3 @@
-<!-- Экран гостя до начала турнира: заглушка с кнопкой «Прошлые турниры» и топ-10 рейтинга под ней. -->
 <template>
   <div class="viewer-idle-screen relative isolate flex w-full flex-1 flex-col">
     <div aria-hidden="true" class="viewer-mobile-field pointer-events-none absolute inset-x-0 bottom-0 -z-10 overflow-hidden sm:hidden print:hidden">
@@ -58,12 +57,14 @@
 
 <script setup lang="ts">
 import type { Player } from '~/types/tournament'
+import { hasTeamResults } from '~/utils/teamRankings'
 
 defineProps<{
   players: Player[]
 }>()
 const emit = defineEmits<{ refreshPlayers: [] }>()
-const { data: teams } = useTeamDirectory()
+const { data: directory } = useTeamDirectory()
+const teams = computed(() => directory.value.filter(hasTeamResults))
 
 const showBgVideo = ref(false)
 const bgVideo = useTemplateRef<HTMLVideoElement>('bgVideo')

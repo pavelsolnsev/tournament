@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TeamStanding } from '../app/types/tournament'
-import { findTeamTrophyLeader, rankTeamsByTrophies } from '../app/utils/teamRankings'
+import { findTeamTrophyLeader, hasTeamResults, rankTeamsByTrophies } from '../app/utils/teamRankings'
 
 const teams: TeamStanding[] = [
   { id: 1, name: 'Восток', trophies: 3, points: 15, tournament_count: 6, wins: 6, draws: 2, losses: 4, goals_scored: 14, goals_conceded: 12, goal_difference: 2 },
@@ -9,6 +9,23 @@ const teams: TeamStanding[] = [
 ]
 
 describe('team rankings', () => {
+  it('показывает в текущей таблице и топе только команды с результатами', () => {
+    const empty = {
+      id: 1, name: 'Восток', trophies: 0, points: 0, tournament_count: 0, wins: 0, draws: 0,
+      losses: 0, goals_scored: 0, goals_conceded: 0, goal_difference: 0,
+    }
+    expect([empty].filter(hasTeamResults)).toEqual([])
+    const played = [
+      { ...empty, id: 2, losses: 1 },
+      { ...empty, id: 3, tournament_count: 1 },
+      { ...empty, id: 4, goals_scored: 1 },
+      { ...empty, id: 5, points: 1 },
+      { ...empty, id: 6, trophies: 1 },
+    ]
+    expect([empty, ...played].filter(hasTeamResults)).toEqual(played)
+    expect(rankTeamsByTrophies([empty, ...played].filter(hasTeamResults))[0]?.id).toBe(6)
+  })
+
   it('сортирует по трофеям и учитывает очки при равном числе трофеев', () => {
     expect(rankTeamsByTrophies(teams).map(team => team.id)).toEqual([3, 1, 2])
     expect(teams.map(team => team.id)).toEqual([1, 2, 3])

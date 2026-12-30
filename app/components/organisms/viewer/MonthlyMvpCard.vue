@@ -1,13 +1,11 @@
 <template>
-  <section
-    v-if="mvp"
-    aria-labelledby="rfoi-monthly-mvp-title"
-  >
+  <section aria-labelledby="rfoi-monthly-mvp-title">
     <h2 id="rfoi-monthly-mvp-title" class="mb-4 text-xl font-bold leading-tight text-slate-900 dark:text-white sm:text-2xl">
       MVP месяца
     </h2>
 
     <article
+      v-if="mvp"
       class="relative isolate rounded-2xl border p-4 sm:p-6"
       :class="mvp.player
         ? 'border-brand-200 bg-brand-50/90 transition-colors duration-200 hover:border-brand-400 motion-reduce:transition-none dark:border-brand-800 dark:bg-brand-950/90 dark:hover:border-brand-400'
@@ -75,6 +73,9 @@
         </p>
       </div>
     </article>
+    <p v-else role="status" class="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 text-sm dark:border-slate-700 dark:bg-slate-900/90 sm:p-6">
+      {{ error ? 'Не удалось загрузить MVP месяца.' : 'Загрузка…' }}
+    </p>
     <OrganismsPlayersDetailsDialog
       :player-id="openedPlayer?.id ?? null"
       :players="players"
@@ -93,7 +94,7 @@ import type { Player } from '~/types/tournament'
 const props = defineProps<{ players: Player[] }>()
 const emit = defineEmits<{ refreshPlayers: [] }>()
 const openedPlayer = ref<MonthlyMvp['player']>(null)
-const { data: mvp, refresh } = useFetch<MonthlyMvp>('/api/tournament/monthly-mvp')
+const { data: mvp, error, refresh } = useFetch<MonthlyMvp>('/api/tournament/monthly-mvp')
 const winnerLabel = computed(() => {
   const winner = mvp.value?.player
   if (!winner) return ''

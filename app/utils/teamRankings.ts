@@ -1,7 +1,12 @@
 import type { TeamStanding } from '~/types/tournament'
 import type { TeamRankingRow } from '~/types/rankingSeason'
+import { teamEditableStats } from './teamStatFields'
 
 export const compareTeamNames = new Intl.Collator('ru', { sensitivity: 'base', numeric: true }).compare
+
+export function hasTeamResults(team: TeamStanding) {
+  return teamEditableStats.some(({ key }) => team[key] > 0)
+}
 
 function compareTeamsByTrophies(a: TeamRankingRow, b: TeamRankingRow) {
   return b.trophies - a.trophies ||

@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { currentSeasonStartLabel, rankingSeasonQuery } from '~/utils/rankingSeasons'
+import { hasTeamResults } from '~/utils/teamRankings'
 
 definePageMeta({ layout: 'landing' })
 
@@ -44,14 +45,11 @@ const { season, archive, archiveStatus, refreshArchive } = useRankingSeason()
 usePublicPageSeo(pageTitle, description, () => season.value ? `/teams?season=${season.value}` : '/teams')
 const canManage = computed(() => !season.value && adminRole.value === 'full')
 const current = useTeamDirectory()
-const teams = computed(() => {
-  if (season.value) return archive.value?.teams ?? []
-  if (canManage.value) return current.data.value
-  return current.data.value.filter(team => team.tournament_count > 0 || team.points > 0 || team.trophies > 0)
-})
+const directory = computed(() => season.value ? archive.value?.teams ?? [] : current.data.value)
+const teams = computed(() => season.value ? directory.value : current.data.value.filter(hasTeamResults))
 const status = computed(() => season.value ? archiveStatus.value : current.status.value)
 const activeTeamId = ref<number | null>(null)
-const activeTeam = computed(() => teams.value.find(team => team.id === activeTeamId.value) ?? null)
+const activeTeam = computed(() => directory.value.find(team => team.id === activeTeamId.value) ?? null)
 
 function openTeam(id: number) {
   navigateTo({ path: '/teams', query: { ...rankingSeasonQuery(season.value), team: String(id) } })
@@ -66,13 +64,13 @@ function refresh() {
   return season.value ? refreshArchive() : current.refresh()
 }
 
-watch([() => route.query.team, status, teams], () => {
+watch([() => route.query.team, status, directory], () => {
   const id = routeQueryId(route.query.team)
   if (!id) {
     activeTeamId.value = null
     return
   }
-  if (status.value === 'success' && !teams.value.some(team => team.id === id)) {
+  if (status.value === 'success' && !directory.value.some(team => team.id === id)) {
     closeDialog()
     return
   }

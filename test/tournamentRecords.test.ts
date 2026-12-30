@@ -201,13 +201,27 @@ describe('Чтение рекордов из архива', () => {
     vi.mocked(queryWithRetry).mockReset()
   })
 
+  it('оставляет прошлые результаты в истории, пока на главной нет рекордов нового сезона', async () => {
+    vi.mocked(queryWithRetry).mockResolvedValueOnce([{
+      id: 'previous', tournament_date: '2026-12-25', players,
+      stats: { 1: stats(12, 4, 5) }, standings: [row('Юг', 9, 20, 1)],
+    }])
+    expect(await readTournamentRecords()).toEqual({ goals: [], assists: [], saves: [], goalContributions: [], teams: [] })
+    expect(await readPreviousTournamentRecords({ date: '2027-01-08' })).toMatchObject({
+      players: { goals: 12 }, teams: { wins: 9 },
+    })
+  })
+
   it('объединяет одновременные запросы и пересчитывает рекорды после изменения архива', async () => {
     vi.mocked(queryWithRetry).mockResolvedValueOnce([{
-      id: 'old', tournament_date: '2025-08-01', players: JSON.stringify(players),
+      id: 'first', tournament_date: '2027-01-08', players: JSON.stringify(players),
       stats: Buffer.from(JSON.stringify({ 1: stats(8, 1, 0) })), standings: [row('Юг', 5, 12, 3)],
+    }, {
+      id: 'previous', tournament_date: '2026-12-25', players,
+      stats: { 1: stats(12, 4, 5) }, standings: [row('Юг', 9, 20, 1)],
     }]).mockResolvedValueOnce([])
     const [first, second] = await Promise.all([readTournamentRecords(), readTournamentRecords()])
-    expect(first.goals).toMatchObject([{ goals: 8, date: '2025-08-01' }])
+    expect(first.goals).toMatchObject([{ goals: 8, date: '2027-01-08' }])
     expect(first.teams).toMatchObject([{ goalDiff: 9 }])
     expect(first).toEqual(second)
     expect(queryWithRetry).toHaveBeenCalledTimes(1)
@@ -217,7 +231,7 @@ describe('Чтение рекордов из архива', () => {
 
   it('учитывает составы и оба формата изменения рейтинга из архива', async () => {
     vi.mocked(queryWithRetry).mockResolvedValueOnce([{
-      id: 'A', tournament_date: '2026-01-01',
+      id: 'A', tournament_date: '2027-01-09',
       players: [{ ...players[0]!, rating: 120 }, { ...players[1]!, rating: 119 }],
       teams: JSON.stringify({ 1: 'Юг', 2: 'Север' }),
       stats: { 1: stats(0, 8, 0), 2: stats(0, 8, 0) },
